@@ -1,0 +1,424 @@
+{
+  "format": "survey-catalog",
+  "version": 2,
+  "unit_name": "mm",
+  "kinds": [
+    {
+      "kind": "window",
+      "place": "wall",
+      "middle": false,
+      "names": {
+        "de": "Fenster",
+        "en": "Window"
+      },
+      "fields": {
+        "distance": 500.0,
+        "width": 1000.0,
+        "height": 1200.0,
+        "sill": 900.0,
+        "reveal": 150.0,
+        "window_sill": 0.0
+      },
+      "choices": {},
+      "axes": {
+        "x": {
+          "size": "width"
+        },
+        "z": {
+          "size": "height",
+          "bottom": "sill",
+          "fixed": null
+        }
+      }
+    },
+    {
+      "kind": "door",
+      "place": "wall",
+      "middle": false,
+      "names": {
+        "de": "Tür",
+        "en": "Door"
+      },
+      "fields": {
+        "distance": 500.0,
+        "width": 900.0,
+        "height": 2000.0,
+        "hinge_side": "left",
+        "opens": "in"
+      },
+      "choices": {
+        "hinge_side": [
+          "left",
+          "right"
+        ],
+        "opens": [
+          "in",
+          "out"
+        ]
+      },
+      "axes": {
+        "x": {
+          "size": "width"
+        },
+        "z": {
+          "size": "height",
+          "bottom": null,
+          "fixed": [
+            "floor",
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "kind": "socket",
+      "place": "wall",
+      "middle": true,
+      "names": {
+        "de": "Steckdose",
+        "en": "Socket"
+      },
+      "fields": {
+        "distance": 500.0,
+        "height": 1150.0,
+        "width": 80.0,
+        "item_height": 80.0
+      },
+      "choices": {},
+      "axes": {
+        "x": {
+          "size": "width"
+        },
+        "z": {
+          "size": "item_height",
+          "bottom": null,
+          "fixed": null
+        }
+      }
+    },
+    {
+      "kind": "switch",
+      "place": "wall",
+      "middle": true,
+      "names": {
+        "de": "Schalter",
+        "en": "Switch"
+      },
+      "fields": {
+        "distance": 500.0,
+        "height": 1050.0,
+        "width": 80.0,
+        "item_height": 80.0
+      },
+      "choices": {},
+      "axes": {
+        "x": {
+          "size": "width"
+        },
+        "z": {
+          "size": "item_height",
+          "bottom": null,
+          "fixed": null
+        }
+      }
+    },
+    {
+      "kind": "water",
+      "place": "wall",
+      "middle": true,
+      "names": {
+        "de": "Wasser",
+        "en": "Water"
+      },
+      "fields": {
+        "distance": 500.0,
+        "height": 500.0,
+        "width": 60.0,
+        "item_height": 60.0,
+        "water": "supply"
+      },
+      "choices": {
+        "water": [
+          "supply",
+          "outflow"
+        ]
+      },
+      "axes": {
+        "x": {
+          "size": "width"
+        },
+        "z": {
+          "size": "item_height",
+          "bottom": null,
+          "fixed": null
+        }
+      }
+    },
+    {
+      "kind": "box",
+      "place": "wall",
+      "middle": false,
+      "names": {
+        "de": "Kasten",
+        "en": "Wall box"
+      },
+      "fields": {
+        "distance": 500.0,
+        "width": 400.0,
+        "height": 500.0,
+        "bottom": 1500.0,
+        "depth": 100.0
+      },
+      "choices": {},
+      "axes": {
+        "x": {
+          "size": "width"
+        },
+        "z": {
+          "size": "height",
+          "bottom": "bottom",
+          "fixed": null
+        }
+      }
+    },
+    {
+      "kind": "radiator",
+      "place": "wall",
+      "middle": false,
+      "names": {
+        "de": "Heizkörper",
+        "en": "Radiator"
+      },
+      "fields": {
+        "distance": 500.0,
+        "width": 800.0,
+        "height": 600.0,
+        "bottom": 150.0,
+        "depth": 100.0
+      },
+      "choices": {},
+      "axes": {
+        "x": {
+          "size": "width"
+        },
+        "z": {
+          "size": "height",
+          "bottom": "bottom",
+          "fixed": null
+        }
+      }
+    },
+    {
+      "kind": "exhaust",
+      "place": "wall",
+      "middle": true,
+      "names": {
+        "de": "Abluft",
+        "en": "Exhaust vent"
+      },
+      "fields": {
+        "distance": 500.0,
+        "height": 2100.0,
+        "diameter": 150.0
+      },
+      "choices": {},
+      "axes": {
+        "x": {
+          "size": "diameter"
+        },
+        "z": {
+          "size": "diameter",
+          "bottom": null,
+          "fixed": null
+        }
+      }
+    },
+    {
+      "kind": "skirting",
+      "place": "wall",
+      "middle": false,
+      "names": {
+        "de": "Sockelleiste",
+        "en": "Skirting board"
+      },
+      "fields": {
+        "distance": 0.0,
+        "width": 1000.0,
+        "height": 60.0,
+        "depth": 15.0
+      },
+      "choices": {},
+      "axes": {
+        "x": {
+          "size": "width"
+        },
+        "z": {
+          "size": "height",
+          "bottom": null,
+          "fixed": [
+            "floor",
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "kind": "pipe_horizontal",
+      "place": "wall",
+      "middle": false,
+      "names": {
+        "de": "Rohr (waagerecht)",
+        "en": "Pipe (horizontal)"
+      },
+      "fields": {
+        "distance": 500.0,
+        "width": 1000.0,
+        "height": 150.0,
+        "diameter": 22.0,
+        "from_wall": 0.0
+      },
+      "choices": {},
+      "axes": {
+        "x": {
+          "size": "width"
+        },
+        "z": {
+          "size": "diameter",
+          "bottom": null,
+          "fixed": null
+        }
+      }
+    },
+    {
+      "kind": "drain",
+      "place": "room",
+      "middle": true,
+      "names": {
+        "de": "Abfluss",
+        "en": "Drain"
+      },
+      "fields": {
+        "distance": 500.0,
+        "from_wall": 60.0,
+        "diameter": 50.0,
+        "height": 100.0
+      },
+      "choices": {},
+      "axes": {
+        "x": {
+          "size": "diameter"
+        }
+      }
+    },
+    {
+      "kind": "pipe_vertical",
+      "place": "room",
+      "middle": true,
+      "names": {
+        "de": "Rohr (senkrecht)",
+        "en": "Pipe (vertical)"
+      },
+      "fields": {
+        "distance": 500.0,
+        "from_wall": 60.0,
+        "diameter": 110.0
+      },
+      "choices": {},
+      "axes": {
+        "x": {
+          "size": "diameter"
+        }
+      }
+    },
+    {
+      "kind": "pillar",
+      "place": "room",
+      "middle": false,
+      "names": {
+        "de": "Pfeiler",
+        "en": "Pillar"
+      },
+      "fields": {
+        "distance": 500.0,
+        "width": 400.0,
+        "from_wall": 0.0,
+        "depth": 400.0
+      },
+      "choices": {},
+      "axes": {
+        "x": {
+          "size": "width"
+        }
+      }
+    },
+    {
+      "kind": "beam_down",
+      "place": "room",
+      "middle": false,
+      "names": {
+        "de": "Unterzug",
+        "en": "Beam"
+      },
+      "fields": {
+        "distance": 0.0,
+        "width": 150.0,
+        "from_wall": 0.0,
+        "depth": 1000.0,
+        "height": 150.0,
+        "direction": "across",
+        "top": "ceiling"
+      },
+      "choices": {
+        "direction": [
+          "across",
+          "along"
+        ],
+        "top": [
+          "ceiling",
+          "slope",
+          "slope_only"
+        ]
+      },
+      "axes": {
+        "x": {
+          "size": "width"
+        }
+      }
+    },
+    {
+      "kind": "step",
+      "place": "room",
+      "middle": false,
+      "names": {
+        "de": "Stufe",
+        "en": "Step"
+      },
+      "fields": {
+        "distance": 0.0,
+        "width": 1000.0,
+        "from_wall": 0.0,
+        "depth": 1000.0,
+        "height": 150.0
+      },
+      "choices": {},
+      "axes": {
+        "x": {
+          "size": "width"
+        }
+      }
+    }
+  ],
+  "slope": {
+    "fields": {
+      "wall_height": 1000.0,
+      "distance": 1000.0,
+      "height_distance": 1600.0
+    }
+  },
+  "sources": {
+    "laser": 2.0,
+    "manual": 3.0,
+    "ar": 15.0,
+    "estimated": 30.0
+  }
+}

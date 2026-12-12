@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<package format="1" xmlns="https://wiki.freecad.org/Package_Metadata">
+  <name>SchrankDesigner</name>
+  <description>Parametric cabinets for FreeCAD: carcass, fronts, drawers, connectors, room with sloped ceilings, part drawings and cut list.</description>
+  <version>0.1.0</version>
+  <date>2026-12-12</date>
+  <maintainer email="schrankdesigner@der-handwerk.com">Tim Gnepper</maintainer>
+  <license file="LICENSE">GPL-3.0-or-later</license>
+  <url type="repository" branch="main">https://github.com/derhandwerkcom/schrankdesigner</url>
+  <url type="bugtracker">https://github.com/derhandwerkcom/schrankdesigner/issues</url>
+  <url type="readme">https://raw.githubusercontent.com/derhandwerkcom/schrankdesigner/main/README.md</url>
+  <url type="website">https://der-handwerk.com</url>
+  <icon>icons/cabinet.svg</icon>
+
+  <content>
+    <workbench>
+      <classname>SchrankDesignerWorkbench</classname>
+      <subdirectory>./</subdirectory>
+      <icon>icons/cabinet.svg</icon>
+      <freecadmin>1.1.0</freecadmin>
+      <tag>furniture</tag>
+      <tag>cabinet</tag>
+      <tag>woodworking</tag>
+      <tag>kitchen</tag>
+    </workbench>
+  </content>
+</package>

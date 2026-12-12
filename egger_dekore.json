@@ -1,0 +1,1578 @@
+{
+ "source": "EGGER Decorative Collection 2026 (EDC2026): Bilder je Dekor, Mittelwert der Farbe; Strukturen aus dem Dekorposter",
+ "decors": {
+  "F037": {
+   "kind": "Material",
+   "color": "#ddcab8",
+   "structures": [
+    "ST76"
+   ]
+  },
+  "F128": {
+   "kind": "PerfectSense",
+   "color": "#494745",
+   "structures": [
+    "PA"
+   ]
+  },
+  "F129": {
+   "kind": "PerfectSense",
+   "color": "#e0d4c3",
+   "structures": [
+    "PA"
+   ]
+  },
+  "F186": {
+   "kind": "Material",
+   "color": "#9b9794",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "F187": {
+   "kind": "Material",
+   "color": "#615649",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "F206": {
+   "kind": "Material",
+   "color": "#332f30",
+   "structures": [
+    "PM",
+    "ST9"
+   ]
+  },
+  "F235": {
+   "kind": "Material",
+   "color": "#464445",
+   "structures": [
+    "ST76"
+   ]
+  },
+  "F237": {
+   "kind": "Material",
+   "color": "#322b29",
+   "structures": [
+    "ST76"
+   ]
+  },
+  "F243": {
+   "kind": "Material",
+   "color": "#aaa5a1",
+   "structures": [
+    "ST76"
+   ]
+  },
+  "F244": {
+   "kind": "Material",
+   "color": "#5b5a59",
+   "structures": [
+    "ST76"
+   ]
+  },
+  "F323": {
+   "kind": "Material",
+   "color": "#896d56",
+   "structures": [
+    "ST20"
+   ]
+  },
+  "F416": {
+   "kind": "Material",
+   "color": "#d2c3ab",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "F417": {
+   "kind": "Material",
+   "color": "#c6bdb0",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "F422": {
+   "kind": "Material",
+   "color": "#f3f4ec",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "F424": {
+   "kind": "Material",
+   "color": "#938a7a",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "F433": {
+   "kind": "Material",
+   "color": "#827b76",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "F434": {
+   "kind": "Material",
+   "color": "#685c55",
+   "structures": [
+    "ST20"
+   ]
+  },
+  "F500": {
+   "kind": "Material",
+   "color": "#8c8481",
+   "structures": [
+    "ST20"
+   ]
+  },
+  "F527": {
+   "kind": "Material",
+   "color": "#c4a06e",
+   "structures": [
+    "ST20"
+   ]
+  },
+  "F528": {
+   "kind": "Material",
+   "color": "#6c513d",
+   "structures": [
+    "ST20"
+   ]
+  },
+  "F579": {
+   "kind": "Material",
+   "color": "#a08d7e",
+   "structures": [
+    "ST20"
+   ]
+  },
+  "F634": {
+   "kind": "Material",
+   "color": "#9a938e",
+   "structures": [
+    "ST76"
+   ]
+  },
+  "F635": {
+   "kind": "Material",
+   "color": "#6d6864",
+   "structures": [
+    "ST76"
+   ]
+  },
+  "F637": {
+   "kind": "Material",
+   "color": "#e1d9c7",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "F638": {
+   "kind": "Material",
+   "color": "#a29b93",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "F661": {
+   "kind": "Material",
+   "color": "#d8c6b7",
+   "structures": [
+    "ST76"
+   ]
+  },
+  "F662": {
+   "kind": "Material",
+   "color": "#b4a59c",
+   "structures": [
+    "ST76"
+   ]
+  },
+  "F685": {
+   "kind": "Material",
+   "color": "#bca587",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "F765": {
+   "kind": "Material",
+   "color": "#acaaa4",
+   "structures": [
+    "ST20"
+   ]
+  },
+  "F800": {
+   "kind": "Material",
+   "color": "#efebe6",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "F812": {
+   "kind": "Material",
+   "color": "#edebe7",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "H1113": {
+   "kind": "Holz",
+   "color": "#aa8764",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "H1133": {
+   "kind": "Holz",
+   "color": "#b9946a",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "H1145": {
+   "kind": "Holz",
+   "color": "#c2a486",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "H1180": {
+   "kind": "Holz",
+   "color": "#b59671",
+   "structures": [
+    "ST37"
+   ]
+  },
+  "H1199": {
+   "kind": "Holz",
+   "color": "#2f221a",
+   "structures": [
+    "ST12"
+   ]
+  },
+  "H1204": {
+   "kind": "PerfectSense",
+   "color": "#dabd9f",
+   "structures": [
+    "TM22"
+   ]
+  },
+  "H1223": {
+   "kind": "Holz",
+   "color": "#e9dccb",
+   "structures": [
+    "ST19"
+   ]
+  },
+  "H1225": {
+   "kind": "Holz",
+   "color": "#f0ece8",
+   "structures": [
+    "ST12"
+   ]
+  },
+  "H1227": {
+   "kind": "PerfectSense",
+   "color": "#44382f",
+   "structures": [
+    "TM12"
+   ]
+  },
+  "H1228": {
+   "kind": "PerfectSense",
+   "color": "#332b2b",
+   "structures": [
+    "TM12"
+   ]
+  },
+  "H1242": {
+   "kind": "Holz",
+   "color": "#cba984",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "H1247": {
+   "kind": "Holz",
+   "color": "#4f3e38",
+   "structures": [
+    "ST17"
+   ]
+  },
+  "H1277": {
+   "kind": "Holz",
+   "color": "#dcc4aa",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "H1303": {
+   "kind": "Holz",
+   "color": "#8a6f56",
+   "structures": [
+    "ST12"
+   ]
+  },
+  "H1307": {
+   "kind": "Holz",
+   "color": "#62422e",
+   "structures": [
+    "ST19"
+   ]
+  },
+  "H1312": {
+   "kind": "Holz",
+   "color": "#c9b8a4",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "H1313": {
+   "kind": "Holz",
+   "color": "#7f746d",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "H1316": {
+   "kind": "Holz",
+   "color": "#c39971",
+   "structures": [
+    "ST17"
+   ]
+  },
+  "H1318": {
+   "kind": "Holz",
+   "color": "#c0986d",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "H1330": {
+   "kind": "Holz",
+   "color": "#7b644e",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "H1357": {
+   "kind": "Holz",
+   "color": "#ac9882",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "H1362": {
+   "kind": "Holz",
+   "color": "#c4aa90",
+   "structures": [
+    "ST12"
+   ]
+  },
+  "H1399": {
+   "kind": "Holz",
+   "color": "#9a8671",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "H1401": {
+   "kind": "Holz",
+   "color": "#d6d1c5",
+   "structures": [
+    "ST22"
+   ]
+  },
+  "H1487": {
+   "kind": "Holz",
+   "color": "#b28f6d",
+   "structures": [
+    "ST22"
+   ]
+  },
+  "H1636": {
+   "kind": "Holz",
+   "color": "#ac7243",
+   "structures": [
+    "ST12"
+   ]
+  },
+  "H1708": {
+   "kind": "Holz",
+   "color": "#b29074",
+   "structures": [
+    "ST17"
+   ]
+  },
+  "H1710": {
+   "kind": "Holz",
+   "color": "#cab49a",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "H1714": {
+   "kind": "Holz",
+   "color": "#745035",
+   "structures": [
+    "ST19"
+   ]
+  },
+  "H1715": {
+   "kind": "Holz",
+   "color": "#c59976",
+   "structures": [
+    "ST12"
+   ]
+  },
+  "H1732": {
+   "kind": "Holz",
+   "color": "#e8d0b0",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "H180": {
+   "kind": "Holz",
+   "color": "#aa9070",
+   "structures": [
+    "ST86"
+   ]
+  },
+  "H1910": {
+   "kind": "Holz",
+   "color": "#d5a975",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "H2033": {
+   "kind": "Holz",
+   "color": "#745336",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "H3003": {
+   "kind": "Holz",
+   "color": "#655a51",
+   "structures": [
+    "ST19"
+   ]
+  },
+  "H3012": {
+   "kind": "Holz",
+   "color": "#cbab81",
+   "structures": [
+    "ST22"
+   ]
+  },
+  "H3041": {
+   "kind": "PerfectSense",
+   "color": "#64493b",
+   "structures": [
+    "TM12"
+   ]
+  },
+  "H3043": {
+   "kind": "Holz",
+   "color": "#261916",
+   "structures": [
+    "ST12"
+   ]
+  },
+  "H305": {
+   "kind": "Holz",
+   "color": "#bfa68d",
+   "structures": [
+    "ST12"
+   ]
+  },
+  "H307": {
+   "kind": "Holz",
+   "color": "#634130",
+   "structures": [
+    "STG4"
+   ]
+  },
+  "H309": {
+   "kind": "Holz",
+   "color": "#725440",
+   "structures": [
+    "ST12"
+   ]
+  },
+  "H3131": {
+   "kind": "Holz",
+   "color": "#c6af8b",
+   "structures": [
+    "ST12"
+   ]
+  },
+  "H3133": {
+   "kind": "Holz",
+   "color": "#876d59",
+   "structures": [
+    "ST12"
+   ]
+  },
+  "H3146": {
+   "kind": "Holz",
+   "color": "#ab9c8a",
+   "structures": [
+    "ST19"
+   ]
+  },
+  "H3152": {
+   "kind": "Holz",
+   "color": "#e2bd95",
+   "structures": [
+    "ST19"
+   ]
+  },
+  "H3156": {
+   "kind": "Holz",
+   "color": "#a08976",
+   "structures": [
+    "ST12"
+   ]
+  },
+  "H3157": {
+   "kind": "Holz",
+   "color": "#d2b389",
+   "structures": [
+    "ST12",
+    "ST9"
+   ]
+  },
+  "H3158": {
+   "kind": "Holz",
+   "color": "#928273",
+   "structures": [
+    "ST19"
+   ]
+  },
+  "H3165": {
+   "kind": "Holz",
+   "color": "#d9c1a7",
+   "structures": [
+    "ST12"
+   ]
+  },
+  "H3170": {
+   "kind": "Holz",
+   "color": "#bda181",
+   "structures": [
+    "ST12"
+   ]
+  },
+  "H3171": {
+   "kind": "Holz",
+   "color": "#b69166",
+   "structures": [
+    "ST12"
+   ]
+  },
+  "H3180": {
+   "kind": "PerfectSense",
+   "color": "#795f45",
+   "structures": [
+    "TM37"
+   ]
+  },
+  "H3190": {
+   "kind": "Holz",
+   "color": "#413b38",
+   "structures": [
+    "ST19"
+   ]
+  },
+  "H3195": {
+   "kind": "Holz",
+   "color": "#ebeae3",
+   "structures": [
+    "ST19"
+   ]
+  },
+  "H3197": {
+   "kind": "Holz",
+   "color": "#a19891",
+   "structures": [
+    "ST19"
+   ]
+  },
+  "H3198": {
+   "kind": "Holz",
+   "color": "#645951",
+   "structures": [
+    "ST19"
+   ]
+  },
+  "H3303": {
+   "kind": "Holz",
+   "color": "#c09f72",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "H3311": {
+   "kind": "PerfectSense",
+   "color": "#d3b393",
+   "structures": [
+    "ST28",
+    "TM28"
+   ]
+  },
+  "H3322": {
+   "kind": "Holz",
+   "color": "#c2a480",
+   "structures": [
+    "ST17"
+   ]
+  },
+  "H3331": {
+   "kind": "Holz",
+   "color": "#c2a47f",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "H3332": {
+   "kind": "Holz",
+   "color": "#8d7b68",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "H3342": {
+   "kind": "PerfectSense",
+   "color": "#484035",
+   "structures": [
+    "TM28"
+   ]
+  },
+  "H3349": {
+   "kind": "Holz",
+   "color": "#d0b590",
+   "structures": [
+    "ST19"
+   ]
+  },
+  "H3368": {
+   "kind": "Holz",
+   "color": "#c59a61",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "H3395": {
+   "kind": "Holz",
+   "color": "#bf9360",
+   "structures": [
+    "ST12"
+   ]
+  },
+  "H3398": {
+   "kind": "Holz",
+   "color": "#926840",
+   "structures": [
+    "ST12"
+   ]
+  },
+  "H3430": {
+   "kind": "Holz",
+   "color": "#d3c4b3",
+   "structures": [
+    "ST22"
+   ]
+  },
+  "H3433": {
+   "kind": "Holz",
+   "color": "#e7ddcc",
+   "structures": [
+    "ST22"
+   ]
+  },
+  "H3450": {
+   "kind": "Holz",
+   "color": "#e3d4be",
+   "structures": [
+    "ST22"
+   ]
+  },
+  "H357": {
+   "kind": "Holz",
+   "color": "#c9b494",
+   "structures": [
+    "STG4"
+   ]
+  },
+  "H358": {
+   "kind": "Holz",
+   "color": "#91887b",
+   "structures": [
+    "STG4"
+   ]
+  },
+  "H367": {
+   "kind": "Holz",
+   "color": "#d0b38e",
+   "structures": [
+    "ST71"
+   ]
+  },
+  "H3700": {
+   "kind": "Holz",
+   "color": "#b39370",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "H3702": {
+   "kind": "Holz",
+   "color": "#624c39",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "H3710": {
+   "kind": "Holz",
+   "color": "#7a6049",
+   "structures": [
+    "ST12"
+   ]
+  },
+  "H3730": {
+   "kind": "Holz",
+   "color": "#c5a070",
+   "structures": [
+    "ST10"
+   ]
+  },
+  "H3734": {
+   "kind": "Holz",
+   "color": "#8d613b",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "H3786": {
+   "kind": "Holz",
+   "color": "#9f7d67",
+   "structures": [
+    "ST19"
+   ]
+  },
+  "H3787": {
+   "kind": "Holz",
+   "color": "#70503b",
+   "structures": [
+    "ST19"
+   ]
+  },
+  "H384": {
+   "kind": "Holz",
+   "color": "#e3d1bd",
+   "structures": [
+    "ST71"
+   ]
+  },
+  "H3840": {
+   "kind": "Holz",
+   "color": "#dfc199",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "H385": {
+   "kind": "Holz",
+   "color": "#b78f68",
+   "structures": [
+    "ST71"
+   ]
+  },
+  "H386": {
+   "kind": "Holz",
+   "color": "#886d50",
+   "structures": [
+    "ST71"
+   ]
+  },
+  "H3860": {
+   "kind": "Holz",
+   "color": "#e2d0bc",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "H433": {
+   "kind": "Holz",
+   "color": "#eae0ce",
+   "structures": [
+    "ST86"
+   ]
+  },
+  "H7586": {
+   "kind": "Holz",
+   "color": "#66452f",
+   "structures": [
+    "ST17"
+   ]
+  },
+  "H7604": {
+   "kind": "Holz",
+   "color": "#a78c76",
+   "structures": [
+    "ST17"
+   ]
+  },
+  "U104": {
+   "kind": "Uni",
+   "color": "#fff9e3",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U113": {
+   "kind": "Uni",
+   "color": "#fdeed1",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U114": {
+   "kind": "Uni",
+   "color": "#fdc100",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U115": {
+   "kind": "Uni",
+   "color": "#f1e3c9",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U125": {
+   "kind": "Uni",
+   "color": "#e5bf90",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U131": {
+   "kind": "Uni",
+   "color": "#ffee3c",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U156": {
+   "kind": "Uni",
+   "color": "#e7d6c2",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U163": {
+   "kind": "Uni",
+   "color": "#e4b13c",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U201": {
+   "kind": "PerfectSense",
+   "color": "#b7ae9f",
+   "structures": [
+    "PM",
+    "ST9",
+    "TM"
+   ]
+  },
+  "U211": {
+   "kind": "Uni",
+   "color": "#b7a194",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U216": {
+   "kind": "Uni",
+   "color": "#faf1e0",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U220": {
+   "kind": "Uni",
+   "color": "#efe5db",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U222": {
+   "kind": "Uni",
+   "color": "#fff3dd",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U232": {
+   "kind": "Uni",
+   "color": "#c99a88",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U250": {
+   "kind": "PerfectSense",
+   "color": "#ad9072",
+   "structures": [
+    "PM",
+    "ST9",
+    "TM"
+   ]
+  },
+  "U311": {
+   "kind": "Uni",
+   "color": "#710a0d",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U321": {
+   "kind": "Uni",
+   "color": "#c9161a",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U323": {
+   "kind": "Uni",
+   "color": "#9d0b1e",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U325": {
+   "kind": "Uni",
+   "color": "#c49d96",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U332": {
+   "kind": "Uni",
+   "color": "#f0842c",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U335": {
+   "kind": "Uni",
+   "color": "#8c574f",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U350": {
+   "kind": "Uni",
+   "color": "#d06e00",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U363": {
+   "kind": "Uni",
+   "color": "#f09fa6",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U398": {
+   "kind": "PerfectSense",
+   "color": "#644c4a",
+   "structures": [
+    "PM",
+    "TM"
+   ]
+  },
+  "U399": {
+   "kind": "PerfectSense",
+   "color": "#5f1e22",
+   "structures": [
+    "PM",
+    "ST9",
+    "TM"
+   ]
+  },
+  "U420": {
+   "kind": "Uni",
+   "color": "#968095",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U430": {
+   "kind": "Uni",
+   "color": "#625a83",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U444": {
+   "kind": "Uni",
+   "color": "#5b3b3c",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U500": {
+   "kind": "Uni",
+   "color": "#acd3d2",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U502": {
+   "kind": "Uni",
+   "color": "#557085",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U504": {
+   "kind": "Uni",
+   "color": "#3a546f",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U505": {
+   "kind": "Uni",
+   "color": "#659ebc",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U522": {
+   "kind": "Uni",
+   "color": "#a4c0e7",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U525": {
+   "kind": "Uni",
+   "color": "#005ca7",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U540": {
+   "kind": "Uni",
+   "color": "#94a6b4",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U545": {
+   "kind": "Uni",
+   "color": "#495c6b",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U560": {
+   "kind": "Uni",
+   "color": "#16336d",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U565": {
+   "kind": "Uni",
+   "color": "#255061",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U570": {
+   "kind": "Uni",
+   "color": "#1e2a52",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U575": {
+   "kind": "Uni",
+   "color": "#122744",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U590": {
+   "kind": "PerfectSense",
+   "color": "#2b3840",
+   "structures": [
+    "PM",
+    "TM"
+   ]
+  },
+  "U599": {
+   "kind": "PerfectSense",
+   "color": "#282e3a",
+   "structures": [
+    "PM",
+    "ST9",
+    "TM"
+   ]
+  },
+  "U604": {
+   "kind": "PerfectSense",
+   "color": "#757f74",
+   "structures": [
+    "PM",
+    "ST9",
+    "TM"
+   ]
+  },
+  "U606": {
+   "kind": "Uni",
+   "color": "#16402c",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U608": {
+   "kind": "Uni",
+   "color": "#c9d2c1",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U626": {
+   "kind": "Uni",
+   "color": "#859a4b",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U630": {
+   "kind": "Uni",
+   "color": "#aaca4b",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U633": {
+   "kind": "Uni",
+   "color": "#008397",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U636": {
+   "kind": "Uni",
+   "color": "#909e9e",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U638": {
+   "kind": "Uni",
+   "color": "#c1bba3",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U640": {
+   "kind": "Uni",
+   "color": "#9b9970",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U645": {
+   "kind": "Uni",
+   "color": "#6b6950",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U646": {
+   "kind": "Uni",
+   "color": "#3f7881",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U665": {
+   "kind": "PerfectSense",
+   "color": "#526261",
+   "structures": [
+    "PM",
+    "ST9",
+    "TM"
+   ]
+  },
+  "U669": {
+   "kind": "PerfectSense",
+   "color": "#808078",
+   "structures": [
+    "PM",
+    "ST9",
+    "TM"
+   ]
+  },
+  "U699": {
+   "kind": "Uni",
+   "color": "#1c3629",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U702": {
+   "kind": "PerfectSense",
+   "color": "#d8cabd",
+   "structures": [
+    "PG",
+    "PM",
+    "ST78",
+    "ST9",
+    "TM"
+   ]
+  },
+  "U7021": {
+   "kind": "Uni",
+   "color": "#d8cabd",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U705": {
+   "kind": "PerfectSense",
+   "color": "#e3ddd1",
+   "structures": [
+    "PM",
+    "ST9",
+    "TM"
+   ]
+  },
+  "U707": {
+   "kind": "Uni",
+   "color": "#e5e2dd",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U708": {
+   "kind": "PerfectSense",
+   "color": "#d3cec8",
+   "structures": [
+    "PG",
+    "PM",
+    "ST9",
+    "TM"
+   ]
+  },
+  "U7081": {
+   "kind": "Uni",
+   "color": "#d3cec8",
+   "structures": [
+    "ST76",
+    "ST9"
+   ]
+  },
+  "U727": {
+   "kind": "Uni",
+   "color": "#a69989",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U732": {
+   "kind": "PerfectSense",
+   "color": "#848683",
+   "structures": [
+    "PG",
+    "PM",
+    "ST9",
+    "TM"
+   ]
+  },
+  "U740": {
+   "kind": "PerfectSense",
+   "color": "#90867a",
+   "structures": [
+    "PM",
+    "ST9",
+    "TM"
+   ]
+  },
+  "U741": {
+   "kind": "Uni",
+   "color": "#5f5851",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U748": {
+   "kind": "Uni",
+   "color": "#695b52",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U750": {
+   "kind": "PerfectSense",
+   "color": "#d2c9ba",
+   "structures": [
+    "PM",
+    "ST9",
+    "TM"
+   ]
+  },
+  "U755": {
+   "kind": "PerfectSense",
+   "color": "#4f4647",
+   "structures": [
+    "PM",
+    "ST9",
+    "TM"
+   ]
+  },
+  "U763": {
+   "kind": "Uni",
+   "color": "#c3c0bb",
+   "structures": [
+    "ST76",
+    "ST9"
+   ]
+  },
+  "U767": {
+   "kind": "PerfectSense",
+   "color": "#897f75",
+   "structures": [
+    "PM",
+    "ST9",
+    "TM"
+   ]
+  },
+  "U775": {
+   "kind": "Uni",
+   "color": "#e9e5dc",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U780": {
+   "kind": "PerfectSense",
+   "color": "#767d83",
+   "structures": [
+    "PM",
+    "ST9",
+    "TM"
+   ]
+  },
+  "U788": {
+   "kind": "Uni",
+   "color": "#9a9592",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U803": {
+   "kind": "PerfectSense",
+   "color": "#322924",
+   "structures": [
+    "PM",
+    "TM"
+   ]
+  },
+  "U818": {
+   "kind": "Uni",
+   "color": "#55392b",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U830": {
+   "kind": "Uni",
+   "color": "#c9845d",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U899": {
+   "kind": "Uni",
+   "color": "#3c3835",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U8991": {
+   "kind": "Uni",
+   "color": "#3c3835",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U960": {
+   "kind": "PerfectSense",
+   "color": "#6a6967",
+   "structures": [
+    "PM",
+    "ST9",
+    "TM"
+   ]
+  },
+  "U961": {
+   "kind": "PerfectSense",
+   "color": "#403b38",
+   "structures": [
+    "PM",
+    "ST7",
+    "TM"
+   ]
+  },
+  "U963": {
+   "kind": "Uni",
+   "color": "#4a4a4a",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U9631": {
+   "kind": "Uni",
+   "color": "#4a4a4a",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U968": {
+   "kind": "PerfectSense",
+   "color": "#32353a",
+   "structures": [
+    "PM",
+    "ST9",
+    "TM"
+   ]
+  },
+  "U989": {
+   "kind": "Uni",
+   "color": "#382622",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "U998": {
+   "kind": "Uni",
+   "color": "#111111",
+   "structures": [
+    "ST38"
+   ]
+  },
+  "U999": {
+   "kind": "PerfectSense",
+   "color": "#040406",
+   "structures": [
+    "PG",
+    "PM",
+    "ST12",
+    "ST19",
+    "ST20",
+    "ST7",
+    "ST76",
+    "ST78",
+    "ST87",
+    "STG4",
+    "TM",
+    "TM28"
+   ]
+  },
+  "U9991": {
+   "kind": "PerfectSense",
+   "color": "#040406",
+   "structures": [
+    "PM"
+   ]
+  },
+  "W1000": {
+   "kind": "PerfectSense",
+   "color": "#fbfcf4",
+   "structures": [
+    "PM",
+    "ST19",
+    "ST38",
+    "ST9",
+    "STG4",
+    "TM"
+   ]
+  },
+  "W1001": {
+   "kind": "PerfectSense",
+   "color": "#fefef6",
+   "structures": [
+    "PG",
+    "ST9"
+   ]
+  },
+  "W1100": {
+   "kind": "PerfectSense",
+   "color": "#fefff9",
+   "structures": [
+    "PG",
+    "PM",
+    "ST9",
+    "TM"
+   ]
+  },
+  "W1101": {
+   "kind": "PerfectSense",
+   "color": "#fefff9",
+   "structures": [
+    "PM",
+    "ST76",
+    "ST9"
+   ]
+  },
+  "W1200": {
+   "kind": "Uni",
+   "color": "#f7f1e5",
+   "structures": [
+    "ST9"
+   ]
+  },
+  "W960": {
+   "kind": "Uni",
+   "color": "#f5f4ef",
+   "structures": [
+    "SM",
+    "ST7"
+   ]
+  },
+  "W980": {
+   "kind": "Uni",
+   "color": "#fdfbee",
+   "structures": [
+    "SM",
+    "ST7"
+   ]
+  },
+  "W990": {
+   "kind": "Uni",
+   "color": "#fbf6e3",
+   "structures": [
+    "ST7",
+    "ST9"
+   ]
+  }
+ }
+}

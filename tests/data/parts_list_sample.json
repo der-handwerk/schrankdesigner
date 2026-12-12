@@ -1,0 +1,5013 @@
+{
+ "Tueren": [
+  {
+   "label": "Tür",
+   "type": "door",
+   "front_id": "front_1",
+   "l": 321.5,
+   "b": 592.0,
+   "d": 19.0,
+   "bounds": {
+    "o": [
+     4.0,
+     -19.0,
+     4.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     592.0,
+     19.0,
+     321.5
+    ]
+   },
+   "shape": "bounds",
+   "edges": {
+    "front": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "back": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "top": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": true
+    },
+    "bottom": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": true
+    }
+   },
+   "material_kind": "",
+   "decor": "",
+   "material": "",
+   "piece": "door"
+  },
+  {
+   "label": "Anleimer Tür Seite",
+   "type": "door_lipping",
+   "front_id": "front_1",
+   "l": 325.5,
+   "b": 19.0,
+   "d": 2.0,
+   "edge": "front",
+   "material": "",
+   "material_kind": "",
+   "decor": "",
+   "piece": "door_lipping_side"
+  },
+  {
+   "label": "Anleimer Tür Seite",
+   "type": "door_lipping",
+   "front_id": "front_1",
+   "l": 325.5,
+   "b": 19.0,
+   "d": 2.0,
+   "edge": "back",
+   "material": "",
+   "material_kind": "",
+   "decor": "",
+   "piece": "door_lipping_side"
+  },
+  {
+   "label": "Anleimer Tür Quer",
+   "type": "door_lipping",
+   "front_id": "front_1",
+   "l": 592.0,
+   "b": 19.0,
+   "d": 2.0,
+   "edge": "bottom",
+   "material": "",
+   "material_kind": "",
+   "decor": "",
+   "piece": "door_lipping_cross"
+  },
+  {
+   "label": "Anleimer Tür Quer",
+   "type": "door_lipping",
+   "front_id": "front_1",
+   "l": 592.0,
+   "b": 19.0,
+   "d": 2.0,
+   "edge": "top",
+   "material": "",
+   "material_kind": "",
+   "decor": "",
+   "piece": "door_lipping_cross"
+  },
+  {
+   "label": "Topfband Ø35",
+   "type": "door",
+   "front_id": "front_1",
+   "l": 0,
+   "b": 0,
+   "d": 0,
+   "piece": "hardware"
+  },
+  {
+   "label": "Topfband Ø35",
+   "type": "door",
+   "front_id": "front_1",
+   "l": 0,
+   "b": 0,
+   "d": 0,
+   "piece": "hardware"
+  },
+  {
+   "label": "Tür",
+   "type": "door",
+   "front_id": "front_2",
+   "l": 384.5,
+   "b": 592.0,
+   "d": 19.0,
+   "bounds": {
+    "o": [
+     4.0,
+     -19.0,
+     331.5
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     592.0,
+     19.0,
+     384.5
+    ]
+   },
+   "shape": "bounds",
+   "edges": {
+    "front": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "back": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "top": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": true
+    },
+    "bottom": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": true
+    }
+   },
+   "material_kind": "",
+   "decor": "",
+   "material": "",
+   "piece": "door"
+  },
+  {
+   "label": "Anleimer Tür Seite",
+   "type": "door_lipping",
+   "front_id": "front_2",
+   "l": 388.5,
+   "b": 19.0,
+   "d": 2.0,
+   "edge": "front",
+   "material": "",
+   "material_kind": "",
+   "decor": "",
+   "piece": "door_lipping_side"
+  },
+  {
+   "label": "Anleimer Tür Seite",
+   "type": "door_lipping",
+   "front_id": "front_2",
+   "l": 388.5,
+   "b": 19.0,
+   "d": 2.0,
+   "edge": "back",
+   "material": "",
+   "material_kind": "",
+   "decor": "",
+   "piece": "door_lipping_side"
+  },
+  {
+   "label": "Anleimer Tür Quer",
+   "type": "door_lipping",
+   "front_id": "front_2",
+   "l": 592.0,
+   "b": 19.0,
+   "d": 2.0,
+   "edge": "bottom",
+   "material": "",
+   "material_kind": "",
+   "decor": "",
+   "piece": "door_lipping_cross"
+  },
+  {
+   "label": "Anleimer Tür Quer",
+   "type": "door_lipping",
+   "front_id": "front_2",
+   "l": 592.0,
+   "b": 19.0,
+   "d": 2.0,
+   "edge": "top",
+   "material": "",
+   "material_kind": "",
+   "decor": "",
+   "piece": "door_lipping_cross"
+  },
+  {
+   "label": "Topfband Ø35",
+   "type": "door",
+   "front_id": "front_2",
+   "l": 0,
+   "b": 0,
+   "d": 0,
+   "piece": "hardware"
+  },
+  {
+   "label": "Topfband Ø35",
+   "type": "door",
+   "front_id": "front_2",
+   "l": 0,
+   "b": 0,
+   "d": 0,
+   "piece": "hardware"
+  },
+  {
+   "label": "Seite Links",
+   "type": "cabinet",
+   "part_id": "side_left",
+   "l": 720.0,
+   "b": 550.0,
+   "d": 19.0,
+   "bounds": {
+    "o": [
+     0.0,
+     2.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     19.0,
+     550.0,
+     720.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": true
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": true
+    }
+   },
+   "material_kind": "",
+   "decor": "",
+   "material": ""
+  },
+  {
+   "label": "Anleimer Seite",
+   "type": "lipping",
+   "l": 720.0,
+   "b": 19.0,
+   "d": 2.0,
+   "part_id": "side_left",
+   "bounds": {
+    "o": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     19.0,
+     2.0,
+     720.0
+    ]
+   },
+   "shape": "board",
+   "edge": "front",
+   "material": "",
+   "material_kind": "",
+   "decor": ""
+  },
+  {
+   "label": "Seite Rechts",
+   "type": "cabinet",
+   "part_id": "side_right",
+   "l": 720.0,
+   "b": 550.0,
+   "d": 19.0,
+   "bounds": {
+    "o": [
+     581.0,
+     2.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     19.0,
+     550.0,
+     720.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": true
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": true
+    }
+   },
+   "material_kind": "",
+   "decor": "",
+   "material": ""
+  },
+  {
+   "label": "Anleimer Seite",
+   "type": "lipping",
+   "l": 720.0,
+   "b": 19.0,
+   "d": 2.0,
+   "part_id": "side_right",
+   "bounds": {
+    "o": [
+     581.0,
+     0.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     19.0,
+     2.0,
+     720.0
+    ]
+   },
+   "shape": "board",
+   "edge": "front",
+   "material": "",
+   "material_kind": "",
+   "decor": ""
+  },
+  {
+   "label": "Boden",
+   "type": "cabinet",
+   "part_id": "bottom",
+   "l": 562.0,
+   "b": 550.0,
+   "d": 19.0,
+   "bounds": {
+    "o": [
+     19.0,
+     2.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     562.0,
+     550.0,
+     19.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "material_kind": "",
+   "decor": "",
+   "material": ""
+  },
+  {
+   "label": "Anleimer Boden",
+   "type": "lipping",
+   "l": 562.0,
+   "b": 19.0,
+   "d": 2.0,
+   "part_id": "bottom",
+   "bounds": {
+    "o": [
+     19.0,
+     0.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     562.0,
+     2.0,
+     19.0
+    ]
+   },
+   "shape": "board",
+   "edge": "front",
+   "material": "",
+   "material_kind": "",
+   "decor": ""
+  },
+  {
+   "label": "Deckel",
+   "type": "cabinet",
+   "part_id": "top",
+   "l": 562.0,
+   "b": 550.0,
+   "d": 19.0,
+   "bounds": {
+    "o": [
+     19.0,
+     2.0,
+     701.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     562.0,
+     550.0,
+     19.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "material_kind": "",
+   "decor": "",
+   "material": ""
+  },
+  {
+   "label": "Anleimer Deckel",
+   "type": "lipping",
+   "l": 562.0,
+   "b": 19.0,
+   "d": 2.0,
+   "part_id": "top",
+   "bounds": {
+    "o": [
+     19.0,
+     0.0,
+     701.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     562.0,
+     2.0,
+     19.0
+    ]
+   },
+   "shape": "board",
+   "edge": "front",
+   "material": "",
+   "material_kind": "",
+   "decor": ""
+  },
+  {
+   "label": "Rückwand",
+   "type": "back_panel",
+   "l": 720.0,
+   "b": 600.0,
+   "d": 8.0,
+   "part_id": "back_panel",
+   "bounds": {
+    "o": [
+     0.0,
+     552.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     600.0,
+     8.0,
+     720.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "material_kind": "",
+   "decor": "",
+   "material": ""
+  },
+  {
+   "label": "Zwischenboden",
+   "type": "cabinet",
+   "part_id": "fixed_shelf_1",
+   "interior_path": [],
+   "cut_out_inputs": [],
+   "l": 562.0,
+   "b": 552.0,
+   "d": 19.0,
+   "bounds": {
+    "o": [
+     19.0,
+     0.0,
+     319.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     562.0,
+     552.0,
+     19.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "material_kind": "",
+   "decor": "",
+   "material": ""
+  },
+  {
+   "label": "Verstellbarer Boden",
+   "type": "loose_shelf",
+   "part_id": "loose_shelf_1_1",
+   "l": 562.0,
+   "b": 530.0,
+   "d": 19.0,
+   "bounds": {
+    "o": [
+     19.0,
+     22.0,
+     169.5
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     562.0,
+     530.0,
+     19.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "material_kind": "",
+   "decor": "",
+   "material": ""
+  },
+  {
+   "label": "Anleimer Verstellbarer Boden",
+   "type": "lipping",
+   "part_id": "loose_shelf_1_1",
+   "l": 562.0,
+   "b": 19.0,
+   "d": 2.0,
+   "edge": "front",
+   "material": "",
+   "material_kind": "",
+   "decor": ""
+  },
+  {
+   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "type": "connectors",
+   "joint_id": "corner_top_left",
+   "joint_label": "Deckel – Seite Links",
+   "category": "cabinet",
+   "panels": [
+    "top",
+    "side_left"
+   ],
+   "pos": [
+    0.0,
+    720.0
+   ],
+   "beam": null,
+   "connector_kind": "dowel_screw",
+   "connector_size": "8x40",
+   "count": 4,
+   "l": 0,
+   "b": 0,
+   "d": 0
+  },
+  {
+   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "type": "connectors",
+   "joint_id": "corner_top_right",
+   "joint_label": "Deckel – Seite Rechts",
+   "category": "cabinet",
+   "panels": [
+    "top",
+    "side_right"
+   ],
+   "pos": [
+    600.0,
+    720.0
+   ],
+   "beam": null,
+   "connector_kind": "dowel_screw",
+   "connector_size": "8x40",
+   "count": 4,
+   "l": 0,
+   "b": 0,
+   "d": 0
+  },
+  {
+   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "type": "connectors",
+   "joint_id": "corner_bottom_left",
+   "joint_label": "Boden – Seite Links",
+   "category": "cabinet",
+   "panels": [
+    "bottom",
+    "side_left"
+   ],
+   "pos": [
+    0.0,
+    0.0
+   ],
+   "beam": null,
+   "connector_kind": "dowel_screw",
+   "connector_size": "8x40",
+   "count": 4,
+   "l": 0,
+   "b": 0,
+   "d": 0
+  },
+  {
+   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "type": "connectors",
+   "joint_id": "corner_bottom_right",
+   "joint_label": "Boden – Seite Rechts",
+   "category": "cabinet",
+   "panels": [
+    "bottom",
+    "side_right"
+   ],
+   "pos": [
+    600.0,
+    0.0
+   ],
+   "beam": null,
+   "connector_kind": "dowel_screw",
+   "connector_size": "8x40",
+   "count": 4,
+   "l": 0,
+   "b": 0,
+   "d": 0
+  },
+  {
+   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "type": "connectors",
+   "joint_id": "fixed_shelf_1::side_left",
+   "joint_label": "Zwischenboden 1 – Seite Links",
+   "category": "cabinet",
+   "panels": [
+    "fixed_shelf_1",
+    "side_left"
+   ],
+   "pos": [
+    39.0,
+    328.5
+   ],
+   "beam": [
+    19.0,
+    319.0,
+    581.0,
+    338.0
+   ],
+   "connector_kind": "dowel_screw",
+   "connector_size": "8x40",
+   "count": 4,
+   "l": 0,
+   "b": 0,
+   "d": 0
+  },
+  {
+   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "type": "connectors",
+   "joint_id": "fixed_shelf_1::side_right",
+   "joint_label": "Zwischenboden 1 – Seite Rechts",
+   "category": "cabinet",
+   "panels": [
+    "fixed_shelf_1",
+    "side_right"
+   ],
+   "pos": [
+    561.0,
+    328.5
+   ],
+   "beam": [
+    19.0,
+    319.0,
+    581.0,
+    338.0
+   ],
+   "connector_kind": "dowel_screw",
+   "connector_size": "8x40",
+   "count": 4,
+   "l": 0,
+   "b": 0,
+   "d": 0
+  },
+  {
+   "label": "Verbinder: Bodenträger (Lochreihe) (2x)",
+   "type": "connectors",
+   "joint_id": "loose_shelf_1_1::side_left",
+   "joint_label": "Verstellbarer Boden 1 (Fach 1) – Seite Links",
+   "category": "shelf",
+   "panels": [
+    "loose_shelf_1_1",
+    "side_left"
+   ],
+   "pos": [
+    300.0,
+    179.0
+   ],
+   "beam": [
+    19.0,
+    169.5,
+    581.0,
+    188.5
+   ],
+   "connector_kind": "shelf_support_row",
+   "connector_size": "",
+   "count": 2,
+   "l": 0,
+   "b": 0,
+   "d": 0,
+   "hole_pattern": 2
+  },
+  {
+   "label": "Verbinder: Bodenträger (Lochreihe) (2x)",
+   "type": "connectors",
+   "joint_id": "loose_shelf_1_1::side_right",
+   "joint_label": "Verstellbarer Boden 1 (Fach 1) – Seite Rechts",
+   "category": "shelf",
+   "panels": [
+    "loose_shelf_1_1",
+    "side_right"
+   ],
+   "pos": [
+    300.0,
+    179.0
+   ],
+   "beam": [
+    19.0,
+    169.5,
+    581.0,
+    188.5
+   ],
+   "connector_kind": "shelf_support_row",
+   "connector_size": "",
+   "count": 2,
+   "l": 0,
+   "b": 0,
+   "d": 0,
+   "hole_pattern": 2
+  }
+ ],
+ "Schubkaesten": [
+  {
+   "label": "Schubkasten Front",
+   "type": "door",
+   "front_id": "front_1_1",
+   "l": 233.3,
+   "b": 592.0,
+   "d": 19.0,
+   "bounds": {
+    "o": [
+     4.0,
+     -19.0,
+     4.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     592.0,
+     19.0,
+     233.33333333333334
+    ]
+   },
+   "shape": "bounds",
+   "edges": {
+    "front": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "back": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "top": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": true
+    },
+    "bottom": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": true
+    }
+   },
+   "material_kind": "",
+   "decor": "",
+   "material": "",
+   "piece": "drawer_front"
+  },
+  {
+   "label": "Anleimer Tür Seite",
+   "type": "door_lipping",
+   "front_id": "front_1_1",
+   "l": 237.3,
+   "b": 19.0,
+   "d": 2.0,
+   "edge": "front",
+   "material": "",
+   "material_kind": "",
+   "decor": "",
+   "piece": "door_lipping_side"
+  },
+  {
+   "label": "Anleimer Tür Seite",
+   "type": "door_lipping",
+   "front_id": "front_1_1",
+   "l": 237.3,
+   "b": 19.0,
+   "d": 2.0,
+   "edge": "back",
+   "material": "",
+   "material_kind": "",
+   "decor": "",
+   "piece": "door_lipping_side"
+  },
+  {
+   "label": "Anleimer Tür Quer",
+   "type": "door_lipping",
+   "front_id": "front_1_1",
+   "l": 592.0,
+   "b": 19.0,
+   "d": 2.0,
+   "edge": "bottom",
+   "material": "",
+   "material_kind": "",
+   "decor": "",
+   "piece": "door_lipping_cross"
+  },
+  {
+   "label": "Anleimer Tür Quer",
+   "type": "door_lipping",
+   "front_id": "front_1_1",
+   "l": 592.0,
+   "b": 19.0,
+   "d": 2.0,
+   "edge": "top",
+   "material": "",
+   "material_kind": "",
+   "decor": "",
+   "piece": "door_lipping_cross"
+  },
+  {
+   "label": "Schubkasten Seite",
+   "type": "drawer",
+   "part_id": "drawer",
+   "l": 490,
+   "b": 203.0,
+   "d": 14.0,
+   "bounds": {
+    "o": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "features": [
+    {
+     "kind": "finger_joint",
+     "end": -1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       23.0,
+       35.0
+      ],
+      [
+       47.0,
+       59.0
+      ],
+      [
+       71.0,
+       83.0
+      ],
+      [
+       95.0,
+       107.0
+      ],
+      [
+       119.0,
+       131.0
+      ],
+      [
+       143.0,
+       155.0
+      ],
+      [
+       167.0,
+       179.0
+      ],
+      [
+       191.0,
+       203.0
+      ]
+     ]
+    },
+    {
+     "kind": "finger_joint",
+     "end": 1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       23.0,
+       35.0
+      ],
+      [
+       47.0,
+       59.0
+      ],
+      [
+       71.0,
+       83.0
+      ],
+      [
+       95.0,
+       107.0
+      ],
+      [
+       119.0,
+       131.0
+      ],
+      [
+       143.0,
+       155.0
+      ],
+      [
+       167.0,
+       179.0
+      ],
+      [
+       191.0,
+       203.0
+      ]
+     ]
+    },
+    {
+     "kind": "groove",
+     "edge": "front",
+     "depth": 6.0,
+     "width": 9.0,
+     "distance": 14.0,
+     "margin": 0.0
+    }
+   ],
+   "front_id": "front_1_1",
+   "material_kind": "",
+   "decor": "",
+   "material": "",
+   "piece": "drawer_side"
+  },
+  {
+   "label": "Schubkasten Seite",
+   "type": "drawer",
+   "part_id": "drawer",
+   "l": 490,
+   "b": 203.0,
+   "d": 14.0,
+   "bounds": {
+    "o": [
+     534.0,
+     0.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "features": [
+    {
+     "kind": "finger_joint",
+     "end": -1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       23.0,
+       35.0
+      ],
+      [
+       47.0,
+       59.0
+      ],
+      [
+       71.0,
+       83.0
+      ],
+      [
+       95.0,
+       107.0
+      ],
+      [
+       119.0,
+       131.0
+      ],
+      [
+       143.0,
+       155.0
+      ],
+      [
+       167.0,
+       179.0
+      ],
+      [
+       191.0,
+       203.0
+      ]
+     ]
+    },
+    {
+     "kind": "finger_joint",
+     "end": 1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       23.0,
+       35.0
+      ],
+      [
+       47.0,
+       59.0
+      ],
+      [
+       71.0,
+       83.0
+      ],
+      [
+       95.0,
+       107.0
+      ],
+      [
+       119.0,
+       131.0
+      ],
+      [
+       143.0,
+       155.0
+      ],
+      [
+       167.0,
+       179.0
+      ],
+      [
+       191.0,
+       203.0
+      ]
+     ]
+    },
+    {
+     "kind": "groove",
+     "edge": "front",
+     "depth": 6.0,
+     "width": 9.0,
+     "distance": 14.0,
+     "margin": 0.0
+    }
+   ],
+   "front_id": "front_1_1",
+   "material_kind": "",
+   "decor": "",
+   "material": "",
+   "piece": "drawer_side"
+  },
+  {
+   "label": "Schubkasten Vorderwand",
+   "type": "drawer",
+   "part_id": "drawer",
+   "l": 548.0,
+   "b": 180.0,
+   "d": 14.0,
+   "bounds": {
+    "o": [
+     0.0,
+     0.0,
+     23.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "features": [
+    {
+     "kind": "finger_joint",
+     "end": -1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       12.0,
+       24.0
+      ],
+      [
+       36.0,
+       48.0
+      ],
+      [
+       60.0,
+       72.0
+      ],
+      [
+       84.0,
+       96.0
+      ],
+      [
+       108.0,
+       120.0
+      ],
+      [
+       132.0,
+       144.0
+      ],
+      [
+       156.0,
+       168.0
+      ]
+     ]
+    },
+    {
+     "kind": "finger_joint",
+     "end": 1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       12.0,
+       24.0
+      ],
+      [
+       36.0,
+       48.0
+      ],
+      [
+       60.0,
+       72.0
+      ],
+      [
+       84.0,
+       96.0
+      ],
+      [
+       108.0,
+       120.0
+      ],
+      [
+       132.0,
+       144.0
+      ],
+      [
+       156.0,
+       168.0
+      ]
+     ]
+    }
+   ],
+   "front_id": "front_1_1",
+   "material_kind": "",
+   "decor": "",
+   "material": "",
+   "piece": "drawer_front_wall"
+  },
+  {
+   "label": "Schubkasten Hinterwand",
+   "type": "drawer",
+   "part_id": "drawer",
+   "l": 548.0,
+   "b": 180.0,
+   "d": 14.0,
+   "bounds": {
+    "o": [
+     0.0,
+     476.0,
+     23.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "features": [
+    {
+     "kind": "finger_joint",
+     "end": -1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       12.0,
+       24.0
+      ],
+      [
+       36.0,
+       48.0
+      ],
+      [
+       60.0,
+       72.0
+      ],
+      [
+       84.0,
+       96.0
+      ],
+      [
+       108.0,
+       120.0
+      ],
+      [
+       132.0,
+       144.0
+      ],
+      [
+       156.0,
+       168.0
+      ]
+     ]
+    },
+    {
+     "kind": "finger_joint",
+     "end": 1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       12.0,
+       24.0
+      ],
+      [
+       36.0,
+       48.0
+      ],
+      [
+       60.0,
+       72.0
+      ],
+      [
+       84.0,
+       96.0
+      ],
+      [
+       108.0,
+       120.0
+      ],
+      [
+       132.0,
+       144.0
+      ],
+      [
+       156.0,
+       168.0
+      ]
+     ]
+    }
+   ],
+   "front_id": "front_1_1",
+   "material_kind": "",
+   "decor": "",
+   "material": "",
+   "piece": "drawer_back_wall"
+  },
+  {
+   "label": "Schubkasten Boden",
+   "type": "drawer",
+   "part_id": "drawer",
+   "l": 531.0,
+   "b": 489,
+   "d": 9.0,
+   "bounds": {
+    "o": [
+     8.5,
+     0.5,
+     14.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "features": [],
+   "front_id": "front_1_1",
+   "material_kind": "",
+   "decor": "",
+   "material": "",
+   "piece": "drawer_bottom"
+  },
+  {
+   "label": "Hettich Actro 5D L 500mm",
+   "series": "L",
+   "nl": 500,
+   "l": 500,
+   "b": 0,
+   "d": 0,
+   "unit_name": "Paar",
+   "type": "hardware_item",
+   "front_id": "front_1_1",
+   "runner": {
+    "z": 56.5,
+    "ys": [
+     37.0,
+     69.0,
+     261.0,
+     293.0
+    ],
+    "on_grid": true,
+    "left": "Seite Links",
+    "right": "Seite Rechts"
+   }
+  },
+  {
+   "label": "Schubkasten Front",
+   "type": "door",
+   "front_id": "front_1_2",
+   "l": 233.3,
+   "b": 592.0,
+   "d": 19.0,
+   "bounds": {
+    "o": [
+     4.0,
+     -19.0,
+     243.33333333333334
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     592.0,
+     19.0,
+     233.33333333333334
+    ]
+   },
+   "shape": "bounds",
+   "edges": {
+    "front": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "back": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "top": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": true
+    },
+    "bottom": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": true
+    }
+   },
+   "material_kind": "",
+   "decor": "",
+   "material": "",
+   "piece": "drawer_front"
+  },
+  {
+   "label": "Anleimer Tür Seite",
+   "type": "door_lipping",
+   "front_id": "front_1_2",
+   "l": 237.3,
+   "b": 19.0,
+   "d": 2.0,
+   "edge": "front",
+   "material": "",
+   "material_kind": "",
+   "decor": "",
+   "piece": "door_lipping_side"
+  },
+  {
+   "label": "Anleimer Tür Seite",
+   "type": "door_lipping",
+   "front_id": "front_1_2",
+   "l": 237.3,
+   "b": 19.0,
+   "d": 2.0,
+   "edge": "back",
+   "material": "",
+   "material_kind": "",
+   "decor": "",
+   "piece": "door_lipping_side"
+  },
+  {
+   "label": "Anleimer Tür Quer",
+   "type": "door_lipping",
+   "front_id": "front_1_2",
+   "l": 592.0,
+   "b": 19.0,
+   "d": 2.0,
+   "edge": "bottom",
+   "material": "",
+   "material_kind": "",
+   "decor": "",
+   "piece": "door_lipping_cross"
+  },
+  {
+   "label": "Anleimer Tür Quer",
+   "type": "door_lipping",
+   "front_id": "front_1_2",
+   "l": 592.0,
+   "b": 19.0,
+   "d": 2.0,
+   "edge": "top",
+   "material": "",
+   "material_kind": "",
+   "decor": "",
+   "piece": "door_lipping_cross"
+  },
+  {
+   "label": "Schubkasten Seite",
+   "type": "drawer",
+   "part_id": "drawer",
+   "l": 490,
+   "b": 203.0,
+   "d": 14.0,
+   "bounds": {
+    "o": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "features": [
+    {
+     "kind": "finger_joint",
+     "end": -1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       23.0,
+       35.0
+      ],
+      [
+       47.0,
+       59.0
+      ],
+      [
+       71.0,
+       83.0
+      ],
+      [
+       95.0,
+       107.0
+      ],
+      [
+       119.0,
+       131.0
+      ],
+      [
+       143.0,
+       155.0
+      ],
+      [
+       167.0,
+       179.0
+      ],
+      [
+       191.0,
+       203.0
+      ]
+     ]
+    },
+    {
+     "kind": "finger_joint",
+     "end": 1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       23.0,
+       35.0
+      ],
+      [
+       47.0,
+       59.0
+      ],
+      [
+       71.0,
+       83.0
+      ],
+      [
+       95.0,
+       107.0
+      ],
+      [
+       119.0,
+       131.0
+      ],
+      [
+       143.0,
+       155.0
+      ],
+      [
+       167.0,
+       179.0
+      ],
+      [
+       191.0,
+       203.0
+      ]
+     ]
+    },
+    {
+     "kind": "groove",
+     "edge": "front",
+     "depth": 6.0,
+     "width": 9.0,
+     "distance": 14.0,
+     "margin": 0.0
+    }
+   ],
+   "front_id": "front_1_2",
+   "material_kind": "",
+   "decor": "",
+   "material": "",
+   "piece": "drawer_side"
+  },
+  {
+   "label": "Schubkasten Seite",
+   "type": "drawer",
+   "part_id": "drawer",
+   "l": 490,
+   "b": 203.0,
+   "d": 14.0,
+   "bounds": {
+    "o": [
+     534.0,
+     0.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "features": [
+    {
+     "kind": "finger_joint",
+     "end": -1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       23.0,
+       35.0
+      ],
+      [
+       47.0,
+       59.0
+      ],
+      [
+       71.0,
+       83.0
+      ],
+      [
+       95.0,
+       107.0
+      ],
+      [
+       119.0,
+       131.0
+      ],
+      [
+       143.0,
+       155.0
+      ],
+      [
+       167.0,
+       179.0
+      ],
+      [
+       191.0,
+       203.0
+      ]
+     ]
+    },
+    {
+     "kind": "finger_joint",
+     "end": 1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       23.0,
+       35.0
+      ],
+      [
+       47.0,
+       59.0
+      ],
+      [
+       71.0,
+       83.0
+      ],
+      [
+       95.0,
+       107.0
+      ],
+      [
+       119.0,
+       131.0
+      ],
+      [
+       143.0,
+       155.0
+      ],
+      [
+       167.0,
+       179.0
+      ],
+      [
+       191.0,
+       203.0
+      ]
+     ]
+    },
+    {
+     "kind": "groove",
+     "edge": "front",
+     "depth": 6.0,
+     "width": 9.0,
+     "distance": 14.0,
+     "margin": 0.0
+    }
+   ],
+   "front_id": "front_1_2",
+   "material_kind": "",
+   "decor": "",
+   "material": "",
+   "piece": "drawer_side"
+  },
+  {
+   "label": "Schubkasten Vorderwand",
+   "type": "drawer",
+   "part_id": "drawer",
+   "l": 548.0,
+   "b": 180.0,
+   "d": 14.0,
+   "bounds": {
+    "o": [
+     0.0,
+     0.0,
+     23.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "features": [
+    {
+     "kind": "finger_joint",
+     "end": -1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       12.0,
+       24.0
+      ],
+      [
+       36.0,
+       48.0
+      ],
+      [
+       60.0,
+       72.0
+      ],
+      [
+       84.0,
+       96.0
+      ],
+      [
+       108.0,
+       120.0
+      ],
+      [
+       132.0,
+       144.0
+      ],
+      [
+       156.0,
+       168.0
+      ]
+     ]
+    },
+    {
+     "kind": "finger_joint",
+     "end": 1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       12.0,
+       24.0
+      ],
+      [
+       36.0,
+       48.0
+      ],
+      [
+       60.0,
+       72.0
+      ],
+      [
+       84.0,
+       96.0
+      ],
+      [
+       108.0,
+       120.0
+      ],
+      [
+       132.0,
+       144.0
+      ],
+      [
+       156.0,
+       168.0
+      ]
+     ]
+    }
+   ],
+   "front_id": "front_1_2",
+   "material_kind": "",
+   "decor": "",
+   "material": "",
+   "piece": "drawer_front_wall"
+  },
+  {
+   "label": "Schubkasten Hinterwand",
+   "type": "drawer",
+   "part_id": "drawer",
+   "l": 548.0,
+   "b": 180.0,
+   "d": 14.0,
+   "bounds": {
+    "o": [
+     0.0,
+     476.0,
+     23.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "features": [
+    {
+     "kind": "finger_joint",
+     "end": -1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       12.0,
+       24.0
+      ],
+      [
+       36.0,
+       48.0
+      ],
+      [
+       60.0,
+       72.0
+      ],
+      [
+       84.0,
+       96.0
+      ],
+      [
+       108.0,
+       120.0
+      ],
+      [
+       132.0,
+       144.0
+      ],
+      [
+       156.0,
+       168.0
+      ]
+     ]
+    },
+    {
+     "kind": "finger_joint",
+     "end": 1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       12.0,
+       24.0
+      ],
+      [
+       36.0,
+       48.0
+      ],
+      [
+       60.0,
+       72.0
+      ],
+      [
+       84.0,
+       96.0
+      ],
+      [
+       108.0,
+       120.0
+      ],
+      [
+       132.0,
+       144.0
+      ],
+      [
+       156.0,
+       168.0
+      ]
+     ]
+    }
+   ],
+   "front_id": "front_1_2",
+   "material_kind": "",
+   "decor": "",
+   "material": "",
+   "piece": "drawer_back_wall"
+  },
+  {
+   "label": "Schubkasten Boden",
+   "type": "drawer",
+   "part_id": "drawer",
+   "l": 531.0,
+   "b": 489,
+   "d": 9.0,
+   "bounds": {
+    "o": [
+     8.5,
+     0.5,
+     14.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "features": [],
+   "front_id": "front_1_2",
+   "material_kind": "",
+   "decor": "",
+   "material": "",
+   "piece": "drawer_bottom"
+  },
+  {
+   "label": "Hettich Actro 5D L 500mm",
+   "series": "L",
+   "nl": 500,
+   "l": 500,
+   "b": 0,
+   "d": 0,
+   "unit_name": "Paar",
+   "type": "hardware_item",
+   "front_id": "front_1_2",
+   "runner": {
+    "z": 297.5,
+    "ys": [
+     37.0,
+     69.0,
+     261.0,
+     293.0
+    ],
+    "on_grid": true,
+    "left": "Seite Links",
+    "right": "Seite Rechts"
+   }
+  },
+  {
+   "label": "Schubkasten Front",
+   "type": "door",
+   "front_id": "front_1_3",
+   "l": 233.3,
+   "b": 592.0,
+   "d": 19.0,
+   "bounds": {
+    "o": [
+     4.0,
+     -19.0,
+     482.6666666666667
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     592.0,
+     19.0,
+     233.33333333333331
+    ]
+   },
+   "shape": "bounds",
+   "edges": {
+    "front": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "back": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "top": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": true
+    },
+    "bottom": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": true
+    }
+   },
+   "material_kind": "",
+   "decor": "",
+   "material": "",
+   "piece": "drawer_front"
+  },
+  {
+   "label": "Anleimer Tür Seite",
+   "type": "door_lipping",
+   "front_id": "front_1_3",
+   "l": 237.3,
+   "b": 19.0,
+   "d": 2.0,
+   "edge": "front",
+   "material": "",
+   "material_kind": "",
+   "decor": "",
+   "piece": "door_lipping_side"
+  },
+  {
+   "label": "Anleimer Tür Seite",
+   "type": "door_lipping",
+   "front_id": "front_1_3",
+   "l": 237.3,
+   "b": 19.0,
+   "d": 2.0,
+   "edge": "back",
+   "material": "",
+   "material_kind": "",
+   "decor": "",
+   "piece": "door_lipping_side"
+  },
+  {
+   "label": "Anleimer Tür Quer",
+   "type": "door_lipping",
+   "front_id": "front_1_3",
+   "l": 592.0,
+   "b": 19.0,
+   "d": 2.0,
+   "edge": "bottom",
+   "material": "",
+   "material_kind": "",
+   "decor": "",
+   "piece": "door_lipping_cross"
+  },
+  {
+   "label": "Anleimer Tür Quer",
+   "type": "door_lipping",
+   "front_id": "front_1_3",
+   "l": 592.0,
+   "b": 19.0,
+   "d": 2.0,
+   "edge": "top",
+   "material": "",
+   "material_kind": "",
+   "decor": "",
+   "piece": "door_lipping_cross"
+  },
+  {
+   "label": "Schubkasten Seite",
+   "type": "drawer",
+   "part_id": "drawer",
+   "l": 490,
+   "b": 203.0,
+   "d": 14.0,
+   "bounds": {
+    "o": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "features": [
+    {
+     "kind": "finger_joint",
+     "end": -1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       23.0,
+       35.0
+      ],
+      [
+       47.0,
+       59.0
+      ],
+      [
+       71.0,
+       83.0
+      ],
+      [
+       95.0,
+       107.0
+      ],
+      [
+       119.0,
+       131.0
+      ],
+      [
+       143.0,
+       155.0
+      ],
+      [
+       167.0,
+       179.0
+      ],
+      [
+       191.0,
+       203.0
+      ]
+     ]
+    },
+    {
+     "kind": "finger_joint",
+     "end": 1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       23.0,
+       35.0
+      ],
+      [
+       47.0,
+       59.0
+      ],
+      [
+       71.0,
+       83.0
+      ],
+      [
+       95.0,
+       107.0
+      ],
+      [
+       119.0,
+       131.0
+      ],
+      [
+       143.0,
+       155.0
+      ],
+      [
+       167.0,
+       179.0
+      ],
+      [
+       191.0,
+       203.0
+      ]
+     ]
+    },
+    {
+     "kind": "groove",
+     "edge": "front",
+     "depth": 6.0,
+     "width": 9.0,
+     "distance": 14.0,
+     "margin": 0.0
+    }
+   ],
+   "front_id": "front_1_3",
+   "material_kind": "",
+   "decor": "",
+   "material": "",
+   "piece": "drawer_side"
+  },
+  {
+   "label": "Schubkasten Seite",
+   "type": "drawer",
+   "part_id": "drawer",
+   "l": 490,
+   "b": 203.0,
+   "d": 14.0,
+   "bounds": {
+    "o": [
+     534.0,
+     0.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "features": [
+    {
+     "kind": "finger_joint",
+     "end": -1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       23.0,
+       35.0
+      ],
+      [
+       47.0,
+       59.0
+      ],
+      [
+       71.0,
+       83.0
+      ],
+      [
+       95.0,
+       107.0
+      ],
+      [
+       119.0,
+       131.0
+      ],
+      [
+       143.0,
+       155.0
+      ],
+      [
+       167.0,
+       179.0
+      ],
+      [
+       191.0,
+       203.0
+      ]
+     ]
+    },
+    {
+     "kind": "finger_joint",
+     "end": 1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       23.0,
+       35.0
+      ],
+      [
+       47.0,
+       59.0
+      ],
+      [
+       71.0,
+       83.0
+      ],
+      [
+       95.0,
+       107.0
+      ],
+      [
+       119.0,
+       131.0
+      ],
+      [
+       143.0,
+       155.0
+      ],
+      [
+       167.0,
+       179.0
+      ],
+      [
+       191.0,
+       203.0
+      ]
+     ]
+    },
+    {
+     "kind": "groove",
+     "edge": "front",
+     "depth": 6.0,
+     "width": 9.0,
+     "distance": 14.0,
+     "margin": 0.0
+    }
+   ],
+   "front_id": "front_1_3",
+   "material_kind": "",
+   "decor": "",
+   "material": "",
+   "piece": "drawer_side"
+  },
+  {
+   "label": "Schubkasten Vorderwand",
+   "type": "drawer",
+   "part_id": "drawer",
+   "l": 548.0,
+   "b": 180.0,
+   "d": 14.0,
+   "bounds": {
+    "o": [
+     0.0,
+     0.0,
+     23.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "features": [
+    {
+     "kind": "finger_joint",
+     "end": -1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       12.0,
+       24.0
+      ],
+      [
+       36.0,
+       48.0
+      ],
+      [
+       60.0,
+       72.0
+      ],
+      [
+       84.0,
+       96.0
+      ],
+      [
+       108.0,
+       120.0
+      ],
+      [
+       132.0,
+       144.0
+      ],
+      [
+       156.0,
+       168.0
+      ]
+     ]
+    },
+    {
+     "kind": "finger_joint",
+     "end": 1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       12.0,
+       24.0
+      ],
+      [
+       36.0,
+       48.0
+      ],
+      [
+       60.0,
+       72.0
+      ],
+      [
+       84.0,
+       96.0
+      ],
+      [
+       108.0,
+       120.0
+      ],
+      [
+       132.0,
+       144.0
+      ],
+      [
+       156.0,
+       168.0
+      ]
+     ]
+    }
+   ],
+   "front_id": "front_1_3",
+   "material_kind": "",
+   "decor": "",
+   "material": "",
+   "piece": "drawer_front_wall"
+  },
+  {
+   "label": "Schubkasten Hinterwand",
+   "type": "drawer",
+   "part_id": "drawer",
+   "l": 548.0,
+   "b": 180.0,
+   "d": 14.0,
+   "bounds": {
+    "o": [
+     0.0,
+     476.0,
+     23.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "features": [
+    {
+     "kind": "finger_joint",
+     "end": -1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       12.0,
+       24.0
+      ],
+      [
+       36.0,
+       48.0
+      ],
+      [
+       60.0,
+       72.0
+      ],
+      [
+       84.0,
+       96.0
+      ],
+      [
+       108.0,
+       120.0
+      ],
+      [
+       132.0,
+       144.0
+      ],
+      [
+       156.0,
+       168.0
+      ]
+     ]
+    },
+    {
+     "kind": "finger_joint",
+     "end": 1,
+     "depth": 14.0,
+     "ranges": [
+      [
+       12.0,
+       24.0
+      ],
+      [
+       36.0,
+       48.0
+      ],
+      [
+       60.0,
+       72.0
+      ],
+      [
+       84.0,
+       96.0
+      ],
+      [
+       108.0,
+       120.0
+      ],
+      [
+       132.0,
+       144.0
+      ],
+      [
+       156.0,
+       168.0
+      ]
+     ]
+    }
+   ],
+   "front_id": "front_1_3",
+   "material_kind": "",
+   "decor": "",
+   "material": "",
+   "piece": "drawer_back_wall"
+  },
+  {
+   "label": "Schubkasten Boden",
+   "type": "drawer",
+   "part_id": "drawer",
+   "l": 531.0,
+   "b": 489,
+   "d": 9.0,
+   "bounds": {
+    "o": [
+     8.5,
+     0.5,
+     14.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "features": [],
+   "front_id": "front_1_3",
+   "material_kind": "",
+   "decor": "",
+   "material": "",
+   "piece": "drawer_bottom"
+  },
+  {
+   "label": "Hettich Actro 5D L 500mm",
+   "series": "L",
+   "nl": 500,
+   "l": 500,
+   "b": 0,
+   "d": 0,
+   "unit_name": "Paar",
+   "type": "hardware_item",
+   "front_id": "front_1_3",
+   "runner": {
+    "z": 521.5,
+    "ys": [
+     37.0,
+     69.0,
+     261.0,
+     293.0
+    ],
+    "on_grid": true,
+    "left": "Seite Links",
+    "right": "Seite Rechts"
+   }
+  },
+  {
+   "label": "Seite Links",
+   "type": "cabinet",
+   "part_id": "side_left",
+   "l": 720.0,
+   "b": 550.0,
+   "d": 19.0,
+   "bounds": {
+    "o": [
+     0.0,
+     2.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     19.0,
+     550.0,
+     720.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": true
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": true
+    }
+   },
+   "material_kind": "",
+   "decor": "",
+   "material": ""
+  },
+  {
+   "label": "Anleimer Seite",
+   "type": "lipping",
+   "l": 720.0,
+   "b": 19.0,
+   "d": 2.0,
+   "part_id": "side_left",
+   "bounds": {
+    "o": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     19.0,
+     2.0,
+     720.0
+    ]
+   },
+   "shape": "board",
+   "edge": "front",
+   "material": "",
+   "material_kind": "",
+   "decor": ""
+  },
+  {
+   "label": "Seite Rechts",
+   "type": "cabinet",
+   "part_id": "side_right",
+   "l": 720.0,
+   "b": 550.0,
+   "d": 19.0,
+   "bounds": {
+    "o": [
+     581.0,
+     2.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     19.0,
+     550.0,
+     720.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": true
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": true
+    }
+   },
+   "material_kind": "",
+   "decor": "",
+   "material": ""
+  },
+  {
+   "label": "Anleimer Seite",
+   "type": "lipping",
+   "l": 720.0,
+   "b": 19.0,
+   "d": 2.0,
+   "part_id": "side_right",
+   "bounds": {
+    "o": [
+     581.0,
+     0.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     19.0,
+     2.0,
+     720.0
+    ]
+   },
+   "shape": "board",
+   "edge": "front",
+   "material": "",
+   "material_kind": "",
+   "decor": ""
+  },
+  {
+   "label": "Boden",
+   "type": "cabinet",
+   "part_id": "bottom",
+   "l": 562.0,
+   "b": 550.0,
+   "d": 19.0,
+   "bounds": {
+    "o": [
+     19.0,
+     2.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     562.0,
+     550.0,
+     19.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "material_kind": "",
+   "decor": "",
+   "material": ""
+  },
+  {
+   "label": "Anleimer Boden",
+   "type": "lipping",
+   "l": 562.0,
+   "b": 19.0,
+   "d": 2.0,
+   "part_id": "bottom",
+   "bounds": {
+    "o": [
+     19.0,
+     0.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     562.0,
+     2.0,
+     19.0
+    ]
+   },
+   "shape": "board",
+   "edge": "front",
+   "material": "",
+   "material_kind": "",
+   "decor": ""
+  },
+  {
+   "label": "Deckel",
+   "type": "cabinet",
+   "part_id": "top",
+   "l": 562.0,
+   "b": 550.0,
+   "d": 19.0,
+   "bounds": {
+    "o": [
+     19.0,
+     2.0,
+     701.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     562.0,
+     550.0,
+     19.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "material_kind": "",
+   "decor": "",
+   "material": ""
+  },
+  {
+   "label": "Anleimer Deckel",
+   "type": "lipping",
+   "l": 562.0,
+   "b": 19.0,
+   "d": 2.0,
+   "part_id": "top",
+   "bounds": {
+    "o": [
+     19.0,
+     0.0,
+     701.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     562.0,
+     2.0,
+     19.0
+    ]
+   },
+   "shape": "board",
+   "edge": "front",
+   "material": "",
+   "material_kind": "",
+   "decor": ""
+  },
+  {
+   "label": "Rückwand",
+   "type": "back_panel",
+   "l": 720.0,
+   "b": 600.0,
+   "d": 8.0,
+   "part_id": "back_panel",
+   "bounds": {
+    "o": [
+     0.0,
+     552.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     600.0,
+     8.0,
+     720.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "material_kind": "",
+   "decor": "",
+   "material": ""
+  },
+  {
+   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "type": "connectors",
+   "joint_id": "corner_top_left",
+   "joint_label": "Deckel – Seite Links",
+   "category": "cabinet",
+   "panels": [
+    "top",
+    "side_left"
+   ],
+   "pos": [
+    0.0,
+    720.0
+   ],
+   "beam": null,
+   "connector_kind": "dowel_screw",
+   "connector_size": "8x40",
+   "count": 4,
+   "l": 0,
+   "b": 0,
+   "d": 0
+  },
+  {
+   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "type": "connectors",
+   "joint_id": "corner_top_right",
+   "joint_label": "Deckel – Seite Rechts",
+   "category": "cabinet",
+   "panels": [
+    "top",
+    "side_right"
+   ],
+   "pos": [
+    600.0,
+    720.0
+   ],
+   "beam": null,
+   "connector_kind": "dowel_screw",
+   "connector_size": "8x40",
+   "count": 4,
+   "l": 0,
+   "b": 0,
+   "d": 0
+  },
+  {
+   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "type": "connectors",
+   "joint_id": "corner_bottom_left",
+   "joint_label": "Boden – Seite Links",
+   "category": "cabinet",
+   "panels": [
+    "bottom",
+    "side_left"
+   ],
+   "pos": [
+    0.0,
+    0.0
+   ],
+   "beam": null,
+   "connector_kind": "dowel_screw",
+   "connector_size": "8x40",
+   "count": 4,
+   "l": 0,
+   "b": 0,
+   "d": 0
+  },
+  {
+   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "type": "connectors",
+   "joint_id": "corner_bottom_right",
+   "joint_label": "Boden – Seite Rechts",
+   "category": "cabinet",
+   "panels": [
+    "bottom",
+    "side_right"
+   ],
+   "pos": [
+    600.0,
+    0.0
+   ],
+   "beam": null,
+   "connector_kind": "dowel_screw",
+   "connector_size": "8x40",
+   "count": 4,
+   "l": 0,
+   "b": 0,
+   "d": 0
+  }
+ ],
+ "Leer": [
+  {
+   "label": "Seite Links",
+   "type": "cabinet",
+   "part_id": "side_left",
+   "l": 720.0,
+   "b": 550.0,
+   "d": 19.0,
+   "bounds": {
+    "o": [
+     0.0,
+     2.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     19.0,
+     550.0,
+     720.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": true
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": true
+    }
+   },
+   "material_kind": "",
+   "decor": "",
+   "material": ""
+  },
+  {
+   "label": "Anleimer Seite",
+   "type": "lipping",
+   "l": 720.0,
+   "b": 19.0,
+   "d": 2.0,
+   "part_id": "side_left",
+   "bounds": {
+    "o": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     19.0,
+     2.0,
+     720.0
+    ]
+   },
+   "shape": "board",
+   "edge": "front",
+   "material": "",
+   "material_kind": "",
+   "decor": ""
+  },
+  {
+   "label": "Seite Rechts",
+   "type": "cabinet",
+   "part_id": "side_right",
+   "l": 720.0,
+   "b": 550.0,
+   "d": 19.0,
+   "bounds": {
+    "o": [
+     581.0,
+     2.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     19.0,
+     550.0,
+     720.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": true
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": true
+    }
+   },
+   "material_kind": "",
+   "decor": "",
+   "material": ""
+  },
+  {
+   "label": "Anleimer Seite",
+   "type": "lipping",
+   "l": 720.0,
+   "b": 19.0,
+   "d": 2.0,
+   "part_id": "side_right",
+   "bounds": {
+    "o": [
+     581.0,
+     0.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     19.0,
+     2.0,
+     720.0
+    ]
+   },
+   "shape": "board",
+   "edge": "front",
+   "material": "",
+   "material_kind": "",
+   "decor": ""
+  },
+  {
+   "label": "Boden",
+   "type": "cabinet",
+   "part_id": "bottom",
+   "l": 562.0,
+   "b": 550.0,
+   "d": 19.0,
+   "bounds": {
+    "o": [
+     19.0,
+     2.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     562.0,
+     550.0,
+     19.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "material_kind": "",
+   "decor": "",
+   "material": ""
+  },
+  {
+   "label": "Anleimer Boden",
+   "type": "lipping",
+   "l": 562.0,
+   "b": 19.0,
+   "d": 2.0,
+   "part_id": "bottom",
+   "bounds": {
+    "o": [
+     19.0,
+     0.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     562.0,
+     2.0,
+     19.0
+    ]
+   },
+   "shape": "board",
+   "edge": "front",
+   "material": "",
+   "material_kind": "",
+   "decor": ""
+  },
+  {
+   "label": "Deckel",
+   "type": "cabinet",
+   "part_id": "top",
+   "l": 562.0,
+   "b": 550.0,
+   "d": 19.0,
+   "bounds": {
+    "o": [
+     19.0,
+     2.0,
+     701.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     562.0,
+     550.0,
+     19.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": true,
+     "thickness": 2.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": true
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "material_kind": "",
+   "decor": "",
+   "material": ""
+  },
+  {
+   "label": "Anleimer Deckel",
+   "type": "lipping",
+   "l": 562.0,
+   "b": 19.0,
+   "d": 2.0,
+   "part_id": "top",
+   "bounds": {
+    "o": [
+     19.0,
+     0.0,
+     701.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     562.0,
+     2.0,
+     19.0
+    ]
+   },
+   "shape": "board",
+   "edge": "front",
+   "material": "",
+   "material_kind": "",
+   "decor": ""
+  },
+  {
+   "label": "Rückwand",
+   "type": "back_panel",
+   "l": 720.0,
+   "b": 600.0,
+   "d": 8.0,
+   "part_id": "back_panel",
+   "bounds": {
+    "o": [
+     0.0,
+     552.0,
+     0.0
+    ],
+    "x": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "y": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "z": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     600.0,
+     8.0,
+     720.0
+    ]
+   },
+   "shape": "board",
+   "edges": {
+    "front": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "back": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "l",
+     "exposed": false
+    },
+    "top": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    },
+    "bottom": {
+     "active": false,
+     "thickness": 0.0,
+     "kind": "",
+     "decor": "",
+     "material": "",
+     "axis": "b",
+     "exposed": false
+    }
+   },
+   "material_kind": "",
+   "decor": "",
+   "material": ""
+  },
+  {
+   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "type": "connectors",
+   "joint_id": "corner_top_left",
+   "joint_label": "Deckel – Seite Links",
+   "category": "cabinet",
+   "panels": [
+    "top",
+    "side_left"
+   ],
+   "pos": [
+    0.0,
+    720.0
+   ],
+   "beam": null,
+   "connector_kind": "dowel_screw",
+   "connector_size": "8x40",
+   "count": 4,
+   "l": 0,
+   "b": 0,
+   "d": 0
+  },
+  {
+   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "type": "connectors",
+   "joint_id": "corner_top_right",
+   "joint_label": "Deckel – Seite Rechts",
+   "category": "cabinet",
+   "panels": [
+    "top",
+    "side_right"
+   ],
+   "pos": [
+    600.0,
+    720.0
+   ],
+   "beam": null,
+   "connector_kind": "dowel_screw",
+   "connector_size": "8x40",
+   "count": 4,
+   "l": 0,
+   "b": 0,
+   "d": 0
+  },
+  {
+   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "type": "connectors",
+   "joint_id": "corner_bottom_left",
+   "joint_label": "Boden – Seite Links",
+   "category": "cabinet",
+   "panels": [
+    "bottom",
+    "side_left"
+   ],
+   "pos": [
+    0.0,
+    0.0
+   ],
+   "beam": null,
+   "connector_kind": "dowel_screw",
+   "connector_size": "8x40",
+   "count": 4,
+   "l": 0,
+   "b": 0,
+   "d": 0
+  },
+  {
+   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "type": "connectors",
+   "joint_id": "corner_bottom_right",
+   "joint_label": "Boden – Seite Rechts",
+   "category": "cabinet",
+   "panels": [
+    "bottom",
+    "side_right"
+   ],
+   "pos": [
+    600.0,
+    0.0
+   ],
+   "beam": null,
+   "connector_kind": "dowel_screw",
+   "connector_size": "8x40",
+   "count": 4,
+   "l": 0,
+   "b": 0,
+   "d": 0
+  }
+ ]
+}

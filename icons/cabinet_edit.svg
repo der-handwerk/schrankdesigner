@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Like cabinet.svg, but with pencil overlay -->
+
+  <rect x="6"  y="10" width="46" height="46" rx="2"
+        fill="#C8A96E" stroke="#7A5C2E" stroke-width="2.5"/>
+  <rect x="6"  y="10" width="46" height="5"
+        fill="#A07840" stroke="#7A5C2E" stroke-width="2.5"/>
+  <rect x="6"  y="51" width="46" height="5"
+        fill="#A07840" stroke="#7A5C2E" stroke-width="2.5"/>
+  <rect x="6"  y="15" width="5"  height="36" fill="#B08040"/>
+  <rect x="47" y="15" width="5"  height="36" fill="#B08040"/>
+  <rect x="6"  y="10" width="46" height="46" rx="2"
+        fill="none" stroke="#7A5C2E" stroke-width="2.5"/>
+  <line x1="29" y1="15" x2="29" y2="51"
+        stroke="#7A5C2E" stroke-width="1.5"/>
+  <rect x="11" y="33" width="36" height="3"
+        fill="#A07840" stroke="#7A5C2E" stroke-width="1"/>
+
+  <!-- Pencil (edit) -->
+  <g transform="translate(38,38)">
+    <rect x="0" y="0" width="20" height="20" rx="10"
+          fill="#2a7fff" opacity="0.92"/>
+    <polygon points="9,5 14,10 7,17 4,16 3,13"
+             fill="white"/>
+    <polygon points="14,5 17,8 15,10 12,7"
+             fill="#cce0ff"/>
+    <line x1="3" y1="17" x2="6" y2="14"
+          stroke="#2a7fff" stroke-width="1"/>
+  </g>
+</svg>

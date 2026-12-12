@@ -1,0 +1,289 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aufmass.der-handwerk.com/schema/aufmass-v2.schema.json",
+  "title": "Aufmass v2",
+  "description": "Room survey for SchrankDesigner (FreeCAD) and the Planer. Millimetres, floor plan x/y with y up, walls clockwise (room on the right), wall 0 = back. Unknown fields are allowed and are kept. Version 1 files used German words; readers translate them (SchrankDesigner survey.APP_WORDS).",
+  "type": "object",
+  "required": [
+    "format",
+    "version",
+    "room"
+  ],
+  "properties": {
+    "format": {
+      "const": "survey"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 2
+    },
+    "app": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "created": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "project": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "note_text": {
+          "type": "string"
+        }
+      }
+    },
+    "unit_name": {
+      "const": "mm"
+    },
+    "room": {
+      "type": "object",
+      "required": [
+        "corners"
+      ],
+      "properties": {
+        "back": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Index of the back wall (wall i runs from corner i to corner i+1)"
+        },
+        "corners": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "type": "object",
+            "required": [
+              "x",
+              "y"
+            ],
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "source_kind": {
+                "$ref": "#/$defs/source_kind"
+              },
+              "tolerance": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "ceiling_height": {
+          "$ref": "#/$defs/value"
+        },
+        "slopes": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[0-9]+$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "wall_height",
+              "distance",
+              "height_distance"
+            ],
+            "properties": {
+              "wall_height": {
+                "type": "number"
+              },
+              "distance": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "height_distance": {
+                "type": "number"
+              },
+              "source_kind": {
+                "$ref": "#/$defs/source_kind"
+              },
+              "tolerance": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "wall_items": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[0-9]+$"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/part"
+            }
+          }
+        },
+        "open": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "uniqueItems": true,
+          "description": "Open walls (no wall there, the line only closes the floor plan), wall i runs from corner i to corner i+1"
+        }
+      }
+    },
+    "measurements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "value"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "wall",
+              "diagonal",
+              "height",
+              "part"
+            ]
+          },
+          "wall": {
+            "type": "integer"
+          },
+          "from_corner": {
+            "type": "integer"
+          },
+          "to_corner": {
+            "type": "integer"
+          },
+          "value": {
+            "type": "number"
+          },
+          "source_kind": {
+            "$ref": "#/$defs/source_kind"
+          }
+        }
+      }
+    },
+    "photos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "file"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "object",
+            "properties": {
+              "wall": {
+                "type": "integer"
+              },
+              "part": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "source_kind": {
+      "type": "string",
+      "enum": [
+        "laser",
+        "manual",
+        "ar",
+        "estimated"
+      ]
+    },
+    "value": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "object",
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "source_kind": {
+              "$ref": "#/$defs/source_kind"
+            },
+            "tolerance": {
+              "type": "number"
+            }
+          }
+        }
+      ]
+    },
+    "part": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "description": "Fields per kind: see catalog_v2.json (fields, choices). Position 'distance' from the wall start (seen from inside, left), for 'middle' kinds up to the middle.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "window",
+            "door",
+            "socket",
+            "switch",
+            "water",
+            "box",
+            "radiator",
+            "exhaust",
+            "skirting",
+            "pipe_horizontal",
+            "drain",
+            "pipe_vertical",
+            "pillar",
+            "beam_down",
+            "step"
+          ]
+        },
+        "note_text": {
+          "type": "string"
+        },
+        "photos": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "source_kind": {
+          "$ref": "#/$defs/source_kind"
+        },
+        "tolerance": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

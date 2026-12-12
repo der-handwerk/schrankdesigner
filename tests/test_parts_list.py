@@ -1,0 +1,229 @@
+"""parts_list.py on real build lists (tests/data/parts_list_sample.json,
+made with _checks/parts_list_probe.py: cabinet 600 x 720 x 560 with
+doors + divider board + adjustable shelf, with 3 drawers, empty)."""
+import json
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import parts_list as TL
+
+_DATA = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                     "data", "parts_list_sample.json"), encoding="utf-8"))
+_STANDARD = {"cabinet": "none", "back_panel": "vertical", "fronts": "vertical"}
+
+
+def _to_id(list_):
+    return {t["part_id"]: t for t in list_}
+
+
+class TestDims(unittest.TestCase):
+    def setUp(self):
+        self.t = _to_id(TL.parts(_DATA["Tueren"], "Tueren", _STANDARD))
+
+    def test_only_boards(self):
+        self.assertEqual(sorted(self.t), sorted([
+            "front_1", "front_2", "side_left", "side_right",
+            "bottom", "top", "back_panel", "fixed_shelf_1",
+            "loose_shelf_1_1"]))
+
+    def test_side_done_with_band(self):
+        s = self.t["side_left"]
+        self.assertEqual((s["l"], s["b"], s["d"]), (720.0, 552.0, 19.0))
+        self.assertEqual((s["cut_l"], s["cut_w"]), (720.0, 550.0))
+        self.assertEqual(list(s["edges"]), ["front"])
+        self.assertEqual(s["edges"]["front"]["axis"], "l")
+        self.assertEqual(s["category"], "cabinet")
+
+    def test_door_band_all_round(self):
+        t = self.t["front_1"]
+        self.assertEqual((t["l"], t["b"]), (325.5, 596.0))
+        self.assertEqual((t["cut_l"], t["cut_w"]), (321.5, 592.0))
+        self.assertEqual(sorted(t["edges"]), ["back", "bottom", "front", "top"])
+        self.assertEqual(t["category"], "fronts")
+
+    def test_inner_and_back_panel(self):
+        self.assertEqual((self.t["fixed_shelf_1"]["l"], self.t["fixed_shelf_1"]["b"]),
+                         (562.0, 552.0))
+        self.assertEqual(self.t["fixed_shelf_1"]["edges"], {})
+        eb = self.t["loose_shelf_1_1"]
+        self.assertEqual((eb["l"], eb["b"], eb["category"]), (562.0, 532.0, "cabinet"))
+        self.assertEqual(self.t["back_panel"]["category"], "back_panels")
+
+    def test_pre_cut_all_edges(self):
+        self.assertEqual(TL.pre_cut(self.t["side_left"], 5), (730.0, 560.0))
+        self.assertEqual(TL.pre_cut(self.t["side_left"], 0), (720.0, 550.0))
+
+
+class TestGrain(unittest.TestCase):
+    def _m(self, settings):
+        return {k: v["grain"] for k, v in _to_id(TL.parts(_DATA["Tueren"], "", settings)).items()}
+
+    def test_standard(self):
+        m = self._m(_STANDARD)
+        self.assertEqual(m["front_1"], "along")
+        self.assertEqual(m["back_panel"], "along")
+        self.assertEqual(m["side_left"], "")
+
+    def test_cabinet_along_across(self):
+        m = self._m(dict(_STANDARD, cabinet="along"))
+        self.assertEqual({m["side_left"], m["bottom"], m["fixed_shelf_1"]}, {"along"})
+        m = self._m(dict(_STANDARD, cabinet="across"))
+        self.assertEqual(m["top"], "across")
+
+    def test_fronts_horizontal_back_panel_no(self):
+        m = self._m({"cabinet": "none", "back_panel": "none", "fronts": "horizontal"})
+        self.assertEqual(m["front_2"], "across")
+        self.assertEqual(m["back_panel"], "")
+
+    def test_fillers(self):
+        self.assertEqual(TL.grain("filler_top", "fillers", _STANDARD), "along")
+        self.assertEqual(TL.grain("front_filler", "fillers", _STANDARD), "along")
+        self.assertEqual(TL.grain("front_filler_top", "fillers", _STANDARD), "across")
+
+    def test_drawer_any(self):
+        t = TL.parts(_DATA["Schubkaesten"], "", dict(_STANDARD, cabinet="along"))
+        self.assertTrue(all(x["grain"] == "" for x in t if x["category"] == "drawers"))
+
+
+class TestLengthWidth(unittest.TestCase):
+    """Workshop notation (D222 A): length along the grain, otherwise the
+    longer side; edges along length (L) / width (B)."""
+
+    def _t(self, settings, part_id):
+        return _to_id(TL.parts(_DATA["Tueren"], "", settings))[part_id]
+
+    def test_door_with_grain_high(self):
+        t = self._t(_STANDARD, "front_1")          # 325.5 high, 596 wide
+        self.assertEqual((t["length"], t["width"]), (325.5, 596.0))
+        self.assertEqual((t["cut_length"], t["cut_width"]), (321.5, 592.0))
+        self.assertEqual((len(t["edges_lw"]["L"]), len(t["edges_lw"]["B"])), (2, 2))
+
+    def test_door_without_grain_longer_side(self):
+        t = self._t({"cabinet": "none", "back_panel": "none", "fronts": "horizontal"},
+                    "front_1")
+        self.assertEqual((t["length"], t["width"]), (596.0, 325.5))
+
+    def test_side_edge_along_length(self):
+        t = self._t(_STANDARD, "side_left")
+        self.assertEqual((t["length"], t["width"]), (720.0, 552.0))
+        self.assertEqual(t["edges_lw"], {"L": [("", 2.0, "")], "B": []})
+
+    def test_equal_despite_other_edge_name(self):
+        """Band at the back instead of the front: the same board, only turned (D224)."""
+        raw = [p for p in _DATA["Leer"] if p.get("part_id") == "side_left"
+               and p.get("type") == "cabinet"][0]
+        rotated = json.loads(json.dumps(raw))
+        rotated["edges"]["back"], rotated["edges"]["front"] = (
+            dict(raw["edges"]["front"]), dict(raw["edges"]["back"]))
+        z = TL.merge(TL.parts([raw, rotated], "K", _STANDARD))
+        self.assertEqual([r["count"] for r in z], [2])
+
+    def test_side_and_bottom_not_together(self):
+        raw = [p for p in _DATA["Leer"] if p.get("part_id") == "side_left"
+               and p.get("type") == "cabinet"][0]
+        bottom = dict(json.loads(json.dumps(raw)), label="Boden", part_id="bottom")
+        z = TL.merge(TL.parts([raw, bottom], "K", _STANDARD))
+        self.assertEqual(len(z), 2)
+
+
+class TestMerge(unittest.TestCase):
+    def test_drawers(self):
+        z = TL.merge(TL.parts(_DATA["Schubkaesten"], "SK", _STANDARD))
+        n = {r["designation"]: r["count"] for r in z}
+        self.assertEqual(n["Schubkasten Front"], 3)
+        self.assertEqual(n["Schubkasten Seite"], 6)
+        self.assertEqual(n["Schubkasten Boden"], 3)
+        side = next(r for r in z if r["normalized"] == "side")
+        self.assertEqual(side["count"], 2)
+        self.assertEqual(sorted(side["positions"]), [("SK", "side_left"), ("SK", "side_right")])
+
+    def test_over_cabinets(self):
+        all_ = (TL.parts(_DATA["Leer"], "A", _STANDARD) + TL.parts(_DATA["Leer"], "B", _STANDARD))
+        z = TL.merge(all_)
+        self.assertEqual(sum(r["count"] for r in z), 10)
+        self.assertEqual(next(r for r in z if r["normalized"] == "side")["count"], 4)
+
+
+class TestHardware(unittest.TestCase):
+    def test_doors(self):
+        b = {x["designation"]: x["count"] for x in TL.hardware(_DATA["Tueren"], "T")}
+        self.assertEqual(b["Topfband Ø35"], 4)
+        # 6 corners with 4 dowels + screw each (count on the connector entry)
+        self.assertEqual(sum(n for l, n in b.items() if l.startswith("Verbinder: Dübel")), 24)
+
+    def test_actro_pair(self):
+        b = TL.hardware(_DATA["Schubkaesten"], "S")
+        actro = [x for x in b if x["designation"].startswith("Hettich Actro")]
+        self.assertEqual([(x["count"], x["unit_name"]) for x in actro], [(3, "Paar")])
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class TestDoneOutline(unittest.TestCase):
+    """Side under the slope with a band at the front: the band runs higher
+    with the slope (user 2026-11-15, finished L)."""
+
+    def test_band_front_at_sloped_top_edge(self):
+        core = [(0.0, 0.0), (1300.0, 0.0), (1200.0, 560.0), (0.0, 560.0)]
+        edges = {"front": {"thickness": 2.0, "axis": "l", "kind": "ABS", "decor": ""}}
+        fl, fb = TL._done_outline(core, [], edges, 1300.0, 560.0)
+        self.assertAlmostEqual(fl, 1300.0 + 100.0 * 2.0 / 560.0, places=3)
+        self.assertAlmostEqual(fb, 562.0, places=3)
+
+    def test_without_band_nothing(self):
+        core = [(0.0, 0.0), (1300.0, 0.0), (1200.0, 560.0), (0.0, 560.0)]
+        self.assertIsNone(TL._done_outline(core, [], {}, 1300.0, 560.0))
+
+
+class TestScribe(unittest.TestCase):
+    """Scribe per part and edge (scribe.py, user 2026-11-26): only the cut
+    size gets bigger, per edge to the length or width."""
+
+    def _pl(self, **edges):
+        import scribe as AT
+        p = {"label": "Passleiste Rechts", "type": "filler", "part_id": "filler_right",
+             "l": 720, "b": 50, "d": 19,
+             "bounds": {"o": [600, 0, 0], "x": [1, 0, 0], "y": [0, 1, 0], "z": [0, 0, 1],
+                        "size": [50, 19, 720]}}
+        AT.stamp([p], {"filler_right": edges})
+        return p
+
+    def test_worktop_split_only_outer(self):
+        """D445: split worktop, left only on the left piece, right only on the
+        right one, back on both."""
+        import scribe as AT
+        def piece(x, width):
+            return {"label": "Abdeckplatte", "type": "cabinet", "part_id": "worktop",
+                    "l": width, "b": 600, "d": 38,
+                    "bounds": {"o": [x, 0, 720], "x": [1, 0, 0], "y": [0, 1, 0], "z": [0, 0, 1],
+                               "size": [width, 600, 38]}}
+        a, b = piece(0, 1200), piece(1200, 800)
+        AT.stamp([a, b], {"worktop": {"left": 10, "right": 20, "back": 30}})
+        self.assertEqual(a["scribe_edges"], {"left": 10, "back": 30})
+        self.assertEqual(b["scribe_edges"], {"right": 20, "back": 30})
+        self.assertEqual((a["scribe_l"], a["scribe_w"]), (10.0, 30.0))
+
+    def test_edges_to_length_and_width(self):
+        p = self._pl(right=20, top=50, bottom=10)
+        self.assertEqual((p["scribe_l"], p["scribe_w"]), (60.0, 20.0))
+        pl = TL.part(p, "")
+        self.assertEqual((pl["length"], pl["width"]), (720.0, 50.0))
+        self.assertEqual((pl["cut_length"], pl["cut_width"]), (780.0, 70.0))
+        sl = TL.part({"label": "Seite Links", "type": "cabinet", "l": 720, "b": 560, "d": 19}, "")
+        self.assertEqual((sl["cut_length"], sl["cut_width"]), (720.0, 560.0))
+
+    def test_boxes_outer_at_the_edge_with_corner(self):
+        import scribe as AT
+        p = self._pl(right=20, top=50)
+        self.assertEqual(sorted(AT.boxes([p])), sorted([(650, 0, 0, 670, 19, 720), (600, 0, 720, 670, 19, 770)]))
+
+    def test_visible_in_the_list(self):
+        import cut_list as ZL
+        pl = TL.part(self._pl(right=20, top=50), "")
+        z = TL.merge([pl])[0]
+        self.assertIn("scribe right 20, top 50 mm", ZL.designation(z))

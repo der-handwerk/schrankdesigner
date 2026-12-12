@@ -1,0 +1,70 @@
+{
+  "format": "survey",
+  "version": 2,
+  "app": {
+    "name": "Aufmass",
+    "version": "beispiel"
+  },
+  "created": "2026-11-29T10:00:00Z",
+  "project": {
+    "name": "Gegen den Uhrzeigersinn",
+    "note_text": ""
+  },
+  "unit_name": "mm",
+  "room": {
+    "back": 0,
+    "corners": [
+      {
+        "x": 0,
+        "y": 0,
+        "source_kind": "laser",
+        "tolerance": 2
+      },
+      {
+        "x": 3520,
+        "y": 0,
+        "source_kind": "laser",
+        "tolerance": 2
+      },
+      {
+        "x": 3520,
+        "y": 2810,
+        "source_kind": "laser",
+        "tolerance": 2
+      },
+      {
+        "x": 0,
+        "y": 2810,
+        "source_kind": "laser",
+        "tolerance": 2
+      }
+    ],
+    "ceiling_height": {
+      "value": 2500,
+      "source_kind": "laser",
+      "tolerance": 2
+    },
+    "wall_items": {
+      "0": [
+        {
+          "id": "fen00009",
+          "kind": "window",
+          "distance": 900,
+          "width": 1200,
+          "height": 1300,
+          "sill": 900,
+          "source_kind": "laser"
+        }
+      ],
+      "1": [
+        {
+          "id": "dos00009",
+          "kind": "socket",
+          "distance": 400,
+          "height": 1150,
+          "source_kind": "laser"
+        }
+      ]
+    }
+  }
+}

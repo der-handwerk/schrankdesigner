@@ -1,0 +1,135 @@
+{
+  "format": "survey",
+  "version": 2,
+  "app": {
+    "name": "Aufmass",
+    "version": "beispiel"
+  },
+  "created": "2026-11-29T10:00:00Z",
+  "project": {
+    "name": "Rechteck",
+    "note_text": ""
+  },
+  "unit_name": "mm",
+  "room": {
+    "back": 0,
+    "corners": [
+      {
+        "x": 0,
+        "y": 0,
+        "source_kind": "laser",
+        "tolerance": 2
+      },
+      {
+        "x": 3520,
+        "y": 0,
+        "source_kind": "laser",
+        "tolerance": 2
+      },
+      {
+        "x": 3520,
+        "y": -2810,
+        "source_kind": "estimated",
+        "tolerance": 30
+      },
+      {
+        "x": 0,
+        "y": -2810,
+        "source_kind": "laser",
+        "tolerance": 2
+      }
+    ],
+    "ceiling_height": {
+      "value": 2500,
+      "source_kind": "laser",
+      "tolerance": 2
+    },
+    "slopes": {},
+    "wall_items": {
+      "0": [
+        {
+          "id": "fen00001",
+          "kind": "window",
+          "distance": 900,
+          "width": 1200,
+          "height": 1300,
+          "sill": 900,
+          "reveal": 150,
+          "window_sill": 0,
+          "source_kind": "laser",
+          "photos": [
+            "f1"
+          ]
+        }
+      ],
+      "1": [
+        {
+          "id": "was00001",
+          "kind": "water",
+          "distance": 400,
+          "height": 550,
+          "water": "supply",
+          "source_kind": "manual",
+          "note_text": "Eckventil"
+        },
+        {
+          "id": "dos00001",
+          "kind": "socket",
+          "distance": 1200,
+          "height": 1150,
+          "source_kind": "ar",
+          "width": 160.0,
+          "item_height": 80.0
+        }
+      ],
+      "2": [
+        {
+          "id": "tue00001",
+          "kind": "door",
+          "distance": 300,
+          "width": 885,
+          "height": 2010,
+          "hinge_side": "right",
+          "opens": "in",
+          "source_kind": "laser"
+        }
+      ]
+    }
+  },
+  "measurements": [
+    {
+      "kind": "wall",
+      "wall": 0,
+      "value": 3520,
+      "source_kind": "laser"
+    },
+    {
+      "kind": "wall",
+      "wall": 1,
+      "value": 2810,
+      "source_kind": "laser"
+    },
+    {
+      "kind": "diagonal",
+      "from_corner": 0,
+      "to_corner": 2,
+      "value": 4504,
+      "source_kind": "laser"
+    },
+    {
+      "kind": "height",
+      "value": 2500,
+      "source_kind": "laser"
+    }
+  ],
+  "photos": [
+    {
+      "id": "f1",
+      "file": "photos/f1.jpg",
+      "reference": {
+        "wall": 0,
+        "part": "fen00001"
+      }
+    }
+  ]
+}

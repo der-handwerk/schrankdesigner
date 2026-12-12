@@ -1,0 +1,256 @@
+{
+    "_info": "Default values of SchrankDesigner. This file is shipped and never changed. Own values are in FreeCAD's user folder (SchrankDesigner/settings.json), only what differs.",
+    "_configured": false,
+    "material": {
+        "cabinet_thickness": 19.0,
+        "back_panel_thickness": 8.0,
+        "lipping_thickness": 2.0
+    },
+    "cabinet": {
+        "grain": "none"
+    },
+    "cabinet_kinds": {
+        "base": {
+            "width": 600.0,
+            "height": 720.0,
+            "depth": 560.0,
+            "top_kind": "board",
+            "rail_width": 100.0,
+            "visible_edges": {
+                "top": false,
+                "bottom": false
+            }
+        },
+        "tall": {
+            "width": 600.0,
+            "height": 2150.0,
+            "depth": 560.0,
+            "top_kind": "board",
+            "visible_edges": {
+                "top": false,
+                "bottom": false
+            }
+        },
+        "wall": {
+            "width": 600.0,
+            "height": 690.0,
+            "depth": 350.0,
+            "top_kind": "board",
+            "visible_edges": {
+                "top": false,
+                "bottom": true
+            }
+        }
+    },
+    "materials": {
+        "kinds": [
+            "mdf",
+            "chipboard",
+            "plywood",
+            "blockboard",
+            "solid_wood"
+        ],
+        "cabinet": {
+            "kind": "",
+            "decor": ""
+        },
+        "back_panels": {
+            "kind": "",
+            "decor": ""
+        },
+        "fronts": {
+            "kind": "",
+            "decor": ""
+        },
+        "fillers": {
+            "kind": "",
+            "decor": ""
+        },
+        "plinth": {
+            "kind": "like_cabinet",
+            "decor": ""
+        },
+        "cover_panels": {
+            "kind": "like_fronts",
+            "decor": ""
+        },
+        "drawers": {
+            "kind": "solid_wood",
+            "decor": ""
+        },
+        "drawer_bottom": {
+            "kind": "",
+            "decor": ""
+        }
+    },
+    "interior": {
+        "eb_offset_front": 20.0,
+        "shelf_setback_front": 0.0,
+        "shelf_setback_back": 0.0,
+        "divider_setback_front": 0.0,
+        "divider_setback_back": 0.0
+    },
+    "fillers": {
+        "width": 30.0,
+        "strip_thickness": 19.0,
+        "overlap": 8.0
+    },
+    "cover_panels": {
+        "strip_thickness": 19.0
+    },
+    "back_panel": {
+        "construction": "grooved",
+        "grain": "vertical",
+        "cut_back": 1.0,
+        "rebate_top": true,
+        "rebate_bottom": true,
+        "rebate_left": true,
+        "rebate_right": true
+    },
+    "plinth": {
+        "type": "none",
+        "height": 100.0,
+        "setback": 20.0,
+        "foot_height": 100.0,
+        "foot_diameter": 50.0
+    },
+    "doors": {
+        "position": "overlay",
+        "thickness": 19.0,
+        "gap": 2.0,
+        "setback": 0.0,
+        "setback_inset": 0.0,
+        "lipping": 2.0,
+        "half_overlay": 8.5,
+        "full_overlay": 17.0,
+        "grain_direction": "vertical",
+        "mounting_plate": "cross"
+    },
+    "door_profile": {
+        "active": false,
+        "recess": 80.0,
+        "width": 10.0,
+        "depth": 6.0,
+        "fillet": 4.9
+    },
+    "drawer_boxes": {
+        "wall_thickness": 14.0,
+        "bottom_thickness": 9.0,
+        "bottom_height_built_in": 14.0,
+        "bottom_height_inner": 29.0,
+        "groove_depth": 6.0,
+        "finger_pitch": 12.0,
+        "first_finger": 17.0,
+        "distance_bottom": 3.0,
+        "distance_bottom_box": 14.0,
+        "joint_gap": 3.0,
+        "box_deduction_front": 20.0,
+        "box_height_max": 320.0,
+        "clearance_behind_door": 3.0,
+        "system": "finger_joint_actro"
+    },
+    "spacer": {
+        "thickness": 28.0,
+        "height": 50.0,
+        "depth": 0.0,
+        "z_offset": -28.5
+    },
+    "connectors": {
+        "default_type_cabinet": "dowel_screw",
+        "types": {
+            "dowel": {
+                "size": "8x40"
+            },
+            "dowel_screw": {
+                "sizes": {
+                    "8x40": {
+                        "guide_mm": 150.0
+                    }
+                }
+            },
+            "biscuit": {},
+            "minifix": {},
+            "domino": {},
+            "cabinet_connector_screw": {
+                "sizes": {
+                    "35": {
+                        "guide_mm": 150.0
+                    }
+                }
+            },
+            "shelf_support_row": {}
+        }
+    },
+    "server": {
+        "active": false,
+        "base_url": "",
+        "api_token": ""
+    },
+    "edge_band": {
+        "kinds": [
+            "abs",
+            "veneer",
+            "solid_wood",
+            "melamine"
+        ],
+        "front": {
+            "kind": "",
+            "decor": ""
+        },
+        "back": {
+            "active": false,
+            "thickness": 1.0,
+            "kind": "",
+            "decor": ""
+        },
+        "top": {
+            "active": false,
+            "thickness": 1.0,
+            "kind": "",
+            "decor": ""
+        },
+        "bottom": {
+            "active": false,
+            "thickness": 1.0,
+            "kind": "",
+            "decor": ""
+        },
+        "fronts": {
+            "kind": "",
+            "decor": ""
+        }
+    },
+    "kitchen": {
+        "follows": false,
+        "worktop_height": 910.0,
+        "top_edge": 2150.0,
+        "hang_distance": 550.0,
+        "hang_mode": "both_edges"
+    },
+    "display": {
+        "drawer_finger_joints": false,
+        "hardware_3d": false,
+        "fronts_transparent": false,
+        "connectors_3d": false
+    },
+    "cutting": {
+        "allowance": 0.0,
+        "saw_blade": 4.0,
+        "trim": 10.0,
+        "boards": {
+            "": [
+                2800.0,
+                2070.0
+            ]
+        }
+    },
+    "worktop": {
+        "thickness": 19.0,
+        "radius": 5.0
+    },
+    "shelf_supports": {
+        "margin_front": 37.0,
+        "margin_back": 37.0,
+        "extra_positions": 2
+    }
+}

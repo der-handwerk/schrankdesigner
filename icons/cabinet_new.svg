@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Cabinet icon: stylised cabinet from the front -->
+
+  <!-- Body -->
+  <rect x="6"  y="10" width="52" height="46" rx="2"
+        fill="#C8A96E" stroke="#7A5C2E" stroke-width="2.5"/>
+
+  <!-- Top (darker) -->
+  <rect x="6"  y="10" width="52" height="5"
+        fill="#A07840" stroke="#7A5C2E" stroke-width="2.5"/>
+
+  <!-- Bottom -->
+  <rect x="6"  y="51" width="52" height="5"
+        fill="#A07840" stroke="#7A5C2E" stroke-width="2.5"/>
+
+  <!-- Sides (shadow) -->
+  <rect x="6"  y="15" width="5"  height="36" fill="#B08040"/>
+  <rect x="53" y="15" width="5"  height="36" fill="#B08040"/>
+
+  <!-- Hint of the back panel (lines behind) -->
+  <rect x="6"  y="10" width="52" height="46" rx="2"
+        fill="none" stroke="#7A5C2E" stroke-width="2.5"/>
+
+  <!-- Middle divider (door/compartment split) -->
+  <line x1="32" y1="15" x2="32" y2="51"
+        stroke="#7A5C2E" stroke-width="1.5"/>
+
+  <!-- Loose shelf -->
+  <rect x="11" y="33" width="42" height="3"
+        fill="#A07840" stroke="#7A5C2E" stroke-width="1"/>
+
+  <!-- Plinth frame -->
+  <rect x="10" y="57" width="44" height="5" rx="1"
+        fill="#7A5C2E" stroke="#5A3C1E" stroke-width="1.5"/>
+
+  <!-- Plus (new), like the pencil in *_edit.svg, green -->
+  <g transform="translate(40,40)">
+    <circle cx="11" cy="11" r="11" fill="#2E8B3E" stroke="#FFFFFF" stroke-width="1.5"/>
+    <rect x="9" y="4.5" width="4" height="13" rx="1" fill="#FFFFFF"/>
+    <rect x="4.5" y="9" width="13" height="4" rx="1" fill="#FFFFFF"/>
+  </g>
+</svg>

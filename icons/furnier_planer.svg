@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Send to Furnier-Planer: front with veneer lines, arrow up right -->
+  <rect x="6" y="14" width="30" height="44" rx="2" fill="#f3ead9" stroke="#6b5636" stroke-width="2.5"/>
+  <path d="M12 22 q8 4 18 0 M12 30 q8 4 18 0 M12 38 q8 4 18 0 M12 46 q8 4 18 0"
+        fill="none" stroke="#8a6a40" stroke-width="1.6"/>
+  <path d="M34 30 L54 10" stroke="#1f6fb2" stroke-width="5" stroke-linecap="round"/>
+  <path d="M40 8 L56 8 L56 24" fill="none" stroke="#1f6fb2" stroke-width="5"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Feedback: speech bubble with an exclamation mark, readable at 20px -->
+  <path d="M10 8 H54 A6 6 0 0 1 60 14 V40 A6 6 0 0 1 54 46 H28 L16 58 V46 H10 A6 6 0 0 1 4 40 V14 A6 6 0 0 1 10 8 Z" fill="#2A4A6A"/>
+  <rect x="29" y="15" width="6" height="16" rx="2" fill="#FFFFFF"/>
+  <rect x="29" y="35" width="6" height="6" rx="2" fill="#FFFFFF"/>
+</svg>

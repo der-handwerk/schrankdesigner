@@ -1,0 +1,208 @@
+{
+  "format": "survey",
+  "version": 2,
+  "app": {
+    "name": "Aufmass",
+    "version": "beispiel"
+  },
+  "created": "2026-11-29T10:00:00Z",
+  "project": {
+    "name": "Alle Teile",
+    "note_text": ""
+  },
+  "unit_name": "mm",
+  "room": {
+    "back": 0,
+    "corners": [
+      {
+        "x": 0,
+        "y": 0,
+        "source_kind": "laser",
+        "tolerance": 2
+      },
+      {
+        "x": 5000,
+        "y": 0,
+        "source_kind": "laser",
+        "tolerance": 2
+      },
+      {
+        "x": 5000,
+        "y": -4000,
+        "source_kind": "laser",
+        "tolerance": 2
+      },
+      {
+        "x": 0,
+        "y": -4000,
+        "source_kind": "laser",
+        "tolerance": 2
+      }
+    ],
+    "ceiling_height": {
+      "value": 2700,
+      "source_kind": "laser",
+      "tolerance": 2
+    },
+    "wall_items": {
+      "0": [
+        {
+          "kind": "window",
+          "distance": 800,
+          "width": 1200,
+          "height": 1300,
+          "sill": 950,
+          "reveal": 200,
+          "window_sill": 30,
+          "id": "t0x00000",
+          "source_kind": "manual"
+        },
+        {
+          "kind": "socket",
+          "distance": 2600,
+          "height": 1150,
+          "id": "t0x00001",
+          "source_kind": "manual",
+          "width": 240.0,
+          "item_height": 80.0
+        },
+        {
+          "kind": "switch",
+          "distance": 3400,
+          "height": 1050,
+          "id": "t0x00002",
+          "source_kind": "manual",
+          "width": 80.0,
+          "item_height": 160.0
+        },
+        {
+          "kind": "exhaust",
+          "distance": 4300,
+          "height": 2200,
+          "diameter": 150,
+          "id": "t0x00003",
+          "source_kind": "manual"
+        },
+        {
+          "kind": "skirting",
+          "distance": 0,
+          "width": 5000,
+          "height": 60,
+          "depth": 15,
+          "id": "t0x00004",
+          "source_kind": "manual"
+        }
+      ],
+      "1": [
+        {
+          "kind": "water",
+          "distance": 500,
+          "height": 550,
+          "water": "supply",
+          "id": "t1x00000",
+          "source_kind": "manual"
+        },
+        {
+          "kind": "water",
+          "distance": 700,
+          "height": 500,
+          "water": "outflow",
+          "id": "t1x00001",
+          "source_kind": "manual"
+        },
+        {
+          "kind": "box",
+          "distance": 1500,
+          "width": 400,
+          "height": 500,
+          "bottom": 1500,
+          "depth": 100,
+          "id": "t1x00002",
+          "source_kind": "manual"
+        },
+        {
+          "kind": "radiator",
+          "distance": 2500,
+          "width": 800,
+          "height": 600,
+          "bottom": 150,
+          "depth": 100,
+          "id": "t1x00003",
+          "source_kind": "manual"
+        },
+        {
+          "kind": "pipe_horizontal",
+          "distance": 200,
+          "width": 1500,
+          "height": 150,
+          "diameter": 22,
+          "from_wall": 0,
+          "id": "t1x00004",
+          "source_kind": "manual"
+        },
+        {
+          "kind": "drain",
+          "distance": 3200,
+          "from_wall": 60,
+          "diameter": 50,
+          "height": 100,
+          "id": "t1x00005",
+          "source_kind": "manual"
+        }
+      ],
+      "2": [
+        {
+          "kind": "door",
+          "distance": 600,
+          "width": 900,
+          "height": 2010,
+          "hinge_side": "left",
+          "opens": "out",
+          "id": "t2x00000",
+          "source_kind": "manual"
+        },
+        {
+          "kind": "pipe_vertical",
+          "distance": 3000,
+          "from_wall": 80,
+          "diameter": 110,
+          "id": "t2x00001",
+          "source_kind": "manual"
+        },
+        {
+          "kind": "pillar",
+          "distance": 4000,
+          "width": 400,
+          "from_wall": 0,
+          "depth": 300,
+          "id": "t2x00002",
+          "source_kind": "manual"
+        }
+      ],
+      "3": [
+        {
+          "kind": "beam_down",
+          "distance": 1500,
+          "width": 200,
+          "from_wall": 0,
+          "depth": 5000,
+          "height": 250,
+          "direction": "across",
+          "top": "ceiling",
+          "id": "t3x00000",
+          "source_kind": "manual"
+        },
+        {
+          "kind": "step",
+          "distance": 0,
+          "width": 1200,
+          "from_wall": 0,
+          "depth": 800,
+          "height": 160,
+          "id": "t3x00001",
+          "source_kind": "manual"
+        }
+      ]
+    }
+  }
+}

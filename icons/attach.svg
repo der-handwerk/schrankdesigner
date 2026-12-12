@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Attach cabinet: two cabinets joined by a chain link -->
+  <rect x="3" y="14" width="22" height="40" rx="1.5"
+        fill="#C8A96E" stroke="#7A5C2E" stroke-width="2.5"/>
+  <rect x="3" y="14" width="22" height="4" fill="#A07840" stroke="#7A5C2E" stroke-width="2"/>
+  <rect x="3" y="50" width="22" height="4" fill="#A07840" stroke="#7A5C2E" stroke-width="2"/>
+  <rect x="39" y="14" width="22" height="40" rx="1.5"
+        fill="#C8A96E" stroke="#7A5C2E" stroke-width="2.5"/>
+  <rect x="39" y="14" width="22" height="4" fill="#A07840" stroke="#7A5C2E" stroke-width="2"/>
+  <rect x="39" y="50" width="22" height="4" fill="#A07840" stroke="#7A5C2E" stroke-width="2"/>
+  <!-- Chain links -->
+  <rect x="14" y="27" width="20" height="12" rx="6" fill="none" stroke="#2A4A6A" stroke-width="4"/>
+  <rect x="30" y="27" width="20" height="12" rx="6" fill="none" stroke="#2A4A6A" stroke-width="4"/>
+</svg>

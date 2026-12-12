@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+# old output files of the removed cutting dialog (may still lie in old checkouts)
+zuschnitt_platten.json
+zuschnitt_teile*.json
+zuschnitt_layout_*.json
+zuschnitt_plan_*.pdf
+projekt_*.json
+project_*.json
+
+# own settings (local, never commit); the shipped ones are default_settings.json
+settings.json
+settings.before_cleanup.json
+# old names, before the English rename
+einstellungen.json
+einstellungen.vor_bereinigung.json

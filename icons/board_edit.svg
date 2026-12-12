@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Edit board: like board.svg + pencil overlay -->
+
+  <!-- Top face -->
+  <polygon points="4,22 44,22 38,14 10,14" fill="#a0c4e0" stroke="#2a6090" stroke-width="2"/>
+  <!-- Front face -->
+  <polygon points="4,22 44,22 44,30 4,30" fill="#c8dff0" stroke="#2a6090" stroke-width="2"/>
+  <!-- Right side -->
+  <polygon points="44,22 38,14 38,22 44,30" fill="#7aaac8" stroke="#2a6090" stroke-width="2"/>
+
+  <!-- Pencil (edit) -->
+  <g transform="translate(38,38)">
+    <rect x="0" y="0" width="20" height="20" rx="10"
+          fill="#2a7fff" opacity="0.92"/>
+    <polygon points="9,5 14,10 7,17 4,16 3,13"
+             fill="white"/>
+    <polygon points="14,5 17,8 15,10 12,7"
+             fill="#cce0ff"/>
+    <line x1="3" y1="17" x2="6" y2="14"
+          stroke="#2a7fff" stroke-width="1"/>
+  </g>
+</svg>

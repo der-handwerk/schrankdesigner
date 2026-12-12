@@ -1,0 +1,97 @@
+{
+  "format": "survey",
+  "version": 2,
+  "app": {
+    "name": "Aufmass",
+    "version": "beispiel"
+  },
+  "created": "2026-11-29T10:00:00Z",
+  "project": {
+    "name": "L-Form",
+    "note_text": ""
+  },
+  "unit_name": "mm",
+  "room": {
+    "back": 0,
+    "corners": [
+      {
+        "x": 0,
+        "y": 0,
+        "source_kind": "laser",
+        "tolerance": 2
+      },
+      {
+        "x": 4000,
+        "y": 0,
+        "source_kind": "laser",
+        "tolerance": 2
+      },
+      {
+        "x": 4000,
+        "y": -2000,
+        "source_kind": "laser",
+        "tolerance": 2
+      },
+      {
+        "x": 2500,
+        "y": -2000,
+        "source_kind": "laser",
+        "tolerance": 2
+      },
+      {
+        "x": 2500,
+        "y": -3500,
+        "source_kind": "laser",
+        "tolerance": 2
+      },
+      {
+        "x": 0,
+        "y": -3500,
+        "source_kind": "laser",
+        "tolerance": 2
+      }
+    ],
+    "ceiling_height": {
+      "value": 2600,
+      "source_kind": "manual",
+      "tolerance": 3
+    },
+    "wall_items": {
+      "3": [
+        {
+          "id": "hei00001",
+          "kind": "radiator",
+          "distance": 300,
+          "width": 1000,
+          "height": 600,
+          "bottom": 150,
+          "depth": 100,
+          "source_kind": "manual"
+        }
+      ]
+    }
+  },
+  "measurements": [
+    {
+      "kind": "diagonal",
+      "from_corner": 0,
+      "to_corner": 2,
+      "value": 4472,
+      "source_kind": "laser"
+    },
+    {
+      "kind": "diagonal",
+      "from_corner": 0,
+      "to_corner": 3,
+      "value": 3202,
+      "source_kind": "laser"
+    },
+    {
+      "kind": "diagonal",
+      "from_corner": 0,
+      "to_corner": 4,
+      "value": 4301,
+      "source_kind": "laser"
+    }
+  ]
+}

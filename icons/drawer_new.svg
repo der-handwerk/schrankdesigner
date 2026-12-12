@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Drawer: front pulled out of the cabinet, with handle; clearly different
+       from cabinet.svg (before: brown box, hard to tell apart) -->
+
+  <!-- Cabinet outline behind -->
+  <rect x="14" y="6" width="44" height="40" rx="2"
+        fill="#E9DCC0" stroke="#7A5C2E" stroke-width="2"/>
+
+  <!-- Drawer side (of the pulled-out box) -->
+  <polygon points="14,30 30,22 30,42 14,50" fill="#B08040" stroke="#7A5C2E" stroke-width="2"/>
+
+  <!-- Front -->
+  <rect x="4" y="30" width="40" height="22" rx="2"
+        fill="#C8A96E" stroke="#7A5C2E" stroke-width="2.5"/>
+
+  <!-- Handle -->
+  <rect x="14" y="38" width="20" height="5" rx="2.5"
+        fill="#5A3C1E"/>
+
+  <!-- Plus (new), like the pencil in *_edit.svg, green -->
+  <g transform="translate(40,40)">
+    <circle cx="11" cy="11" r="11" fill="#2E8B3E" stroke="#FFFFFF" stroke-width="1.5"/>
+    <rect x="9" y="4.5" width="4" height="13" rx="1" fill="#FFFFFF"/>
+    <rect x="4.5" y="9" width="13" height="4" rx="1" fill="#FFFFFF"/>
+  </g>
+</svg>

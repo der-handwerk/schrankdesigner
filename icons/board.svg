@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Flat board in perspective -->
+  <!-- Top face -->
+  <polygon points="8,28 56,28 48,18 16,18" fill="#a0c4e0" stroke="#2a6090" stroke-width="2"/>
+  <!-- Front face -->
+  <polygon points="8,28 56,28 56,38 8,38" fill="#c8dff0" stroke="#2a6090" stroke-width="2"/>
+  <!-- Right side -->
+  <polygon points="56,28 48,18 48,28 56,38" fill="#7aaac8" stroke="#2a6090" stroke-width="2"/>
+</svg>
