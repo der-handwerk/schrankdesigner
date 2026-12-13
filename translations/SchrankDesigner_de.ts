@@ -3914,6 +3914,10 @@ Verbindung lösen und verschieben?</translation>
             <translation>E-Mail (optional)</translation>
         </message>
         <message>
+            <source>Please remove customer names, addresses and other personal data from the file first, also in cabinet names.</source>
+            <translation>Bitte entferne vorher Kundennamen, Adressen und andere persönliche Angaben aus der Datei, auch in Schranknamen.</translation>
+        </message>
+        <message>
             <source>Send</source>
             <translation>Senden</translation>
         </message>

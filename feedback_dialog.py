@@ -114,6 +114,13 @@ class FeedbackDialog(QtWidgets.QDialog):
             self._attach.setText(_tr("Attach the open file (no file open)."))
             self._attach.setEnabled(False)
         lay.addWidget(self._attach)
+        # the file may hold customers' names (user 2026-12-13, privacy page)
+        self._attach_hint = QtWidgets.QLabel(_tr(
+            "Please remove customer names, addresses and other personal data "
+            "from the file first, also in cabinet names."))
+        self._attach_hint.setWordWrap(True)
+        self._attach_hint.setContentsMargins(24, 0, 0, 0)
+        lay.addWidget(self._attach_hint)
 
         sent = QtWidgets.QLabel(_tr("Sent along: SchrankDesigner {0}, FreeCAD {1}, {2}.").format(
             self._info["addon_version"] or "?", self._info["freecad_version"], self._info["os"]))
@@ -154,7 +161,7 @@ class FeedbackDialog(QtWidgets.QDialog):
     def _kind_changed(self, *_):
         problem = self.kind() == "problem"
         self._body_label.setText(_tr("What happened?") if problem else _tr("What would help you?"))
-        for w in (self._steps, self._steps_label, self._attach):
+        for w in (self._steps, self._steps_label, self._attach, self._attach_hint):
             w.setVisible(problem)
         self._ready()
 
