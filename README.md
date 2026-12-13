@@ -34,7 +34,7 @@ One release about every week:
 the Addon Manager, add it once by hand:
 
 1. *Edit → Preferences → Addon Manager*, under *Custom repositories* add
-   `https://github.com/derhandwerkcom/schrankdesigner` with branch `main`.
+   `https://github.com/der-handwerk/schrankdesigner` with branch `main`.
 2. *Tools → Addon manager*, search for *SchrankDesigner*, install, restart
    FreeCAD.
 

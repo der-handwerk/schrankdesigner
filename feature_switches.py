@@ -29,7 +29,7 @@ import i18n
 _tr = i18n.translator("feature_switches")
 
 # Name, commands, default (on/off) per feature. Change here before a
-# release; right now everything is on.
+# release; right now everything is on except sending to the Planer.
 FUNCTIONS = {
     "drawer": (_tr("Drawer"), ["SchrankDesigner_DrawerNew", "SchrankDesigner_DrawerEdit"], True),
     "appliance_space":    (_tr("Appliance space"), ["SchrankDesigner_ApplianceSpaceNew", "SchrankDesigner_ApplianceSpaceEdit"], True),
@@ -39,7 +39,8 @@ FUNCTIONS = {
     "room":        (_tr("Room and roof slopes"), ["SchrankDesigner_RoofSlope"], True),
     "cutting":   (_tr("Cut list"), ["SchrankDesigner_CutList"], True),
     "drawings":   (_tr("Drawings"), ["SchrankDesigner_Svg", "SchrankDesigner_OverallSvg"], True),
-    "planner":     (_tr("Send to Furnier-Planer"), ["SchrankDesigner_PlannerSend"], True),
+    # off until the Planer goes live (16.01.2027, user 2026-12-12); feedback stays on
+    "planner":     (_tr("Send to Furnier-Planer"), ["SchrankDesigner_PlannerSend"], False),
     # without own commands: only rows, buttons, tabs and settings pages in
     # the editor (concept 2026-11-23, D334 b); everything is always built
     "fillers": (_tr("Fillers"), [], True),
