@@ -250,7 +250,8 @@ def upload(step_path, sidecar, name):
 def feedback(fields, file_path=None):
     """Feedback from the addon (plan schrankdesigner-r1.md): a problem or a
     suggestion, no account needed; lands privately on the server. fields:
-    kind, title, body, steps, email, info (dict). -> the server's answer."""
+    kind, title, body, steps, email, info (dict), public ("1"/"0": may
+    appear on GitHub), consent_version. -> the server's answer."""
     data = dict(fields)
     data["info"] = json.dumps(data.get("info") or {}, ensure_ascii=False)
     data["installation"] = installation()

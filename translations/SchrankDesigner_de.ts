@@ -3896,6 +3896,10 @@ Verbindung lösen und verschieben?</translation>
             <translation>Titel</translation>
         </message>
         <message>
+            <source>Please do not write names, addresses or customer data in the text. Public reports cannot be fully removed again.</source>
+            <translation>Bitte schreibe keine Namen, Adressen oder Kundendaten in den Text. Öffentliche Meldungen lassen sich nicht vollständig wieder entfernen.</translation>
+        </message>
+        <message>
             <source>1. New cabinet
 2. ...</source>
             <translation>1. Neuer Schrank
@@ -3906,16 +3910,20 @@ Verbindung lösen und verschieben?</translation>
             <translation>So tritt es auf (optional)</translation>
         </message>
         <message>
-            <source>only if you want an answer</source>
-            <translation>nur wenn du eine Antwort möchtest</translation>
+            <source>only for answers to your report, never published</source>
+            <translation>nur für Antworten zu deiner Meldung, wird nie veröffentlicht</translation>
         </message>
         <message>
             <source>E-mail (optional)</source>
             <translation>E-Mail (optional)</translation>
         </message>
         <message>
-            <source>Please remove customer names, addresses and other personal data from the file first, also in cabinet names.</source>
-            <translation>Bitte entferne vorher Kundennamen, Adressen und andere persönliche Angaben aus der Datei, auch in Schranknamen.</translation>
+            <source>The file is only used to find the error and is never published. Please remove customer names and other personal data first, also in cabinet names. File name, author and company are removed when sending.</source>
+            <translation>Die Datei wird nur zur Fehlersuche genutzt und nie veröffentlicht. Bitte entferne vorher Kundennamen und andere persönliche Angaben, auch in Schranknamen. Dateiname, Autor und Firma werden beim Senden entfernt.</translation>
+        </message>
+        <message>
+            <source>My report (title, description, steps, technical details) may appear publicly on GitHub. E-mail, file and IP address stay private.</source>
+            <translation>Meine Meldung (Titel, Beschreibung, Schritte, technische Angaben) darf öffentlich auf GitHub erscheinen. E-Mail, Datei und IP-Adresse bleiben privat.</translation>
         </message>
         <message>
             <source>Send</source>
@@ -3938,16 +3946,16 @@ Verbindung lösen und verschieben?</translation>
             <translation>Danke! Dein Feedback ist angekommen.</translation>
         </message>
         <message>
-            <source>Sent along: SchrankDesigner {0}, FreeCAD {1}, {2}.</source>
-            <translation>Wird mitgeschickt: SchrankDesigner {0}, FreeCAD {1}, {2}.</translation>
+            <source>I agree that my details are processed to handle my report. Details: &lt;a href="{0}"&gt;privacy policy&lt;/a&gt;. I can withdraw this at any time.</source>
+            <translation>Ich willige ein, dass meine Angaben zur Bearbeitung meiner Meldung verarbeitet werden. Details: &lt;a href="{0}"&gt;Datenschutzerklärung&lt;/a&gt;. Ich kann das jederzeit widerrufen.</translation>
         </message>
         <message>
-            <source>I agree that my feedback is stored to handle it. E-mail and file stay private. &lt;a href="{0}"&gt;Privacy policy&lt;/a&gt;</source>
-            <translation>Ich bin einverstanden, dass mein Feedback zur Bearbeitung gespeichert wird. E-Mail und Datei bleiben privat. &lt;a href="{0}"&gt;Datenschutz&lt;/a&gt;</translation>
+            <source>Attach the open file ({0}).</source>
+            <translation>Die offene Datei anhängen ({0}).</translation>
         </message>
         <message>
-            <source>Attach the open file ({0}). It stays private.</source>
-            <translation>Offene Datei anhängen ({0}). Sie bleibt privat.</translation>
+            <source>Sent along: SchrankDesigner {0}, FreeCAD {1}, Python {2}, {3}, language {4}, installation id {5}.</source>
+            <translation>Wird mitgesendet: SchrankDesigner {0}, FreeCAD {1}, Python {2}, {3}, Sprache {4}, Installationskennung {5}.</translation>
         </message>
         <message>
             <source>Sending did not work: {0}</source>

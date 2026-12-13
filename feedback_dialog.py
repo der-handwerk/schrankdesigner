@@ -10,6 +10,7 @@ import platform
 import re
 import shutil
 import tempfile
+import zipfile
 
 import FreeCAD
 import i18n
@@ -22,6 +23,10 @@ except ImportError:
 _tr = i18n.translator("feedback_dialog")
 
 PRIVACY_URL = "https://der-handwerk.de/datenschutz"
+# Version of the consent texts below; stored with each report as proof of
+# what the person agreed to (privacy text, user 2026-12-13). Change it when
+# a consent text changes.
+CONSENT_VERSION = "2026-12-13"
 _HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -56,12 +61,48 @@ def _open_file_name():
     return os.path.basename(path) if path else (doc.Label or "Unnamed") + ".FCStd"
 
 
+# document properties that may name a person or a firm (File > Document
+# information); cleared in the copy, the open document stays as it is
+_PERSONAL_PROPS = ("Comment", "Company", "CreatedBy", "LastModifiedBy")
+# the copy is sent under this name, its document label too: a file name like
+# "Kitchen_Miller" names the customer
+SENT_NAME = "feedback"
+
+
+def strip_file_details(path):
+    """Clear author, company, comment and the Meta map of the document in a
+    saved .FCStd and set its label to SENT_NAME (only the document's own
+    properties, not the objects')."""
+    with zipfile.ZipFile(path) as z:
+        items = [(i, z.read(i.filename)) for i in z.infolist()]
+    out = []
+    for info, data in items:
+        if info.filename == "Document.xml":
+            xml = data.decode("utf-8")
+            cut = xml.find("<Objects")
+            head, rest = (xml[:cut], xml[cut:]) if cut >= 0 else (xml, "")
+            for name in _PERSONAL_PROPS:
+                head = re.sub(r'(<Property name="%s" type="App::PropertyString"[^>]*>\s*<String value=")[^"]*(")' % name,
+                              r"\1\2", head, count=1)
+            head = re.sub(r'(<Property name="Label" type="App::PropertyString"[^>]*>\s*<String value=")[^"]*(")',
+                          r"\g<1>%s\2" % SENT_NAME, head, count=1)
+            head = re.sub(r'(<Property name="Meta" type="App::PropertyMap"[^>]*>\s*<Map count=")\d+(">).*?(</Map>)',
+                          r"\g<1>0\2\n\3", head, count=1, flags=re.S)
+            data = (head + rest).encode("utf-8")
+        out.append((info, data))
+    with zipfile.ZipFile(path, "w") as z:
+        for info, data in out:
+            z.writestr(info, data)
+
+
 def _copy_open_file():
-    """Save a copy of the open document as it is now (saved or not) into a temp folder."""
+    """Save a copy of the open document as it is now (saved or not) into a
+    temp folder, without author and company."""
     doc = FreeCAD.ActiveDocument
     folder = tempfile.mkdtemp(prefix="sd_feedback_")
-    path = os.path.join(folder, _open_file_name())
+    path = os.path.join(folder, SENT_NAME + ".FCStd")
     doc.saveCopy(path)
+    strip_file_details(path)
     return path
 
 
@@ -91,13 +132,17 @@ class FeedbackDialog(QtWidgets.QDialog):
         self._body.setMinimumHeight(110)
         self._body_label = QtWidgets.QLabel()
         form.addRow(self._body_label, self._body)
+        body_hint = self._hint(_tr(
+            "Please do not write names, addresses or customer data in the text. "
+            "Public reports cannot be fully removed again."))
+        form.addRow("", body_hint)
         self._steps = QtWidgets.QPlainTextEdit()
         self._steps.setMinimumHeight(70)
         self._steps.setPlaceholderText(_tr("1. New cabinet\n2. ..."))
         self._steps_label = QtWidgets.QLabel(_tr("Steps to see it (optional)"))
         form.addRow(self._steps_label, self._steps)
         self._email = QtWidgets.QLineEdit()
-        self._email.setPlaceholderText(_tr("only if you want an answer"))
+        self._email.setPlaceholderText(_tr("only for answers to your report, never published"))
         try:
             import planner_client
             self._email.setText(planner_client.signed_in_as() or "")
@@ -109,37 +154,38 @@ class FeedbackDialog(QtWidgets.QDialog):
         name = _open_file_name()
         self._attach = QtWidgets.QCheckBox()
         if name:
-            self._attach.setText(_tr("Attach the open file ({0}). It stays private.").format(name))
+            self._attach.setText(_tr("Attach the open file ({0}).").format(name))
         else:
             self._attach.setText(_tr("Attach the open file (no file open)."))
             self._attach.setEnabled(False)
         lay.addWidget(self._attach)
         # the file may hold customers' names (user 2026-12-13, privacy page)
-        self._attach_hint = QtWidgets.QLabel(_tr(
-            "Please remove customer names, addresses and other personal data "
-            "from the file first, also in cabinet names."))
-        self._attach_hint.setWordWrap(True)
+        self._attach_hint = self._hint(_tr(
+            "The file is only used to find the error and is never published. "
+            "Please remove customer names and other personal data first, also in cabinet names. "
+            "File name, author and company are removed when sending."))
         self._attach_hint.setContentsMargins(24, 0, 0, 0)
         lay.addWidget(self._attach_hint)
 
-        sent = QtWidgets.QLabel(_tr("Sent along: SchrankDesigner {0}, FreeCAD {1}, {2}.").format(
-            self._info["addon_version"] or "?", self._info["freecad_version"], self._info["os"]))
-        sent.setWordWrap(True)
-        pal = sent.palette()
-        pal.setColor(QtGui.QPalette.WindowText, pal.color(QtGui.QPalette.Disabled, QtGui.QPalette.WindowText))
-        sent.setPalette(pal)
-        lay.addWidget(sent)
+        try:
+            import planner_client
+            self._installation = planner_client.installation()
+        except Exception:
+            self._installation = ""
+        lay.addWidget(self._hint(_tr(
+            "Sent along: SchrankDesigner {0}, FreeCAD {1}, Python {2}, {3}, language {4}, "
+            "installation id {5}.").format(
+            self._info["addon_version"] or "?", self._info["freecad_version"], self._info["python"],
+            self._info["os"], self._info["language"], self._installation or "?")))
 
-        self._consent = QtWidgets.QCheckBox()
-        consent_text = QtWidgets.QLabel(_tr(
-            'I agree that my feedback is stored to handle it. E-mail and file stay private. '
-            '<a href="{0}">Privacy policy</a>').format(PRIVACY_URL))
-        consent_text.setOpenExternalLinks(True)
-        consent_text.setWordWrap(True)
-        row = QtWidgets.QHBoxLayout()
-        row.addWidget(self._consent, 0, QtCore.Qt.AlignTop)
-        row.addWidget(consent_text, 1)
-        lay.addLayout(row)
+        # two separate consents, neither ticked in advance (privacy text 2026-12-13):
+        # 1 handling the report (needed to send), 2 publishing it on GitHub (optional)
+        self._consent = self._consent_row(lay, _tr(
+            'I agree that my details are processed to handle my report. '
+            'Details: <a href="{0}">privacy policy</a>. I can withdraw this at any time.').format(PRIVACY_URL))
+        self._public = self._consent_row(lay, _tr(
+            "My report (title, description, steps, technical details) may appear publicly on GitHub. "
+            "E-mail, file and IP address stay private."))
 
         buttons = QtWidgets.QDialogButtonBox()
         self._send = buttons.addButton(_tr("Send"), QtWidgets.QDialogButtonBox.AcceptRole)
@@ -154,6 +200,29 @@ class FeedbackDialog(QtWidgets.QDialog):
         self._body.textChanged.connect(self._ready)
         self._consent.toggled.connect(self._ready)
         self._kind_changed()
+
+    @staticmethod
+    def _hint(text):
+        """A small grey note under a field."""
+        label = QtWidgets.QLabel(text)
+        label.setWordWrap(True)
+        pal = label.palette()
+        pal.setColor(QtGui.QPalette.WindowText, pal.color(QtGui.QPalette.Disabled, QtGui.QPalette.WindowText))
+        label.setPalette(pal)
+        return label
+
+    @staticmethod
+    def _consent_row(lay, text):
+        """A checkbox with a wrapping text (and a working link) next to it."""
+        box = QtWidgets.QCheckBox()
+        label = QtWidgets.QLabel(text)
+        label.setOpenExternalLinks(True)
+        label.setWordWrap(True)
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(box, 0, QtCore.Qt.AlignTop)
+        row.addWidget(label, 1)
+        lay.addLayout(row)
+        return box
 
     def kind(self):
         return "problem" if self._problem.isChecked() else "suggestion"
@@ -178,6 +247,8 @@ class FeedbackDialog(QtWidgets.QDialog):
             "steps": self._steps.toPlainText().strip() if problem else None,
             "email": self._email.text().strip() or None,
             "info": self._info,
+            "public": "1" if self._public.isChecked() else "0",
+            "consent_version": CONSENT_VERSION,
         }
 
     def _do_send(self):
