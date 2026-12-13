@@ -61,15 +61,6 @@ tested yet.
 Settings and per-file values live in FreeCAD's user folder, under
 `SchrankDesigner/`, not in the addon folder. An update does not touch them.
 
-## Feature switches
-
-SchrankDesigner is released step by step. Some features are already in
-the code but switched off. You may switch them on for yourself: create
-`feature_switches.json` in the folder `SchrankDesigner/` of FreeCAD's user
-folder, for example `{"room": true}`. The names are listed in
-`feature_switches.py`. Please keep it quiet online until they are released.
-Thank you!
-
 ## License
 
 Copyright (C) 2026 Tim Gnepper
