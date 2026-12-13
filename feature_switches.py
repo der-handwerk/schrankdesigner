@@ -29,25 +29,28 @@ import i18n
 _tr = i18n.translator("feature_switches")
 
 # Name, commands, default (on/off) per feature. Change here before a
-# release; right now everything is on except sending to the Planer.
+# release. R1 (D334-D340, user 2026-12-13): cabinet editor + simple cut
+# list on; R2 worktop/fillers/attach, R3 drawings/material/cutting plan,
+# R4 connectors/cut-outs, R5 room, R6 planner; single drawer, appliance
+# space and single board stay private.
 FUNCTIONS = {
-    "drawer": (_tr("Drawer"), ["SchrankDesigner_DrawerNew", "SchrankDesigner_DrawerEdit"], True),
-    "appliance_space":    (_tr("Appliance space"), ["SchrankDesigner_ApplianceSpaceNew", "SchrankDesigner_ApplianceSpaceEdit"], True),
-    "board":      (_tr("Single board"), ["SchrankDesigner_BoardNew", "SchrankDesigner_BoardEdit"], True),
-    "attach":   (_tr("Cabinets side by side"), ["SchrankDesigner_CabinetAttach", "SchrankDesigner_CabinetMove"], True),
-    "worktop": (_tr("Worktop over several cabinets"), ["SchrankDesigner_Worktop"], True),
-    "room":        (_tr("Room and roof slopes"), ["SchrankDesigner_RoofSlope"], True),
+    "drawer": (_tr("Drawer"), ["SchrankDesigner_DrawerNew", "SchrankDesigner_DrawerEdit"], False),
+    "appliance_space":    (_tr("Appliance space"), ["SchrankDesigner_ApplianceSpaceNew", "SchrankDesigner_ApplianceSpaceEdit"], False),
+    "board":      (_tr("Single board"), ["SchrankDesigner_BoardNew", "SchrankDesigner_BoardEdit"], False),
+    "attach":   (_tr("Cabinets side by side"), ["SchrankDesigner_CabinetAttach", "SchrankDesigner_CabinetMove"], False),
+    "worktop": (_tr("Worktop over several cabinets"), ["SchrankDesigner_Worktop"], False),
+    "room":        (_tr("Room and roof slopes"), ["SchrankDesigner_RoofSlope"], False),
     "cutting":   (_tr("Cut list"), ["SchrankDesigner_CutList"], True),
-    "drawings":   (_tr("Drawings"), ["SchrankDesigner_Svg", "SchrankDesigner_OverallSvg"], True),
+    "drawings":   (_tr("Drawings"), ["SchrankDesigner_Svg", "SchrankDesigner_OverallSvg"], False),
     # off until the Planer goes live (16.01.2027, user 2026-12-12); feedback stays on
     "planner":     (_tr("Send to Furnier-Planer"), ["SchrankDesigner_PlannerSend"], False),
     # without own commands: only rows, buttons, tabs and settings pages in
     # the editor (concept 2026-11-23, D334 b); everything is always built
-    "fillers": (_tr("Fillers"), [], True),
-    "material":    (_tr("Material, decor, grain"), [], True),
-    "cutting_plan": (_tr("Cutting plan"), [], True),
-    "connectors":   (_tr("Set up connectors"), [], True),
-    "cut_outs": (_tr("Cut-outs"), [], True),
+    "fillers": (_tr("Fillers"), [], False),
+    "material":    (_tr("Material, decor, grain"), [], False),
+    "cutting_plan": (_tr("Cutting plan"), [], False),
+    "connectors":   (_tr("Set up connectors"), [], False),
+    "cut_outs": (_tr("Cut-outs"), [], False),
 }
 
 _FILE = "feature_switches.json"

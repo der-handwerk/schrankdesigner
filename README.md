@@ -1,8 +1,7 @@
-<!-- ENTWURF 2026-11-29 (R1): Platzhalter in [eckigen Klammern] fuellt der Nutzer -->
 # SchrankDesigner
 
 Parametric cabinets for FreeCAD. Design a cabinet by its sizes, and
-SchrankDesigner builds every board, front, drawer and connector for you.
+SchrankDesigner builds every board, front and drawer for you.
 Change a size and everything follows.
 
 The user interface follows FreeCAD's language setting: English or German.
@@ -70,11 +69,6 @@ the code but switched off. You may switch them on for yourself: create
 folder, for example `{"room": true}`. The names are listed in
 `feature_switches.py`. Please keep it quiet online until they are released.
 Thank you!
-
-## Ordering
-
-[Cabinets, veneered fronts, hinges or drawers can be ordered from
-der-handwerk.de. Short text and link: you decide.]
 
 ## License
 

@@ -9,10 +9,11 @@ import feature_switches as F  # noqa: E402
 
 
 class TestFunctions(unittest.TestCase):
-    def test_now_all_at_except_planner(self):
-        # sending to the Planer stays off until its go-live (user 2026-12-12)
-        off = [k for k in F.FUNCTIONS if not F.at(k, {})]
-        self.assertEqual(off, ["planner"])
+    def test_r1_defaults(self):
+        # R1 (D334-D340, user 2026-12-13): only the cut list of the switched
+        # features is on; the cabinet editor itself has no switch
+        on = [k for k in F.FUNCTIONS if F.at(k, {})]
+        self.assertEqual(on, ["cutting"])
         self.assertTrue(F.at("planner", {"planner": True}))
         self.assertTrue(F.command_at("SchrankDesigner_Feedback", {}))
 
