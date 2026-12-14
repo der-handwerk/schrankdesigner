@@ -319,14 +319,6 @@
             <translation>‹ Zurück</translation>
         </message>
         <message>
-            <source>OK</source>
-            <translation>OK</translation>
-        </message>
-        <message>
-            <source>Cancel</source>
-            <translation>Abbrechen</translation>
-        </message>
-        <message>
             <source>none</source>
             <comment>thickness</comment>
             <translation>kein</translation>
@@ -589,6 +581,14 @@
             <translation>Teilung aufheben</translation>
         </message>
         <message>
+            <source>Overwrite</source>
+            <translation>Überschreiben</translation>
+        </message>
+        <message>
+            <source>Note</source>
+            <translation>Hinweis</translation>
+        </message>
+        <message>
             <source>{0} has cut-outs. They will be lost. Remove anyway?</source>
             <translation>{0} hat Ausschnitte. Sie gehen verloren. Trotzdem entfernen?</translation>
         </message>
@@ -607,6 +607,10 @@
         <message>
             <source>Heights:</source>
             <translation>Höhen:</translation>
+        </message>
+        <message>
+            <source>Positions:</source>
+            <translation>Lage:</translation>
         </message>
         <message>
             <source>More parts</source>
@@ -716,6 +720,14 @@
         <message>
             <source>Lipping:</source>
             <translation>Anleimer:</translation>
+        </message>
+        <message>
+            <source>OK</source>
+            <translation>OK</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Abbrechen</translation>
         </message>
         <message>
             <source>Edge band</source>
@@ -881,6 +893,22 @@
         <message>
             <source>Show  ▾</source>
             <translation>Anzeigen  ▾</translation>
+        </message>
+        <message>
+            <source>To this part</source>
+            <translation>Zu diesem Teil</translation>
+        </message>
+        <message>
+            <source>From the top of the cabinet to the underside of the board</source>
+            <translation>Ab Oberkante Korpus bis Unterkante Boden</translation>
+        </message>
+        <message>
+            <source>From the right outer edge to the left face of the partition</source>
+            <translation>Ab Außenkante rechts bis linke Seite Wand</translation>
+        </message>
+        <message>
+            <source>Rest: clear size of the other compartment</source>
+            <translation>Rest: lichtes Maß des anderen Fachs</translation>
         </message>
         <message>
             <source>Parts:</source>
@@ -1191,6 +1219,10 @@
             <translation>Die {0} Teile enthalten Fronten, Böden oder weitere Teilungen. Diese gehen verloren. Trotzdem aufheben?</translation>
         </message>
         <message>
+            <source>Compartments set differently: {0}. Overwrite?</source>
+            <translation>Anders eingestellte Fächer: {0}. Überschreiben?</translation>
+        </message>
+        <message>
             <source>Adjustable shelves:</source>
             <translation>Verstellbare Böden:</translation>
         </message>
@@ -1217,6 +1249,26 @@
         <message>
             <source>More: the new part as large as the last one, from the rest. Less: the last one goes away, its dimension goes to the rest.</source>
             <translation>Mehr: das neue Teil so groß wie das letzte, aus dem Rest. Weniger: das letzte fällt weg, sein Maß geht zum Rest.</translation>
+        </message>
+        <message>
+            <source>From the underside of the cabinet to the top of the board</source>
+            <translation>Ab Unterkante Korpus bis Oberkante Boden</translation>
+        </message>
+        <message>
+            <source>Clear between the boards, without plinth</source>
+            <translation>Lichtes Maß zwischen den Platten, ohne Sockel</translation>
+        </message>
+        <message>
+            <source>From the left outer edge to the right face of the partition</source>
+            <translation>Ab Außenkante links bis rechte Seite Wand</translation>
+        </message>
+        <message>
+            <source>Clear between the boards</source>
+            <translation>Lichtes Maß zwischen den Platten</translation>
+        </message>
+        <message>
+            <source>Dimensions:</source>
+            <translation>Maße:</translation>
         </message>
         <message>
             <source>Full:</source>
@@ -1365,12 +1417,12 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>Anzeigen ({0})  ▾</translation>
         </message>
         <message>
-            <source>Rest </source>
-            <translation>Rest </translation>
-        </message>
-        <message>
             <source>adjusted: the input does not fit into the cabinet</source>
             <translation>angepasst: die Eingabe passt nicht in den Korpus</translation>
+        </message>
+        <message>
+            <source>Rest </source>
+            <translation>Rest </translation>
         </message>
         <message>
             <source>Bottom edge of the bottom groove above the bottom edge of the box. Only for built-in drawers.</source>
@@ -1419,6 +1471,10 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
         <message>
             <source>None</source>
             <translation>Keine</translation>
+        </message>
+        <message>
+            <source>Up to: {0}</source>
+            <translation>Eine Ebene hoch: {0}</translation>
         </message>
         <message>
             <source>Further back: {0}</source>
@@ -1483,6 +1539,10 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
         <message>
             <source>from the front (+{0} mm)</source>
             <translation>ab Front (+{0} mm)</translation>
+        </message>
+        <message>
+            <source>Clear size of the remaining compartment</source>
+            <translation>Lichtes Maß des übrigen Fachs</translation>
         </message>
         <message>
             <source>adjusted, entered {0} mm</source>
@@ -2115,6 +2175,14 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>Keine Rückwand</translation>
         </message>
         <message>
+            <source>Clear dimension</source>
+            <translation>Lichtes Maß</translation>
+        </message>
+        <message>
+            <source>From the cabinet edge</source>
+            <translation>Ab Korpuskante</translation>
+        </message>
+        <message>
             <source>Along</source>
             <translation>Längs</translation>
         </message>
@@ -2686,16 +2754,8 @@ Verbindung lösen und verschieben?</translation>
             <translation>0 = keine Schubkästen. Mit 1 ist wieder einer da.</translation>
         </message>
         <message>
-            <source>The front comes from the range above. Drawers below a door: divide the cabinet in two first, then divide the upper part again and give it the door.</source>
-            <translation>Die Front kommt vom Bereich darüber. Schubkästen unter einer Tür: teil den Korpus zuerst in zwei Teile. Dann teil den oberen Teil noch einmal und gib ihm die Tür.</translation>
-        </message>
-        <message>
-            <source>Inner drawers</source>
-            <translation>Innenschubkästen</translation>
-        </message>
-        <message>
-            <source>Only for a divided compartment</source>
-            <translation>Nur für ein geteiltes Fach</translation>
+            <source>For:</source>
+            <translation>Für:</translation>
         </message>
         <message>
             <source>Count:</source>
@@ -2758,10 +2818,6 @@ Verbindung lösen und verschieben?</translation>
             <translation>Maße:</translation>
         </message>
         <message>
-            <source>Without a shared front: per compartment</source>
-            <translation>Ohne gemeinsame Front: Je Fach</translation>
-        </message>
-        <message>
             <source>Drawers only per compartment</source>
             <translation>Schubkästen nur je Fach</translation>
         </message>
@@ -2806,28 +2862,8 @@ Verbindung lösen und verschieben?</translation>
             <translation>Zwischenseiten</translation>
         </message>
         <message>
-            <source>Per part</source>
-            <translation>Je Fach</translation>
-        </message>
-        <message>
-            <source>Open</source>
-            <translation>Offen</translation>
-        </message>
-        <message>
-            <source>Door</source>
-            <translation>Tür</translation>
-        </message>
-        <message>
-            <source>Drawers</source>
-            <translation>Schubkästen</translation>
-        </message>
-        <message>
-            <source>A compartment in it already has a door. Set it to Open there first.</source>
-            <translation>Ein Fach darin hat schon eine Tür. Stell sie dort erst auf Offen.</translation>
-        </message>
-        <message>
-            <source>Hinge side:</source>
-            <translation>Anschlag:</translation>
+            <source>This compartment</source>
+            <translation>Dieses Fach</translation>
         </message>
         <message>
             <source>Stacked:</source>
@@ -2842,12 +2878,8 @@ Verbindung lösen und verschieben?</translation>
             <translation>Fachböden</translation>
         </message>
         <message>
-            <source>Inner dr.</source>
-            <translation>Innenschubk.</translation>
-        </message>
-        <message>
-            <source>Set per compartment: click the compartment in the picture.</source>
-            <translation>Je Fach einstellen: Fach im Bild anklicken.</translation>
+            <source>Inner drawers</source>
+            <translation>Innenschubkästen</translation>
         </message>
         <message>
             <source>Behind drawers there is no room for shelves or inner drawers.</source>
@@ -2882,16 +2914,24 @@ Verbindung lösen und verschieben?</translation>
             <translation>von oben</translation>
         </message>
         <message>
-            <source>2 doors</source>
-            <translation>2 Türen</translation>
+            <source>Whole cabinet</source>
+            <translation>Ganzer Korpus</translation>
         </message>
         <message>
             <source>Kind:</source>
             <translation>Art:</translation>
         </message>
         <message>
+            <source>Kept their front (divided parts): {0}. Drawers only per compartment.</source>
+            <translation>Front behalten (geteilte Teile): {0}. Schubkästen gibt es nur je Fach.</translation>
+        </message>
+        <message>
             <source>Material:</source>
             <translation>Material:</translation>
+        </message>
+        <message>
+            <source>Left out: {0}. No shelves behind drawers, inner drawers only behind a door, divided parts per compartment.</source>
+            <translation>Ausgelassene Fächer: {0}. Keine Fachböden hinter Schubkästen, Innenschubkästen nur hinter einer Tür, geteilte Teile je Fach.</translation>
         </message>
         <message>
             <source>Drawer {0}</source>
@@ -2910,6 +2950,10 @@ Verbindung lösen und verschieben?</translation>
             <translation>Tür {0}</translation>
         </message>
         <message>
+            <source>Door</source>
+            <translation>Tür</translation>
+        </message>
+        <message>
             <source>Drawer {0}{1}:</source>
             <translation>SK {0}{1}:</translation>
         </message>
@@ -2918,8 +2962,8 @@ Verbindung lösen und verschieben?</translation>
             <translation>Innen</translation>
         </message>
         <message>
-            <source>Per compartment: click the compartment in the picture.</source>
-            <translation>Je Fach: Fach im Bild anklicken.</translation>
+            <source>The door belongs to the area. Its settings: click the area in the breadcrumb.</source>
+            <translation>Die Tür gehört zum Bereich. Ihre Einstellungen: oben den Bereich anklicken.</translation>
         </message>
         <message>
             <source>Built-in</source>
@@ -2932,6 +2976,18 @@ Verbindung lösen und verschieben?</translation>
         <message>
             <source>Box height:</source>
             <translation>Kastenhöhe:</translation>
+        </message>
+        <message>
+            <source>Inside per compartment: click the compartment in the picture.</source>
+            <translation>Innen je Fach: das Fach im Bild anklicken.</translation>
+        </message>
+        <message>
+            <source>Each of {0}</source>
+            <translation>Jedes der {0}</translation>
+        </message>
+        <message>
+            <source>Over all {0}</source>
+            <translation>Über alle {0}</translation>
         </message>
         <message>
             <source>Front</source>
@@ -4579,6 +4635,14 @@ Verbindung lösen und verschieben?</translation>
         <message>
             <source>Box height</source>
             <translation>Kastenhöhe</translation>
+        </message>
+        <message>
+            <source>From the top of the board below to the underside of the shelf</source>
+            <translation>Von Oberkante Boden darunter bis Unterkante Fachboden</translation>
+        </message>
+        <message>
+            <source>From the underside of the cabinet to the top of the shelf</source>
+            <translation>Ab Unterkante Korpus bis Oberkante Fachboden (ohne Sockel)</translation>
         </message>
         <message>
             <source>Click a compartment or divider</source>
@@ -6315,6 +6379,10 @@ Groß: Doppelklick auf eine Ansicht oder Knopf „groß“.</translation>
             <translation>Zwischenboden und Zwischenseite</translation>
         </message>
         <message>
+            <source>Dimensions</source>
+            <translation>Maße</translation>
+        </message>
+        <message>
             <source>Per type</source>
             <translation>Je Typ</translation>
         </message>
@@ -6549,6 +6617,10 @@ Groß: Doppelklick auf eine Ansicht oder Knopf „groß“.</translation>
         <message>
             <source>Gap front</source>
             <translation>Luft vorne</translation>
+        </message>
+        <message>
+            <source>Enter dimensions as</source>
+            <translation>Maße eingeben als</translation>
         </message>
         <message>
             <source>Corners, partitions and divider boards</source>

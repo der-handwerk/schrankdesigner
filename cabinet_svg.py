@@ -550,8 +550,10 @@ _HTML_JS = """
   var ZKEY = "sd_zoom", STEPS = [0.5, 0.67, 0.8, 1, 1.25, 1.5, 2, 2.5, 3];
   var zoom = 1;
   try { zoom = parseFloat(localStorage.getItem(ZKEY)) || 1; } catch (e) {}
-  function setZoom(z){
-    var cur = current();
+  function setZoom(z, keep){
+    // keep: the sheet looked at before the layout changed (Full width/height:
+    // afterwards current() finds another sheet, user 2026-12-14)
+    var cur = keep || current();
     zoom = z;
     document.documentElement.style.setProperty("--zoom", z);
     document.getElementById("zoom-value").textContent = Math.round(z * 100) + " %";
@@ -571,12 +573,13 @@ _HTML_JS = """
   var MKEY = "sd_mode", mode = "width", loaded = false;
   try { mode = localStorage.getItem(MKEY) === "height" ? "height" : "width"; } catch (e) {}
   function fit(m, fresh){
+    var cur = loaded ? current() : null;
     mode = m;
     document.body.classList.toggle("height", m === "height");
     document.getElementById("width").classList.toggle("on", m === "width");
     document.getElementById("height").classList.toggle("on", m === "height");
     try { localStorage.setItem(MKEY, m); } catch (e) {}
-    if (fresh) { setZoom(1); }
+    if (fresh) { setZoom(1, cur); }
   }
   document.getElementById("width").addEventListener("click", function(){ fit("width", true); });
   document.getElementById("height").addEventListener("click", function(){ fit("height", true); });
@@ -743,6 +746,115 @@ def _partly_free(rect, before, n=12):
     return False
 
 
+def _chain(v, positions, axis, at, offset, pre, quiet=()):
+    """Dimension chain of single sizes between the positions (model mm along
+    axis "x"/"z", at = the model line it stands on, offset = page mm).
+    quiet: segments (a, b) without a figure (boards in inner chains, user
+    2026-12-14: the 19s sat on the board lines)."""
+    pos = []
+    for p_ in sorted(positions):
+        if not pos or p_ - pos[-1] > 0.05:
+            pos.append(p_)
+    for k, (a, b) in enumerate(zip(pos, pos[1:])):
+        txt = "" if any(abs(a - qa) < 0.05 and abs(b - qb) < 0.05 for qa, qb in quiet) \
+            else _mm_txt(b - a)
+        if axis == "x":
+            v.dim_x(a, b, at, b - a, offset, label=txt, id=f"{pre}::{k}", flip_small=True)
+        else:
+            v.dim_y(a, b, at, b - a, offset, label=txt, id=f"{pre}::{k}", flip_small=True)
+    return len(pos) > 1
+
+
+def _mm_txt(value):
+    r = round(value, 1)
+    return f"{r:.0f}" if abs(r - round(r)) < 0.05 else f"{r:.1f}"
+
+
+def _compartment_chains(obj, v, uc, vc, u0, u1, w0, w1, lbl):
+    """Front view: clear sizes of the compartments (user 2026-12-14). The
+    outer chains run along the bottom (sides, partitions, clear widths) and
+    the left (plinth, bottom, divider boards, clear heights, top) of the
+    cabinet; a divided area inside gets its own short chain along its lower
+    or left edge, inside the drawing. -> True if anything was drawn."""
+    import copy
+    import divider
+    import interior_builder
+    try:
+        root = json.loads(str(getattr(obj, "InteriorData", "") or "") or "{}")
+        ib = interior_builder.compute_ia_bounds(obj)
+    except Exception:
+        return False
+    if not isinstance(root, dict):
+        root = {}
+    root = copy.deepcopy(root)
+    bounds = {"x0": ib["x0"], "x1": ib["x1"], "z0": ib["z0"], "z1": ib["z1"]}
+    try:
+        divider.resolve_equal(root, bounds)
+    except Exception:
+        return False
+
+    def group(node, b):
+        """Boards of the group starting at node: (type, [(a, a+t)], parts)."""
+        typ = node["divider"].get("type", "ZS")
+        boards, parts = [], []
+        while node and node.get("divider") and node["divider"].get("type", "ZS") == typ:
+            d = node["divider"]
+            t = float(d.get("thickness", 19))
+            a0, a1 = (b["x0"], b["x1"]) if typ == "ZS" else (b["z0"], b["z1"])
+            if d.get("lw_a") is not None:
+                pos = a0 + float(d["lw_a"])
+            elif d.get("lw_b") is not None:
+                pos = a1 - float(d["lw_b"]) - t
+            else:
+                break
+            boards.append((pos, pos + t))
+            if typ == "ZS":
+                parts.append((node.get("sub_a"), dict(b, x1=pos)))
+                b = dict(b, x0=pos + t)
+            else:
+                parts.append((node.get("sub_a"), dict(b, z1=pos)))
+                b = dict(b, z0=pos + t)
+            node = node.get("sub_b")
+        parts.append((node, b))
+        return typ, boards, parts
+
+    xs = [u0, ib["x0"], ib["x1"], u1]
+    zs = [w0, ib["z0"], ib["z1"], w1]
+    kind = str(getattr(obj, "PlinthKind", ""))
+    plinth = (float(obj.PlinthHeight) if kind == "plinth_front"
+              else float(obj.FootHeight) if kind == "feet" else 0.0)
+    if w0 < plinth < ib["z0"]:
+        zs.append(plinth)
+    inner = []
+    if root.get("divider"):
+        typ, boards, parts = group(root, bounds)
+        for a, b_ in boards:
+            (xs if typ == "ZS" else zs).extend([a, b_])
+        inner = list(parts)
+    pre = f"{lbl}::dim::compartments"
+    drawn = _chain(v, [x - uc for x in xs], "x", w0 - vc, -8.0, pre + "::x")
+    drawn = _chain(v, [z - vc for z in zs], "z", u0 - uc, -8.0, pre + "::z") or drawn
+    n = 0
+    while inner:
+        node, b = inner.pop(0)
+        if not (isinstance(node, dict) and node.get("divider")):
+            continue
+        typ, boards, parts = group(node, b)
+        inner += parts
+        if not boards:
+            continue
+        n += 1
+        if typ == "ZS":
+            pts = [b["x0"], b["x1"]] + [p_ for ab in boards for p_ in ab]
+            _chain(v, [x - uc for x in pts], "x", b["z0"] - vc, 6.0, f"{pre}::in{n}",
+                   quiet=[(a - uc, b_ - uc) for a, b_ in boards])
+        else:
+            pts = [b["z0"], b["z1"]] + [p_ for ab in boards for p_ in ab]
+            _chain(v, [z - vc for z in pts], "z", b["x0"] - uc, 6.0, f"{pre}::in{n}",
+                   quiet=[(a - vc, b_ - vc) for a, b_ in boards])
+    return drawn
+
+
 def _overview_svg(obj, panels, out_dir, lbl, sheet_nr, sheet_total, n_types):
     with_box = [p for p in panels if p["box"]]
     if not with_box:
@@ -848,8 +960,13 @@ def _overview_svg(obj, panels, out_dir, lbl, sheet_nr, sheet_total, n_types):
                    id=f"{lbl}::{view}::silhouette")
 
     d1 = 8.0
-    views["front"].dim_x(-W / 2, W / 2, -H / 2, W, -d1, id=f"{lbl}::dim::width")
-    views["front"].dim_y(-H / 2, H / 2, -W / 2, H, -d1, id=f"{lbl}::dim::height")
+    # clear sizes of the compartments as chains (user 2026-12-14, a): the
+    # outer chains next to the cabinet, the overall size one row further out
+    uc, vc = (fu0 + fu1) / 2, (fv0 + fv1) / 2
+    chains = _compartment_chains(obj, views["front"], uc, vc, fu0, fu1, fv0, fv1, lbl)
+    d_out = 18.0 if chains else d1
+    views["front"].dim_x(-W / 2, W / 2, -H / 2, W, -d_out, id=f"{lbl}::dim::width")
+    views["front"].dim_y(-H / 2, H / 2, -W / 2, H, -d_out, id=f"{lbl}::dim::height")
     views["side"].dim_x(-D / 2, D / 2, -H / 2, D, -d1, id=f"{lbl}::dim::depth")
     views["top"].dim_x(-W / 2, W / 2, -D / 2, W, -d1, id=f"{lbl}::dim::width-top")
     views["top"].dim_y(-D / 2, D / 2, W / 2, D, d1, id=f"{lbl}::dim::depth-top")
@@ -2791,18 +2908,18 @@ def _connector_cell(page, x0, y0, w, h, code, values, lg, lbl):
         boards = [f_ for f_ in shapes if f_["kind"] == "board"]
         for k, f_ in enumerate(boards):
             a, b, c, d = f_["rect"]
-            v.rect(a, b, c - a, d - b, cls="cut" if k == 0 else "cut2",
+            v.rect(a, b, c - a, d - b, cls="section" if k == 0 else "section2",
                    id=f"{pid}::board::{k}")
             v.rect(a, b, c - a, d - b, cls="cut")
         for f_ in shapes:
             a, b, c, d = f_.get("rect", (0, 0, 0, 0))
             if f_["kind"] == "hole":
-                v.rect(a, b, c - a, d - b, cls="hole")
+                v.rect(a, b, c - a, d - b, cls="hole-fill")
                 v.rect(a, b, c - a, d - b, cls="detail", id=f"{pid}::hole")
         for f_ in shapes:
             if f_["kind"] == "part":
                 a, b, c, d = f_["rect"]
-                v.rect(a, b, c - a, d - b, cls="part", id=f"{pid}::part")
+                v.rect(a, b, c - a, d - b, cls="piece", id=f"{pid}::part")
         for n, f_ in enumerate(f_ for f_ in shapes if f_["kind"] == "dim"):
             _dim_line(v, f_["p0"], f_["p1"], f_["text"], id=f"{pid}::dim::{n}")
         name = f"{connector_catalog.label(values.get('type', ''))} {values.get('size', '')}".strip()

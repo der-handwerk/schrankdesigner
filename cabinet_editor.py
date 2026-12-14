@@ -37,6 +37,7 @@ import feature_switches
 import editor_style
 import fields
 import choices
+import settings as ES
 
 # Markers for part page rows (see CabinetEditor._sides)
 AUTO = object()   # take the label from the tab
@@ -338,7 +339,8 @@ def _two_widths(root):
     most 120, lists 140 to 200)."""
     numbers = [w for w in root.findChildren(QtWidgets.QAbstractSpinBox)
               if not isinstance(w.parentWidget(), QtWidgets.QComboBox)]
-    listen = root.findChildren(QtWidgets.QComboBox)
+    # the compact edge band pairs keep their own width (two in a row, user 2026-12-14)
+    listen = [w for w in root.findChildren(QtWidgets.QComboBox) if not getattr(w, "_own_width", False)]
     if numbers:
         px = min(120, max(max(w.sizeHint().width(), getattr(w, "_min_width", 0)) for w in numbers))
         for w in numbers:
@@ -1477,6 +1479,9 @@ class CabinetEditor:
         self._narrow = "QPushButton { min-width: 0px; padding: 3px 9px; }"
         for b in (self._btn_3d, self._btn_front, self._btn_verb):
             b.setStyleSheet(self._narrow + style)
+            # never narrower than the text (user 2026-12-14, Windows: the text was
+            # cut on both sides)
+            b.setSizePolicy(QtWidgets.QSizePolicy.Fixed, QtWidgets.QSizePolicy.Fixed)
         # Fronts see-through (D46): see what is behind the doors
         # "Fronten durchsichtig" instead of only "Durchsichtig" (user 2026-11-12:
         # not a good name, it only affects the fronts)
@@ -1541,6 +1546,7 @@ class CabinetEditor:
                                           ))
         self._btn_show.clicked.connect(self._show_on)
         self._btn_show.setStyleSheet(self._narrow)
+        self._btn_show.setSizePolicy(QtWidgets.QSizePolicy.Fixed, QtWidgets.QSizePolicy.Fixed)
         view.addSpacing(6)
         view.addWidget(self._btn_show)
         self._show_text()
@@ -1597,6 +1603,7 @@ class CabinetEditor:
         self.panels.interior.selection_changed.connect(self._ia_selection)
         # Space of the boxes behind a door as in the build (shelves, D159)
         import interior_builder
+        self._measure_hook()
         self.panels.interior.box_space = (
             lambda node, z0, z1: interior_builder.inner_box_space(self.obj, node, z0, z1))
         # Boxes behind the door as built, with the 32 grid (D162)
@@ -1626,7 +1633,17 @@ class CabinetEditor:
         self._btn_top.hide()
         head.addWidget(self._btn_whole)
         head.addWidget(self._btn_top)
-        head.addWidget(self._lbl_part, 1)
+        head.addWidget(self._lbl_part)
+        # forward: the parts of a divided range as links after its title
+        # (user 2026-12-14 3a: the breadcrumb only went back)
+        self._below = QtWidgets.QWidget()
+        self._below.setObjectName("breadcrumb_below")
+        self._below_lay = QtWidgets.QHBoxLayout(self._below)
+        self._below_lay.setContentsMargins(0, 0, 0, 0)
+        self._below_lay.setSpacing(0)
+        self._below.hide()
+        head.addWidget(self._below)
+        head.addStretch(1)
         # what lies behind the clicked part in 3D: buttons on the right in the
         # breadcrumb row (D358 point 8, before its own row "Dahinter:")
         self._lbl_behind = QtWidgets.QWidget()
@@ -1685,16 +1702,28 @@ class CabinetEditor:
         self._btn_back.clicked.connect(self._back_click)
         self._btn_back.hide()
         head.insertWidget(0, self._btn_back)
-        self._btn_ok = QtWidgets.QPushButton(_tr("OK"))
+        # OK / Cancel as FreeCAD's own icons in the view row (user 2026-12-14,
+        # 1a): one row that fits a narrow panel, no second row
+        self._btn_ok = QtWidgets.QPushButton()
         self._btn_ok.setObjectName("editor_ok")
         self._btn_ok.setDefault(False)
         self._btn_ok.setAutoDefault(False)
-        self._btn_cancel = QtWidgets.QPushButton(_tr("Cancel"))
+        self._btn_cancel = QtWidgets.QPushButton()
         self._btn_cancel.setObjectName("editor_cancel")
         self._btn_cancel.setAutoDefault(False)
         self._btn_ok.clicked.connect(self.accept)
-        for b in (self._btn_ok, self._btn_cancel):
-            b.setStyleSheet(self._narrow)
+        for b, icon, text, mark in ((self._btn_ok, ":/icons/edit_OK.svg", _tr("OK"), "✓"),
+                                    (self._btn_cancel, ":/icons/edit_Cancel.svg", _tr("Cancel"), "✕")):
+            image = QtGui.QIcon(icon)
+            if image.isNull():
+                b.setText(mark)
+            else:
+                b.setIcon(image)
+                b.setIconSize(QtCore.QSize(16, 16))
+            b.setToolTip(text)
+            b.setAccessibleName(text)
+            b.setStyleSheet("QPushButton { min-width: 0px; padding: 3px 6px; }")
+            b.setSizePolicy(QtWidgets.QSizePolicy.Fixed, QtWidgets.QSizePolicy.Fixed)
         self._btn_cancel.clicked.connect(self.reject)
         self._top_lay.addWidget(self._btn_ok)
         self._top_lay.addWidget(self._btn_cancel)
@@ -2906,13 +2935,35 @@ class CabinetEditor:
             row_list.append((_tr("Hinge side:"), lambda: a))
         if top is None and _at("material") and front != "inner_drawer":
             row_list.append((_tr("Material:"), fs._material_front(front)))
-        if front != "inner_drawer":      # Englisch: the box front belongs to the box
-            row_list += [(_tr("Edge band"), None),
-                       (lambda: self._front_edges_block(
-                           node, "front_edges_r" if front == "door_pair" and part[2] == "R"
-                           else "front_edges"), None)]
-        row_list.append((lambda: self._button_to_compartment(), None))
-        return title, (lambda: row_list)
+        key = "front_edges_r" if front == "door_pair" and part[2] == "R" else "front_edges"
+
+        def rows():
+            out = list(row_list)
+            if front != "inner_drawer":      # the box front belongs to the box
+                out += self._front_edges_rows(node, key)
+            out.append((lambda: self._button_to_compartment(), None))
+            return out
+        return title, rows
+
+    def _front_edges_rows(self, node, key):
+        """Edge band of the front in the compact form of the part pages
+        (_kb_rows): two edges per row, only the choice; thickness (and from R3
+        material) in a row below, only for "Eigenes" (user 2026-12-14: the old
+        table with all columns was wider than the panel on Windows)."""
+        block = self._front_edges_block(node, key)
+        self._front_block = block       # keeps the widgets' logic alive
+        rows = block._rows
+        pairs = ((("front", _tr("Left:")), ("back", _tr("Right:"))),
+                 (("top", _tr("Top:")), ("bottom", _tr("Bottom:"))))
+        row_list = [(_tr("Edge band"), None)]
+        for co, _sp, _ed in rows.values():
+            co._own_width = True
+        for (k1, t1), (k2, t2) in pairs:
+            row_list.append((t1, [rows[k1][0], t2, rows[k2][0]]))
+            for k, t in ((k1, t1), (k2, t2)):
+                co, sp, ed = rows[k]
+                row_list.append(("", lambda co=co, sp=sp, ed=ed, t=t: self._kb_own_row(co, sp, ed, t)))
+        return row_list
 
     def _front_edges_block(self, node, key="front_edges"):
         """Four edges of the front(s) of this compartment: Vorgabe (all round the
@@ -3267,6 +3318,59 @@ class CabinetEditor:
             return None
         return None
 
+    def _below_show(self, part):
+        """Links to the parts of the divided range shown (user 2026-12-14 3a):
+        "Trennböden (3 Teile) › A | B | C". A divided part is named by its
+        compartments ("B1+B2")."""
+        while self._below_lay.count():
+            w = self._below_lay.takeAt(0).widget()
+            if w is not None:
+                w.hide()
+                w.setParent(None)
+                w.deleteLater()
+        ia = self.panels.interior
+        if (ia is None or self._mode != "front" or not isinstance(part, tuple)
+                or part[0] != "compartment" or part[1] != "divider"):
+            self._below.hide()
+            return
+        _top, dpaths, _nodes = divider.group(ia._root, list(part[2]))
+        parts = ([d + ["sub_a"] for d in dpaths] + [dpaths[-1] + ["sub_b"]]) if dpaths else []
+        if len(parts) < 2:
+            self._below.hide()
+            return
+        labels = {tuple(l["path"]): l.get("label") or "" for l in ia._leaves}
+        arrow = QtWidgets.QLabel("  ›  ")
+        self._below_lay.addWidget(arrow)
+        for i, p in enumerate(parts):
+            under = [lab for path, lab in sorted(labels.items())
+                     if path[:len(p)] == tuple(p) and lab]
+            if not under:
+                continue
+            text = under[0] if len(under) == 1 else (
+                "+".join(under) if len(under) <= 3 else under[0] + "…" + under[-1])
+            b = QtWidgets.QPushButton(text)
+            b.setFlat(True)
+            b.setObjectName("breadcrumb_part")
+            b.setCursor(QtCore.Qt.PointingHandCursor)
+            b.setToolTip(_tr("To this part"))
+            b.setStyleSheet("min-width:0; padding: 0 4px;")
+            b.clicked.connect(lambda _c=False, q=list(p): QtCore.QTimer.singleShot(
+                0, lambda: self._to_path(q)))
+            self._below_lay.addWidget(b)
+        self._below.show()
+
+    def _to_path(self, path):
+        """Breadcrumb forward: to the page of a compartment or range."""
+        ia = self.panels.interior
+        self._ia_still = True
+        try:
+            ia._select_path(list(path))
+        finally:
+            self._ia_still = False
+        sel = ia.selection()
+        if sel is not None:
+            self.show_part(self._compartment_key(sel))
+
     def _to_range(self):
         """Breadcrumb: to the page of the range above."""
         path = getattr(self, "_top_path", None)
@@ -3289,6 +3393,18 @@ class CabinetEditor:
             _tr("The {0} parts contain fronts, shelves or more divisions. They will be lost. Remove anyway?"
                 ).format(n))
         return answer == QtWidgets.QMessageBox.Yes
+
+    def _ask_overwrite(self, n):
+        """"Für" on several compartments (user 2026-12-14, 3b): ask before
+        compartments set differently are overwritten."""
+        answer = QtWidgets.QMessageBox.question(
+            self.form, _tr("Overwrite"),
+            _tr("Compartments set differently: {0}. Overwrite?").format(n))
+        return answer == QtWidgets.QMessageBox.Yes
+
+    def _notice(self, text):
+        """Short note after a change (what was left out and why)."""
+        QtWidgets.QMessageBox.information(self.form, _tr("Note"), text)
 
     def boards_with_cut_outs(self, paths):
         """Names of the dividers under paths that have their own cut-outs (D212)."""
@@ -3436,6 +3552,47 @@ class CabinetEditor:
                     pass
             QtCore.QTimer.singleShot(0, again)
 
+    def _measure_carcass(self):
+        """Sizes from the cabinet edge instead of clear (user 2026-12-14, 1c):
+        this cabinet's own choice, otherwise the setting."""
+        ia = self.panels.interior
+        ref = ia._root.get("measure_ref") or ES.get("interior.measure_reference")
+        return ref == "carcass"
+
+    def _measure_set(self, ref):
+        ia = self.panels.interior
+        ia._root["measure_ref"] = ref
+        sel = list((ia.selection() or {}).get("path") or [])
+        ia._populate()
+        self._ia_still = True
+        try:
+            ia._select_path(sel)
+        finally:
+            self._ia_still = False
+        QtCore.QTimer.singleShot(0, self._side_new)
+
+    def _measure_hook(self):
+        """The interior widget asks for the cabinet underside (fixed shelves)."""
+        ia = self.panels.interior
+        ia.measure_bottom = (lambda: self._inner_offsets()["bottom"]
+                             if self._measure_carcass() else None)
+
+    def _inner_offsets(self):
+        import editor_panels
+        return editor_panels.inner_offsets(self.panels.model.get)
+
+    def _measure_choice(self):
+        """ "Maße:" Lichtes Maß | ab Korpus, plus the grey line under the
+        fields saying from where to where (user 2026-12-14, 4b)."""
+        carcass = self._measure_carcass()
+        k = compartment_page.Choice(tuple(choices.MEASURE_REF.items()),
+                                    lambda key: self._measure_set(key), name="measure", wrap=True)
+        k.set_("carcass" if carcass else "clear")
+        side = getattr(self, "compartment_side", None)
+        if side is not None:
+            side.tiles["measure"] = k
+        return k
+
     def _divider_rows(self, sel):
         """Parts and dimensions of a divided range for the whole group
         (G4, D31), directly below "Aufteilen" (navigation round, draft v7):
@@ -3477,9 +3634,16 @@ class CabinetEditor:
             side.tiles["direction"] = direction
 
         # Fields in display order (from the top: the topmost first); the last
-        # one is the remainder
+        # one is the remainder. From the cabinet edge (user 2026-12-14): one
+        # field per board, its position; no remainder
+        carcass = self._measure_carcass()
+        off = self._inner_offsets() if carcass else {}
+        # always as many fields as parts, in the order they sit in the cabinet
+        # (left to right, bottom to top; user 2026-12-14 3a); the remainder
+        # grey at the far side (from the top/right: the first field, 2a)
+        n_fields = len(dims)
         field_widgets, points = [], []
-        for i in range(len(dims)):
+        for i in range(n_fields):
             sb = ID._mm_spin(1, 9999, 1)
             sb.setObjectName(f"divider_part_{i + 1}")
             sb._equal_wide = True
@@ -3490,8 +3654,32 @@ class CabinetEditor:
             p._editor_own = True
             points.append(p)
 
-        def natural(i):
-            return len(dims) - 1 - i if from_top else i
+        rest_at = 0 if from_top else n_fields - 1
+
+        def kind_of(i):
+            """Field i -> ("rest", part) | ("part", part) | ("board", board)."""
+            if i == rest_at:
+                return "rest", i
+            if carcass:
+                return "board", i - 1 if from_top else i
+            return "part", i
+
+        def entries(gg):
+            return [next(d for d in ia._dividers if d["path"] == p) for p in gg[1]]
+
+        def outside(e):
+            """Board e measured from the cabinet edge to its far face (top edge
+            when from below, user 2026-12-14 3a)."""
+            t = float(e["div"].get("thickness", 19))
+            if typ == "ZB":
+                return off["top"] + ia._inner_h - e["pos"] if from_top else off["bottom"] + e["pos"] + t
+            return off["right"] + ia._inner_w - e["pos"] if from_top else off["left"] + e["pos"] + t
+
+        def inside(value, t):
+            """Inverse of outside: the board's position in the inner space."""
+            if typ == "ZB":
+                return ia._inner_h - (value - off["top"]) if from_top else value - off["bottom"] - t
+            return ia._inner_w - (value - off["right"]) if from_top else value - off["left"] - t
 
         def state():
             """Fields from the data (e.g. the remainder after a change)."""
@@ -3499,13 +3687,44 @@ class CabinetEditor:
             if gg is None:
                 return
             gl = bool(gg[3])
+            if carcass:
+                es = entries(gg)
+                for i, sb in enumerate(field_widgets):
+                    kind, j = kind_of(i)
+                    if kind == "rest":
+                        sb.blockSignals(True)
+                        if j < len(gg[2]):
+                            sb.setValue(int(round(gg[2][j])))
+                        sb.blockSignals(False)
+                        sb.setPrefix(_tr("Rest ") if not gl else "")
+                        sb.setEnabled(False)
+                        sb.setToolTip(_tr("Clear size of the remaining compartment"))
+                        points[i]._at = False
+                        if points[i].parentWidget() is not None:
+                            points[i].setVisible(False)
+                        continue
+                    if j < len(es):
+                        sb.blockSignals(True)
+                        sb.setValue(int(round(outside(es[j]))))
+                        sb.blockSignals(False)
+                    sb.setPrefix("")
+                    sb.setEnabled(not gl)
+                    d = es[j]["div"] if j < len(es) else {}
+                    on = d.get("lw_input") if divider.is_adjusted(d) else None
+                    text = _tr("adjusted: the input does not fit into the cabinet") if on else ""
+                    points[i].setToolTip(text)
+                    sb.setToolTip(text)
+                    points[i]._at = bool(on)
+                    if points[i].parentWidget() is not None:
+                        points[i].setVisible(bool(on))
+                return
             for i, sb in enumerate(field_widgets):
-                j = natural(i)
+                kind, j = kind_of(i)
                 if j < len(gg[2]):
                     sb.blockSignals(True)
                     sb.setValue(int(round(gg[2][j])))
                     sb.blockSignals(False)
-                rest = i == len(field_widgets) - 1
+                rest = kind == "rest"
                 sb.setPrefix(_tr("Rest ") if rest and not gl else "")
                 sb.setEnabled(not gl and not rest)
                 # adjusted (D109): divider j (from the bottom) or j-1 (from the top)
@@ -3558,8 +3777,28 @@ class CabinetEditor:
             gg = ia.divider_group()
             if gg is None:
                 return
+            if carcass:
+                # board j to its new place, the others stay where they are
+                es = entries(gg)
+                kind, j = kind_of(i)
+                if kind == "rest":
+                    return
+                ts = [float(e["div"].get("thickness", 19)) for e in es]
+                pos = [e["pos"] for e in es]
+                pos[j] = inside(float(value), ts[j])
+                start, m = es[0]["b0"], []
+                for p_, t_ in zip(pos, ts):
+                    m.append(round(p_ - start, 1))
+                    start = p_ + t_
+                m.append(round(gg[2][-1] + sum(gg[2][:-1]) - sum(m), 1))
+                ia.set_groups_dims(m, from_top)
+                state()
+                return
+            kind, j = kind_of(i)
+            if kind == "rest":
+                return
             m = list(gg[2])
-            m[natural(i)] = float(value)
+            m[j] = float(value)
             ia.set_groups_dims(m, from_top)
             state()
 
@@ -3652,7 +3891,33 @@ class CabinetEditor:
             return w
 
         title = _tr("Widths:") if typ == "ZS" else _tr("Heights:")
-        return [(_tr("Parts:"), parts_row), (title, dims_row)]
+        if carcass:
+            title = _tr("Positions:")
+        if typ == "ZB":
+            note = (_tr("From the top of the cabinet to the underside of the board") if from_top and carcass
+                    else _tr("From the underside of the cabinet to the top of the board") if carcass
+                    else _tr("Clear between the boards, without plinth"))
+        else:
+            note = (_tr("From the right outer edge to the left face of the partition") if from_top and carcass
+                    else _tr("From the left outer edge to the right face of the partition") if carcass
+                    else _tr("Clear between the boards"))
+
+        if carcass:
+            # the grey Rest field is the clear size (user 2026-12-14: unclear)
+            note += "\n" + _tr("Rest: clear size of the other compartment")
+
+        def note_row():
+            lbl = QtWidgets.QLabel(note)
+            lbl.setObjectName("measure_note")
+            # no word wrap: a wrapped second line was cut off (user 2026-12-14)
+            lbl.setWordWrap(False)
+            lbl.setStyleSheet("color: grey; font-size: 9pt;")
+            lbl._editor_own = True
+            return lbl
+        # "gleich": the sizes are computed, nothing to enter: no switch
+        # (user 2026-12-14: confusing there)
+        measure = [] if equal else [(_tr("Dimensions:"), self._measure_choice)]
+        return [(_tr("Parts:"), parts_row), *measure, (title, dims_row), ("", note_row)]
 
     def _board_rows(self, sel):
         """Thickness, setback and edge band of a divider; applies to all dividers
@@ -4342,6 +4607,7 @@ class CabinetEditor:
         self._reason_fold(part is None)
         # Overview in the cabinet: no title "Korpus" above the heads (D367)
         self._lbl_part.setVisible(not (part is None and self._mode == "3d"))
+        self._below_show(part)
         if part is None:
             self._lbl_behind.hide()
             self._lbl_part.setText(root)
@@ -4375,6 +4641,17 @@ class CabinetEditor:
         # on every page with a breadcrumb (user 2026-11-20: first plinth and
         # back panel, "we might add that for the other breadcrumbs as well")
         self._btn_back.show()
+        self._btn_back.setText(_tr("‹ Back"))
+        self._btn_back.setToolTip(_tr("Back to the overview"))
+        if self._mode == "front":
+            # short breadcrumb (user 2026-12-14: the links were cut off): only
+            # "‹" one level up + this page's name + its parts
+            self._btn_whole.hide()
+            self._btn_top.hide()
+            self._btn_back.setText("‹")
+            up = (self._range_title(self._top_path) if self._top_path is not None
+                  else root)
+            self._btn_back.setToolTip(_tr("Up to: {0}").format(up))
         if self._mode == "front" and isinstance(part, tuple) and part[0] == "compartment":
             self._front_latest = list(part[2])
             if not part[2]:

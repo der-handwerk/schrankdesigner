@@ -38,6 +38,21 @@ STANDARD_H = 250      # start height of a drawer without its own front (user 202
 SK = choices.DRAWERS
 
 
+
+_HOLDER = None
+
+
+def _new_row():
+    """A new page row waits in a hidden holder until the form takes it. A
+    widget without a parent is a window: setting it visible before that
+    flashed it in the middle of the screen (Windows, user 2026-12-14, the
+    same as 1e1c5d7 in widgets.py)."""
+    global _HOLDER
+    if _HOLDER is None:
+        _HOLDER = QtWidgets.QWidget()
+    return QtWidgets.QWidget(_HOLDER)
+
+
 class DepthRows(QtWidgets.QWidget):
     """Depth (nominal length) per drawer (D196, user 2026-11-13: "i cant set
     different depth for drawers"): one choice per drawer, first "wie Fach:
@@ -235,7 +250,7 @@ class HingeRows(QtWidgets.QWidget):
 
     def _door_row(self, key, tb):
         import hinge_calc
-        w = QtWidgets.QWidget()
+        w = _new_row()
         w._editor_own = True
         vb = QtWidgets.QVBoxLayout(w)
         vb.setContentsMargins(0, 0, 0, 0)
@@ -661,6 +676,63 @@ class _Mirror(QtCore.QObject):
         return False
 
 
+class _Flow(QtWidgets.QLayout):
+    """Buttons in a row that move to the next line when the page is too narrow
+    ("Für" buttons, user 2026-12-14 1a). Its minimum width = the widest button."""
+
+    def __init__(self, parent=None, spacing=2):
+        super().__init__(parent)
+        self._items = []
+        self._sp = spacing
+        self.setContentsMargins(0, 0, 0, 0)
+
+    def addItem(self, item):
+        self._items.append(item)
+
+    def count(self):
+        return len(self._items)
+
+    def itemAt(self, i):
+        return self._items[i] if 0 <= i < len(self._items) else None
+
+    def takeAt(self, i):
+        return self._items.pop(i) if 0 <= i < len(self._items) else None
+
+    def expandingDirections(self):
+        return QtCore.Qt.Orientations()
+
+    def hasHeightForWidth(self):
+        return True
+
+    def heightForWidth(self, width):
+        return self._place(QtCore.QRect(0, 0, width, 0), False)
+
+    def setGeometry(self, rect):
+        super().setGeometry(rect)
+        self._place(rect, True)
+
+    def sizeHint(self):
+        w = sum(i.sizeHint().width() for i in self._items) + self._sp * max(0, len(self._items) - 1)
+        h = max((i.sizeHint().height() for i in self._items), default=0)
+        return QtCore.QSize(w, h)
+
+    def minimumSize(self):
+        w = max((i.minimumSize().width() for i in self._items), default=0)
+        return QtCore.QSize(w, self.heightForWidth(w) if self._items else 0)
+
+    def _place(self, rect, move):
+        x, y, line = rect.x(), rect.y(), 0
+        for it in self._items:
+            hint = it.sizeHint()
+            if x > rect.x() and x + hint.width() > rect.right() + 1:
+                x, y, line = rect.x(), y + line + self._sp, 0
+            if move:
+                it.setGeometry(QtCore.QRect(QtCore.QPoint(x, y), hint))
+            x += hint.width() + self._sp
+            line = max(line, hint.height())
+        return y + line - rect.y()
+
+
 def _hidden(w):
     """Like cabinet_editor._hidden: explicitly hidden?"""
     return w.isHidden() and w.testAttribute(QtCore.Qt.WA_WState_ExplicitShowHide)
@@ -674,12 +746,19 @@ class Choice(QtWidgets.QWidget):
     # line picture per key (S3, D356: small pictures after all, user checks)
     SYMBOL_TO = {"door_left": "door_left", "door_right": "door_right", "door_pair": "2tueren"}
 
-    def __init__(self, entries, at_click, exclusive=True, name="", symbols=False):
+    def __init__(self, entries, at_click, exclusive=True, name="", symbols=False, icons_only=False,
+                 wrap=False):
         super().__init__()
         self._editor_own = True
-        hb = QtWidgets.QHBoxLayout(self)
-        hb.setContentsMargins(0, 0, 0, 0)
-        hb.setSpacing(2)
+        if wrap:
+            hb = _Flow(self)
+            sp = QtWidgets.QSizePolicy(QtWidgets.QSizePolicy.Preferred, QtWidgets.QSizePolicy.Preferred)
+            sp.setHeightForWidth(True)
+            self.setSizePolicy(sp)
+        else:
+            hb = QtWidgets.QHBoxLayout(self)
+            hb.setContentsMargins(0, 0, 0, 0)
+            hb.setSpacing(2)
         fm = self.fontMetrics()
         self.buttons = {}
         group = QtWidgets.QButtonGroup(self) if exclusive else None
@@ -689,7 +768,15 @@ class Choice(QtWidgets.QWidget):
             k.setCheckable(True)
             image = (editor_style.symbol(self.SYMBOL_TO.get(key, key), k)
                     if symbols else None)
-            if image is not None:
+            if image is not None and icons_only:
+                # picture only, the word as tooltip (user 2026-12-14: rows too wide)
+                k.setIcon(image)
+                k.setIconSize(QtCore.QSize(20, 20))
+                k.setToolButtonStyle(QtCore.Qt.ToolButtonIconOnly)
+                k.setToolTip(text)
+                k.setAccessibleName(text)
+                k.setMinimumWidth(34)
+            elif image is not None:
                 k.setIcon(image)
                 k.setIconSize(QtCore.QSize(20, 20))
                 k.setToolButtonStyle(QtCore.Qt.ToolButtonTextBesideIcon)
@@ -706,7 +793,8 @@ class Choice(QtWidgets.QWidget):
             k.setStyleSheet(editor_style.style_selected(k, "QToolButton"))
             hb.addWidget(k)
             self.buttons[key] = k
-        hb.addStretch(1)
+        if not wrap:
+            hb.addStretch(1)
 
     def set_(self, at):
         """at: key (exclusive) or a set of keys."""
@@ -719,6 +807,8 @@ class Choice(QtWidgets.QWidget):
     def lock(self, key, reason):
         k = self.buttons[key]
         k.setEnabled(False)
+        if k.toolButtonStyle() == QtCore.Qt.ToolButtonIconOnly:
+            reason = k.accessibleName() + ": " + reason
         k.setToolTip(reason)
 
 
@@ -769,6 +859,79 @@ class CompartmentPage:
                                             or has(k.get("sub_a")) or has(k.get("sub_b")))
         return has(self.node.get("sub_a")) or has(self.node.get("sub_b"))
 
+    def _group(self):
+        """(area path, part paths) of the area this compartment sits in: the
+        group of its divider (all parts side by side or stacked), or None for
+        an undivided cabinet or an area page."""
+        if self.is_range or not self.path:
+            return None
+        top, dpaths, _parts = divider.group(self.ia._root, self.path[:-1])
+        if not dpaths:
+            return None
+        return top, [d + ["sub_a"] for d in dpaths] + [dpaths[-1] + ["sub_b"]]
+
+    def _scope(self, which, choices_):
+        """Remembered "Für" choice of this page (front / inside); a new
+        compartment starts with "Dieses Fach"."""
+        store = getattr(self.ed, "_scope_store", None)
+        if not store or store.get("path") != tuple(self.path):
+            store = {"path": tuple(self.path)}
+            self.ed._scope_store = store
+        v = store.get(which)
+        return v if v in choices_ else None
+
+    def _scope_set(self, which, value):
+        self._scope(which, ())
+        self.ed._scope_store[which] = value
+        self._new()
+
+    def _scope_row(self, which, entries, now):
+        """ "Für:" as buttons in one row; they wrap when the page is narrow
+        (user 2026-12-14 1a: the dropdown hid the choices)."""
+        def build():
+            k = Choice(entries, lambda key: self._scope_set(which, key), name=which + "_scope",
+                       wrap=True)
+            k.set_(now)
+            k.current = now
+            self.tiles[which + "_scope"] = k
+            return k
+        return (_tr("For:"), build)
+
+    def _node_at(self, path):
+        return divider._node(self.ia._root, list(path))
+
+    def _set_front(self, path, value):
+        """Front of the compartment or area at path, like the choice list does
+        for the selected one (drawers behind an area door: D102 R2)."""
+        ia = self.ia
+        node = self._node_at(path)
+        ia._sel = {"type": "divider" if node.get("divider") else "leaf", "path": list(path)}
+        ia._on_front_changed(value)
+
+    def _reselect(self):
+        """Back to this page's compartment without the page jumping."""
+        ia = self.ia
+        self.ed._ia_still = True
+        try:
+            ia._select_path(list(self.path))
+        finally:
+            self.ed._ia_still = False
+
+    def _fronts_under(self, path):
+        """Paths below path (not path itself) that have their own front."""
+        out = []
+
+        def walk(k, p):
+            if not isinstance(k, dict):
+                return
+            if p != list(path) and k.get("front"):
+                out.append(p)
+            for sub in ("sub_a", "sub_b"):
+                if isinstance(k.get(sub), dict):
+                    walk(k[sub], p + [sub])
+        walk(self._node_at(path), list(path))
+        return out
+
     def _note(self, text):
         lbl = QtWidgets.QLabel(text)
         lbl.setWordWrap(True)
@@ -782,7 +945,7 @@ class CompartmentPage:
         has its own in the label column. The row follows the old one's
         visibility."""
         def build():
-            w = QtWidgets.QWidget()
+            w = _new_row()
             w._editor_own = True
             hb = QtWidgets.QHBoxLayout(w)
             hb.setContentsMargins(0, 0, 0, 0)
@@ -809,7 +972,7 @@ class CompartmentPage:
         ia = self.ia
 
         def build():
-            w = QtWidgets.QWidget()
+            w = _new_row()
             w._editor_own = True
             hb = QtWidgets.QHBoxLayout(w)
             hb.setContentsMargins(0, 0, 0, 0)
@@ -842,7 +1005,7 @@ class CompartmentPage:
 
         def row(field, from_two_away=False):
             def build():
-                w = QtWidgets.QWidget()
+                w = _new_row()
                 w._editor_own = True
                 hb = QtWidgets.QHBoxLayout(w)
                 hb.setContentsMargins(0, 0, 0, 0)
@@ -872,8 +1035,6 @@ class CompartmentPage:
         rows = ([(O(_tr("Divide")), None)] + self._split()
                   + [(O(_tr("Front")), None)] + self._front_rows()
                   + [(O(_tr("Inside")), None)] + self._inner())
-        if self.is_range:
-            rows.append((lambda: self._note(_tr("Per compartment: click the compartment in the picture.")), None))
         return rows
 
     # ── Divide ────────────────────────────────────────────────────────────
@@ -882,7 +1043,7 @@ class CompartmentPage:
         k = Choice((("undivided", _tr("Undivided")),
                   ("ZB", _tr("Divider boards")),
                   ("ZS", _tr("Partitions"))), self._split_click, name="split",
-                 symbols=True)
+                 symbols=True, icons_only=True)
         self.tiles["split"] = k
         k.set_(self.node["divider"]["type"] if self.is_range else "undivided")
         rows = [("", lambda: k)]
@@ -899,7 +1060,7 @@ class CompartmentPage:
         reason = _tr("First choose divider boards or partitions")
 
         def parts():
-            w = QtWidgets.QWidget()
+            w = _new_row()
             w._editor_own = True
             hb = QtWidgets.QHBoxLayout(w)
             hb.setContentsMargins(0, 0, 0, 0)
@@ -918,7 +1079,7 @@ class CompartmentPage:
             return w
 
         def dims():
-            w = QtWidgets.QWidget()
+            w = _new_row()
             w._editor_own = True
             vb = QtWidgets.QVBoxLayout(w)
             vb.setContentsMargins(0, 0, 0, 0)
@@ -972,67 +1133,67 @@ class CompartmentPage:
 
     # ── Front ─────────────────────────────────────────────────────────────
 
+    # front icons: open, door left/right, 2 doors, drawers (user 2026-12-14:
+    # one row instead of front + hinge side)
+    FRONT_ICONS = (("open", "Open"), ("door_left", "Door left"), ("door_right", "Door right"),
+                   ("door_pair", "2 doors"), ("schubkasten", "Drawers"))
+
+    def _front_choice(self, shown):
+        k = Choice(tuple((key, _tr(text)) for key, text in self.FRONT_ICONS),
+                   self._front_click, name="front", symbols=True, icons_only=True)
+        k.set_("schubkasten" if shown in SK else shown if shown in DOOR else "open")
+        self.tiles["front"] = k
+        return k
+
     def _front_rows(self):
         ia = self.ia
-        self.ed._borrow.hide(ia._lbl_front)      # the text buttons replace the choice list
+        self.ed._borrow.hide(ia._lbl_front)      # the icons replace the choice list
         self.ed._borrow.hide(ia._combo_front)
-        front = self._front()
+        rows = []
+        grp = self._group()
         top = None if self.is_range else self._inherited_front()
-        if top is not None:
-            front = divider._node(ia._root, top).get("front") or ""
-        kind = "door" if front in DOOR else "schubkasten" if front in SK else "open"
-        if self.is_range and not front:
-            kind = "per_compartment"
-        k = Choice((("per_compartment", _tr("Per part")), ("open", _tr("Open")),
-                  ("door", _tr("Door")), ("schubkasten", _tr("Drawers"))),
-                 self._front_click, name="front", symbols=True)
-        k.set_(kind)
-        self.tiles["front"] = k
-        if not self.is_range:
-            k.lock("per_compartment", _tr("Only for a divided compartment"))
+        if self.is_range:
+            scope = "area"
+            front = self._front()
         else:
-            k.lock("open", _tr("Without a shared front: per compartment"))
+            front = self._front()
+            if top is not None:
+                front = self._node_at(top).get("front") or ""
+            entries = [("this", _tr("This compartment"))]
+            if grp is not None:
+                n = len(grp[1])
+                entries += [("each", _tr("Each of {0}").format(n)),
+                            ("over", _tr("Over all {0}").format(n))]
+            if self.ia._root.get("divider") and (grp is None or grp[0] != []):
+                entries.append(("whole", _tr("Whole cabinet")))
+            keys = [e[0] for e in entries]
+            if top is not None:
+                # a door over an area: its scope shows (Über alle / Ganzer Korpus)
+                default = "whole" if top == [] and "whole" in keys else "over" if "over" in keys else "this"
+            else:
+                default = "this"
+            scope = self._scope("front", keys) or default
+            if len(entries) > 1:
+                rows.append(self._scope_row("front", entries, scope))
+        self._front_scope = scope
+        k = self._front_choice(front)
+        if scope in ("over", "whole", "area"):
             k.lock("schubkasten", _tr("Drawers only per compartment"))
-            # no door over the whole area while a compartment in it has its own front
-            # (user 2026-12-02: a door ended up in front of a door)
-            # drawers in it are fine: they become inner drawers (D102 R2)
-            if kind != "door" and self._door_in_it():
-                k.lock("door", _tr("A compartment in it already has a door. Set it to Open there first."
-                                     ))
+        rows.append(("", lambda: k))
+        if top is not None and scope in ("over", "whole"):
+            # the door belongs to the area: its settings are on the area page
+            rows.append((lambda: self._note(_tr("The door belongs to the area. Its settings: click "
+                                                  "the area in the breadcrumb.")), None))
+            return rows
         if top is not None:
-            # the front belongs to the area above (draft v7, state 3)
-            # drawers below a door: nest the areas (D102 R3, user 2026-12-07)
-            why = _tr("The front comes from the range above. Drawers below a door: divide the cabinet "
-                      "in two first, then divide the upper part again and give it the door.")
-            for s in k.buttons:
-                k.lock(s, why)
-
-            def row():
-                # the note below the buttons, so it never squeezes them (user
-                # 2026-12-07: cut off in English)
-                w = QtWidgets.QWidget()
-                w._editor_own = True
-                vb = QtWidgets.QVBoxLayout(w)
-                vb.setContentsMargins(0, 0, 0, 0)
-                vb.setSpacing(2)
-                vb.addWidget(k)
-                vb.addWidget(self._note(why))
-                return w
-            return [("", row)]
-        rows = [("", lambda: k)]
-        if kind == "door":
-            a = Choice((("door_left", _tr("left")), ("door_right", _tr("right")),
-                      ("door_pair", _tr("2 doors"))), self._variant, name="hinge_side",
-                     symbols=True)
-            a.set_(front)
-            self.tiles["hinge_side"] = a
-            rows += [(_tr("Hinge side:"), lambda: a),
-                       *([(_tr("Material:"), self._material_front(front))]
-                         if feature_switches.at("material") else []),
-                       (_tr("Stacked:"), self._count_row()),
-                       (SPAN_, ia._sk_rows_w),
-                       (lambda: HingeRows(self), None)]
-        elif kind == "schubkasten":
+            return rows
+        if front in DOOR:
+            rows += [*([(_tr("Material:"), self._material_front(front))]
+                       if feature_switches.at("material") else []),
+                     (_tr("Stacked:"), self._count_row()),
+                     (SPAN_, ia._sk_rows_w),
+                     (lambda: HingeRows(self), None)]
+        elif front in SK:
             a = Choice((("drawer", _tr("Built-in")), ("inner_drawer", _tr("Inner"))),
                      self._variant, name="kind")
             a.set_(front)
@@ -1068,14 +1229,56 @@ class CompartmentPage:
         self.ia._populate()
 
     def _front_click(self, kind):
-        combo = self.ia._combo_front
-        now = combo.currentData() or ""
-        if kind == "door" and now not in DOOR:
-            combo.setCurrentIndex(combo.findData("door_left"))
-        elif kind == "schubkasten" and now not in SK:
-            combo.setCurrentIndex(combo.findData("drawer"))
-        elif kind in ("open", "per_compartment"):         # area: no shared front
-            combo.setCurrentIndex(combo.findData(""))
+        """Icon clicked: the front for "Für" (user 2026-12-14). Dieses Fach =
+        this compartment, Jedes der N = every part of the area its own,
+        Über alle N / Ganzer Korpus = one front over the area. A door over an
+        area above goes first; fronts that get overwritten: ask (3b)."""
+        node = self.node
+        if kind == "schubkasten":
+            value = self._front() if self._front() in SK else "drawer"
+        elif kind == "open":
+            value = ""
+        else:
+            value = kind
+        scope = getattr(self, "_front_scope", "this")
+        grp = self._group()
+        top = None if self.is_range else self._inherited_front()
+        clear, sets, skipped = [], [], 0
+        if scope in ("this", "each"):
+            targets = [self.path] if scope == "this" or grp is None else grp[1]
+            if top is not None:
+                clear.append(top)                  # the door over the area goes
+            for t in targets:
+                k = self._node_at(t)
+                if k.get("divider") and value in SK:
+                    skipped += 1                   # drawers only in a single compartment
+                    continue
+                sets.append(t)
+            others = [t for t in sets if t != self.path and (self._node_at(t).get("front") or "")
+                      not in ("", value)]
+            if top is not None:
+                others.append(top)                 # the area door goes for all of them
+        else:
+            area = self.path if scope == "area" else (grp[0] if scope == "over" and grp else [])
+            if top is not None and top != area and len(top) < len(area):
+                clear.append(top)                  # a door further up goes
+            if value:
+                # own doors below go; drawers stay and become inner drawers (D102 R2)
+                clear += [p for p in self._fronts_under(area)
+                          if (self._node_at(p).get("front") or "") in DOOR or self._node_at(p).get("divider")]
+            sets.append(area)
+            others = [p for p in clear if p != top and p != self.path]
+        if others and not self.ed._ask_overwrite(len(others)):
+            self._new()
+            return
+        for p in clear:
+            self._set_front(p, "")
+        for t in sets:
+            self._set_front(t, value)
+        self._reselect()
+        if skipped:
+            self.ed._notice(_tr("Kept their front (divided parts): {0}. Drawers only per compartment."
+                                ).format(skipped))
         self._new()
 
     def _variant(self, value):
@@ -1088,18 +1291,25 @@ class CompartmentPage:
     def _inner(self):
         ia = self.ia
         self.ed._borrow.hide(ia._cb_sk_behind)   # replaced by the button inner drawers
-        k = Choice((("per_compartment", _tr("Per part")), ("empty", _tr("Empty")),
-                  ("shelves", _tr("Shelves")), ("inner_drawer", _tr("Inner dr."))),
-                 self._inner_click, exclusive=False, name="inner", symbols=True)
-        k.buttons["inner_drawer"].setToolTip(_tr("Inner drawers"))
-        self.tiles["inner"] = k
-        rows = [("", lambda: k)]
         if self.is_range:
-            k.set_({"per_compartment"})
-            for s in ("empty", "shelves", "inner_drawer"):
-                k.lock(s, _tr("Set per compartment: click the compartment in the picture."))
-            return rows
-        k.lock("per_compartment", _tr("Only for a divided compartment"))
+            # the inside is set per compartment (user 2026-12-14: "Je Fach" as a
+            # grey button was confusing)
+            return [(lambda: self._note(_tr("Inside per compartment: click the compartment in the picture.")),
+                     None)]
+        rows = []
+        grp = self._group()
+        scope = "this"
+        if grp is not None:
+            n = len(grp[1])
+            entries = [("this", _tr("This compartment")), ("each", _tr("Each of {0}").format(n))]
+            scope = self._scope("inner", ("this", "each")) or "this"
+            rows.append(self._scope_row("inner", entries, scope))
+        self._inner_scope = scope
+        k = Choice((("empty", _tr("Empty")), ("shelves", _tr("Shelves")),
+                    ("inner_drawer", _tr("Inner drawers"))),
+                   self._inner_click, exclusive=False, name="inner", symbols=True, icons_only=True)
+        self.tiles["inner"] = k
+        rows.append(("", lambda: k))
         front = self._front()
         top = self._inherited_front()
         if not front and top is not None:
@@ -1119,7 +1329,11 @@ class CompartmentPage:
         at = {s for s, yes in (("shelves", fb), ("inner_drawer", isk)) if yes}
         k.set_(at or {"empty"})
         if fb:
-            rows += [(lambda: self.ed._compartment_shelves_new(), None), (SPAN_, ia._fb_section_w)]
+            rows += [(lambda: self.ed._compartment_shelves_new(), None)]
+            if b.get("mode") == "single":
+                # fixed heights: clear or from the cabinet underside (user 2026-12-14)
+                rows.append((_tr("Dimensions:"), self.ed._measure_choice))
+            rows.append((SPAN_, ia._fb_section_w))
             if feature_switches.at("material"):
                 rows.append((_tr("Material:"), self.ed._material_field(
                     b.get("material"), "loose_shelf",
@@ -1131,8 +1345,66 @@ class CompartmentPage:
                        (lambda: DepthRows(self), None)]
         return rows
 
+    def _inner_each(self, kind):
+        """ "Jedes der N": the inside this compartment gets now, on every part
+        of the area (shelves with the same count). Parts behind drawers get no
+        shelves, inner drawers only behind a door; divided parts stay."""
+        ia = self.ia
+        b = ia._bottom_dict(self.node)
+        fb = b.get("mode", "none") != "none"
+        isk = bool(self.node.get("drawer_behind"))
+        fb_new = (not fb) if kind == "shelves" else False if kind == "empty" else fb
+        isk_new = (not isk) if kind == "inner_drawer" else False if kind == "empty" else isk
+        count = int(b.get("count") or ia._bottom_count.value() or 2)
+        plan, skipped = [], 0
+        for t in self._group()[1]:
+            k = self._node_at(t)
+            if k.get("divider"):
+                skipped += 1
+                continue
+            page = CompartmentPage(self.ed, {"type": "leaf", "path": t})
+            f = page._front()
+            top = page._inherited_front()
+            if not f and top is not None:
+                f = self._node_at(top).get("front") or ""
+            want_fb = fb_new and f not in SK
+            want_isk = isk_new and f in DOOR
+            if (fb_new and not want_fb) or (isk_new and not want_isk):
+                skipped += 1
+            plan.append((t, k, want_fb, want_isk))
+        differs = 0
+        for t, k, want_fb, want_isk in plan:
+            if t == self.path:
+                continue
+            had_fb = ia._bottom_dict(k).get("mode", "none") != "none"
+            had_isk = bool(k.get("drawer_behind"))
+            if (had_fb or had_isk) and (had_fb, had_isk) != (want_fb, want_isk):
+                differs += 1
+        if differs and not self.ed._ask_overwrite(differs):
+            self._new()
+            return
+        for t, k, want_fb, want_isk in plan:
+            ia._sel = {"type": "leaf", "path": list(t)}
+            mode = ia._bottom_dict(k).get("mode", "none")
+            if want_fb and mode == "none":
+                ia._on_bottom_mode_changed(1)
+                ia._bottom_dict(self._node_at(t))["count"] = count
+            elif not want_fb and mode != "none":
+                ia._on_bottom_mode_changed(0)
+            if want_isk != bool(self._node_at(t).get("drawer_behind")):
+                ia._on_sk_behind_toggled(want_isk)
+        ia._populate()
+        self._reselect()
+        if skipped:
+            self.ed._notice(_tr("Left out: {0}. No shelves behind drawers, inner drawers only "
+                                "behind a door, divided parts per compartment.").format(skipped))
+        self._new()
+
     def _inner_click(self, kind):
         ia = self.ia
+        if getattr(self, "_inner_scope", "this") == "each" and self._group() is not None:
+            self._inner_each(kind)
+            return
         if kind == "per_compartment":                       # display only in an area
             self._new()
             return

@@ -1479,6 +1479,22 @@ class InteriorWidget(QtWidgets.QWidget):
             self._rebuild_bottom_rows(b.get("entries") or [])
         self._fb_section_w.setVisible(True)
 
+    # set by the editor: () -> distance from the cabinet underside to the inner
+    # bottom, or None for clear dimensions (user 2026-12-14, 1c)
+    measure_bottom = None
+
+    def _shelf_base(self):
+        """Fixed shelf heights from the cabinet underside to the top of the
+        shelf: the value that goes before pos + thickness; None = clear (from
+        the top of the board below to the underside of the shelf)."""
+        f = self.measure_bottom
+        off = f() if callable(f) else None
+        if off is None:
+            return None
+        path = self._bottom_path()
+        leaf = next((l for l in self._leaves if l["path"] == path), None)
+        return off + (leaf["z0"] if leaf else 0.0)
+
     def _rebuild_bottom_rows(self, entries):
         lay = self._fb_rows_l
         while lay.count():
@@ -1499,11 +1515,22 @@ class InteriorWidget(QtWidgets.QWidget):
             sb_pos = QtWidgets.QSpinBox()
             sb_pos.setRange(0, 3000)
             sb_pos.setSuffix(" mm")
+            base = self._shelf_base()
+            pos = int(e.get("pos", 0) or 0)
+            thick = int(e.get("thickness", 19) or 19)
             sb_pos.blockSignals(True)
-            sb_pos.setValue(int(e.get("pos", 0) or 0))
+            sb_pos.setValue(pos if base is None else int(round(base + pos + thick)))
             sb_pos.blockSignals(False)
-            sb_pos.valueChanged.connect(
-                lambda v, idx=i: self._on_bottom_field_changed(idx, "pos", v))
+            sb_pos.setToolTip(_tr("From the top of the board below to the underside of the shelf")
+                              if base is None else
+                              _tr("From the underside of the cabinet to the top of the shelf"))
+            if base is None:
+                sb_pos.valueChanged.connect(
+                    lambda v, idx=i: self._on_bottom_field_changed(idx, "pos", v))
+            else:
+                sb_pos.valueChanged.connect(
+                    lambda v, idx=i, b=base: self._on_bottom_field_changed(
+                        idx, "pos", int(round(v - b - self._shelf_thickness(idx)))))
             rlay.addWidget(sb_pos)
             rlay.addWidget(QtWidgets.QLabel(_tr("Thickness")))
             sb_d = QtWidgets.QSpinBox()
@@ -1601,6 +1628,11 @@ class InteriorWidget(QtWidgets.QWidget):
             entries.pop(idx)
         node["shelves"]["entries"] = entries
         self._populate()
+
+    def _shelf_thickness(self, idx):
+        path = self._bottom_path()
+        entries = list(self._bottom_entries(self._get_node(path))) if path is not None else []
+        return float((entries[idx].get("thickness", 19) if 0 <= idx < len(entries) else 19) or 19)
 
     def _on_bottom_field_changed(self, idx, field, value):
         path = self._bottom_path()

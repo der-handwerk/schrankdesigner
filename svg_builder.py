@@ -63,10 +63,10 @@ DEFAULT_CSS = """
 .dim{fill:none;stroke:#000;stroke-width:.13}
 .dim-text{fill:#000;font-family:sans-serif}
 .hole{fill:none;stroke:#000;stroke-width:.18}
-.schnitt{fill:url(#schraffur);stroke:none}
-.schnitt2{fill:url(#schraffur2);stroke:none}
-.teil{fill:#d8d8d8;stroke:#000;stroke-width:.18}
-.loch{fill:#fff;stroke:none}
+.section{fill:url(#schraffur);stroke:none}
+.section2{fill:url(#schraffur2);stroke:none}
+.piece{fill:#d8d8d8;stroke:#000;stroke-width:.18}
+.hole-fill{fill:#fff;stroke:none}
 .label{fill:#000;font-family:sans-serif}
 .title{fill:#000;font-family:sans-serif;font-weight:bold}
 .checked{opacity:.35}
@@ -417,7 +417,7 @@ class View:
     def group(self, cls=None, id=None, **data):
         return self.page.group(cls=cls, id=id, **data)
 
-    def dim_x(self, x1, x2, y0, value, offset, label=None, id=None, **data):
+    def dim_x(self, x1, x2, y0, value, offset, label=None, id=None, flip_small=False, **data):
         """Horizontal dimension chain. x1,x2,y0 = model mm; offset = page mm (unscaled, sign = side)."""
         p1x, p1y = self._p(x1, y0)
         p2x, _ = self._p(x2, y0)
@@ -436,11 +436,15 @@ class View:
         # instead of above it).
         lo, hi = min(p1x, p2x), max(p1x, p2x)
         needed = 1.8 * len(txt) + 2.0
-        cx = (p1x + p2x) / 2 if (hi - lo) >= needed else hi + needed / 2 + 1.0
-        self.page.text(cx, y_dim + 2.2, txt, size=3.2,
+        fits = (hi - lo) >= needed
+        cx = (p1x + p2x) / 2 if fits or flip_small else hi + needed / 2 + 1.0
+        # flip_small (chains, user 2026-12-14): a figure that does not fit goes
+        # centred to the other side of the line instead of onto its neighbour
+        ty = y_dim + 2.2 if fits or not flip_small else y_dim - 4.6
+        self.page.text(cx, ty, txt, size=3.2,
                         anchor="middle", cls="dim-text", id=id, **data)
 
-    def dim_y(self, y1, y2, x0, value, offset, label=None, id=None, **data):
+    def dim_y(self, y1, y2, x0, value, offset, label=None, id=None, flip_small=False, **data):
         """Vertical dimension chain. y1,y2,x0 = model mm; offset = page mm (unscaled, sign = side)."""
         p1x, p1y = self._p(x0, y1)
         _, p2y = self._p(x0, y2)
@@ -457,8 +461,10 @@ class View:
         # dimension line (confirmed by testing, do not scale with `sign`).
         lo, hi = min(p1y, p2y), max(p1y, p2y)
         needed = 1.8 * len(txt) + 2.0
-        cy = (p1y + p2y) / 2 if (hi - lo) >= needed else hi + needed / 2 + 1.0
-        self.page.text(x_dim - 2.2, cy, txt, size=3.2,
+        fits = (hi - lo) >= needed
+        cy = (p1y + p2y) / 2 if fits or flip_small else hi + needed / 2 + 1.0
+        tx = x_dim - 2.2 if fits or not flip_small else x_dim + 4.6
+        self.page.text(tx, cy, txt, size=3.2,
                         anchor="middle", cls="dim-text", rotate=-90, id=id, **data)
 
     def dim_running(self, positions, x0, offset, label_size=2.6,

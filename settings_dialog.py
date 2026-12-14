@@ -372,6 +372,10 @@ _SIDES = [
             [("interior.divider_setback_front", _tr("Setback front"), "length"),
              ("interior.divider_setback_back", "back", "length")],
         ]),
+        # start value; each cabinet can switch it at the fields (user 2026-12-14, 1c)
+        (_tr("Dimensions"), [
+            ("interior.measure_reference", _tr("Enter dimensions as"), "enum", choices.MEASURE_REF),
+        ]),
     ]),
     # count/distances per type (connectors.types.<type>) come as a table in V3,
     # until then only in settings.json.

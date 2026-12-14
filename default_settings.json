@@ -88,7 +88,8 @@
         "shelf_setback_front": 0.0,
         "shelf_setback_back": 0.0,
         "divider_setback_front": 0.0,
-        "divider_setback_back": 0.0
+        "divider_setback_back": 0.0,
+        "measure_reference": "clear"
     },
     "fillers": {
         "width": 30.0,

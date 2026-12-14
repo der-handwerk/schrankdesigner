@@ -26,6 +26,9 @@ BACK_PANEL = {"applied": _tr("Applied"), "rebated": _tr("Rebated"), "grooved": _
               "inset": _tr("Inset", "back panel"), "none": _tr("No back panel")}
 
 # cabinet grain runs relative to each part's banded edge
+# how sizes of divider boards/partitions and fixed shelves are entered
+# (user 2026-12-14): clear between boards, or from the outside of the cabinet
+MEASURE_REF = {"clear": _tr("Clear dimension"), "carcass": _tr("From the cabinet edge")}
 GRAIN_EDGE = {"none": _tr("None"), "along": _tr("Along"), "across": _tr("Across")}
 GRAIN_BACK = {"none": _tr("None"), "vertical": _tr("Vertical"), "horizontal": "Horizontal"}
 GRAIN_FRONT = {"vertical": _tr("Vertical"), "horizontal": "Horizontal"}

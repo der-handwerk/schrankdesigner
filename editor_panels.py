@@ -57,6 +57,25 @@ def inner_sizes(get):
     return _mm(lw), _mm(lh), _mm(lt)
 
 
+def inner_offsets(get):
+    """Board zones around the inner space (mm): left, right, bottom, top. With
+    them a position inside becomes a measure from the outside of the cabinet
+    (user 2026-12-14: "ab Unterkante Korpus"; the plinth is not part of it)."""
+    import types
+    import rails
+    sl = float(get("LeftSideThickness")) if get("LeftSideKind") == "board" else 0.0
+    sr = float(get("RightSideThickness")) if get("RightSideKind") == "board" else 0.0
+    fields = types.SimpleNamespace(
+        CabinetThickness=float(get("TopThickness")),
+        **{p: get(p) for p in (
+            "TopKind", "TopThickness", "BottomKind", "BottomThickness",
+            "TopRailFrontWidth", "TopRailBackWidth", "BottomRailFrontWidth",
+            "BottomRailBackWidth", "TopRailFrontOrient", "TopRailBackOrient",
+            "BottomRailFrontOrient", "BottomRailBackOrient")})
+    return {"left": sl, "right": sr, "bottom": float(rails.zone(fields, False)["height"]),
+            "top": float(rails.zone(fields, True)["height"])}
+
+
 def _mm(v):
     return int(round(v)) if abs(v - round(v)) < 1e-6 else round(v, 1)
 
