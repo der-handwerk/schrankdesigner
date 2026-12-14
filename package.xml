@@ -2,7 +2,7 @@
 <package format="1" xmlns="https://wiki.freecad.org/Package_Metadata">
   <name>SchrankDesigner</name>
   <description>Parametric cabinets for FreeCAD: carcass, doors with hinges, drawers with real runner positions and a cut list. More features follow release by release.</description>
-  <version>0.1.0</version>
+  <version>0.1.1</version>
   <date>2026-12-14</date>
   <maintainer email="schrankdesigner@der-handwerk.com">Tim Gnepper</maintainer>
   <license file="LICENSE">GPL-3.0-or-later</license>
