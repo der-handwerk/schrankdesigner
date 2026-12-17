@@ -127,6 +127,9 @@ class CmdCabinetNew:
                     setattr(new, prop, False)
             if not result["wall"] and result["ref_wall"]:
                 new.AttachYOffset = 0.0          # standing next to hanging
+                if result["side"] == "same":
+                    # below a wall cabinet: its width to start with (D a)
+                    new.Width = float(reference.Width)
             if result["wall"] and not result["ref_wall"]:
                 # Start of a new wall run above/next to a floor reference
                 # (whether "same" or "beside", see cabinet_run.
@@ -141,6 +144,9 @@ class CmdCabinetNew:
                     new.KitchenFollows = False
             model.kitchen_start(new)
             doc.recompute()
+            import room_placement
+            if room_placement.narrow_to_wall(new, reference, result["side"]):
+                doc.recompute()
             KF.apply_attach_at(doc, new)
             if template is not None:
                 # Copy (user 2026-11-29): do not copy the cut-outs of the worktop and
@@ -160,6 +166,11 @@ class CmdCabinetNew:
                 doc.recompute()
                 if not result["wall"]:
                     worktop.connect(doc, new, reference)
+            if not result["wall"]:
+                # put into a gap under a worktop: goes under it (user 2026-12-15)
+                import worktop
+                if worktop.join_pl(new):
+                    doc.recompute()
         elif new is not None:
             model.kitchen_start(new)          # height from the kitchen (point 4)
             if kind == "wall":
@@ -263,8 +274,16 @@ class CmdCabinetNew:
         # a standing one may also go next to a wall cabinet (2026-11-29)
         free_bottom = {"left", "right"} - KF.taken_sides(doc, reference, "floor") \
             - KF.spatial_occupied(doc, reference, "floor")
-        if ref_wall and not (free_wall or free_bottom):
+        # a base cabinet directly below a wall cabinet (user 2026-12-14, D a)
+        self._below_free = ref_wall and "same" not in KF.taken_sides(doc, reference, "floor") \
+            and not KF.below_occupied(doc, reference)
+        if ref_wall and not (free_wall or free_bottom or self._below_free):
             return None, None
+        # not through a wall of the room (user 2026-12-16)
+        import room_placement
+        self._at_wall = {k: room_placement.sides_at_wall(reference, k) for k in ("floor", "wall")}
+        free_wall -= self._at_wall["wall"]
+        free_bottom -= self._at_wall["floor"]
         # with a floor reference ALWAYS reachable, even if free_bottom is
         # empty: "directly above" needs no side at all.
         result = self._ask_attach(reference, free_bottom, free_wall, ref_wall)
@@ -385,15 +404,16 @@ class CmdCabinetNew:
         # next to a wall cabinet, wall cabinet only works with a free side;
         # next to a standing one always ("above")
         hanging_free = bool(free_wall) or not ref_wall
+        below_free = bool(getattr(self, "_below_free", False))
         import cabinet_kinds
         ref_kind = cabinet_kinds.kind_of(reference)
-        if free_bottom and not (ref_wall and hanging_free):
+        if (free_bottom or below_free) and not (ref_wall and hanging_free):
             (rb_tall if ref_kind == "tall" and append is None else rb_under).setChecked(True)
         else:
             rb_hanging.setChecked(True)
         if not free_bottom:
             rb_tall.setEnabled(False)
-        for rb, free, text in ((rb_under, free_bottom, tr("Base cabinet: both sides are taken.")),
+        for rb, free, text in ((rb_under, free_bottom or below_free, tr("Base cabinet: both sides are taken.")),
                                (rb_hanging, hanging_free, tr("Wall cabinet: both sides are taken."))):
             if not free:
                 rb.setEnabled(False)
@@ -487,11 +507,21 @@ class CmdCabinetNew:
                 if not was_wall_run["yes"]:
                     pos_rb["same"].setChecked(True)
             was_wall_run["yes"] = _new_wall_run()
+            # below a wall cabinet: base cabinet only, a tall one would run
+            # into it (user 2026-12-14)
+            below = _new_floor_run() and rb_under.isChecked()
+            if below and below_free:
+                free.add("same")
+            pos_text["same"] = tr("Below") if _new_floor_run() else tr("Above")
             for key, rb in pos_rb.items():
-                rb.setVisible(key != "same" or _new_wall_run())
+                rb.setVisible(key != "same" or _new_wall_run() or below)
                 rb.setEnabled(key in free)
+                at_wall = key in getattr(self, "_at_wall", {}).get("wall" if _is_wall() else "floor", ())
                 rb.setText(pos_text[key] if key in free
-                           else pos_text[key] + tr(" (taken)"))
+                           else pos_text[key] + (tr(" (wall)") if at_wall else tr(" (taken)")))
+                rb.setToolTip(tr("The wall of the room is there. To go around the corner, first give „{0}“ "
+                                 "a filler on this side.").format(reference.Label)
+                              if at_wall and key not in free else "")
             side = _selected()
             if side is not None and side not in free:
                 # An exclusive group cannot be unchecked directly
@@ -816,6 +846,11 @@ class CmdCabinetMove:
                 return
             resolve = True
         KF.move(doc, obj, target, resolve)
+        if type(getattr(obj, "Proxy", None)).__name__ == "CabinetFeature":
+            # moved into a gap under a worktop: goes under it (user 2026-12-15)
+            import worktop
+            if worktop.join_pl(obj):
+                doc.recompute()
 
     def _get_cabinet(self):
         return [o for o in FreeCADGui.Selection.getSelection()
@@ -865,8 +900,16 @@ class CmdCabinetAttach:
         free_wall = {"left", "right"} - free("wall")
         free_bottom = {"left", "right"} - free("floor")
         cmd = CmdCabinetNew()
+        # not through a wall of the room (user 2026-12-16)
+        import room_placement
+        cmd._at_wall = {k: room_placement.sides_at_wall(predecessor, k, new) for k in ("floor", "wall")}
+        free_wall -= cmd._at_wall["wall"]
+        free_bottom -= cmd._at_wall["floor"]
         cmd._equal_free = "same" not in free("wall")
-        if not (free_wall or free_bottom or (cmd._equal_free and not ref_wall)):
+        # an appliance space knows only left/right
+        cmd._below_free = ref_wall and type(new.Proxy).__name__ == "CabinetFeature" \
+            and "same" not in free("floor") and not KF.below_occupied(doc, predecessor, except_=new)
+        if not (free_wall or free_bottom or cmd._below_free or (cmd._equal_free and not ref_wall)):
             try:
                 from PySide2 import QtWidgets
             except ImportError:
@@ -890,6 +933,10 @@ class CmdCabinetAttach:
             new.AttachYOffset = 0.0              # standing next to hanging
         doc.recompute()
         KF.apply_attach_at(doc, new)
+        if not result["wall"] and type(new.Proxy).__name__ == "CabinetFeature":
+            import worktop
+            if worktop.join_pl(new):
+                doc.recompute()
         doc.commitTransaction()
         import view3d
         view3d.fit()                         # like for a new cabinet
@@ -1241,6 +1288,26 @@ class CmdFeedback:
         FeedbackDialog(FreeCADGui.getMainWindow()).exec_()
 
 
+class CmdTreeFold:
+    """Fold every cabinet in the model tree shut (tree_fold.py, user
+    2026-12-14): in a kitchen the tree opens up while you click around."""
+    def GetResources(self):
+        return {
+            "MenuText": _tr("Fold the tree"),
+            "ToolTip":  _tr("Fold all cabinets in the model tree, so only one line per cabinet shows"),
+            "Pixmap":   os.path.join(_ICON_DIR, "tree_fold.svg"),
+        }
+
+    def IsActive(self):
+        import FreeCAD
+        return FreeCAD.ActiveDocument is not None
+
+    def Activated(self):
+        import FreeCAD
+        import tree_fold
+        tree_fold.fold_all(FreeCAD.ActiveDocument)
+
+
 # ── Command: room (D245, room step 1, user 2026-11-16) ────────────────────────
 
 class CmdRoofSlope:
@@ -1291,6 +1358,7 @@ FreeCADGui.addCommand("SchrankDesigner_BoardEdit",         CmdBoardEdit())
 FreeCADGui.addCommand("SchrankDesigner_CabinetNew",               CmdCabinetNew())
 FreeCADGui.addCommand("SchrankDesigner_CabinetEdit",         CmdCabinetEdit())
 FreeCADGui.addCommand("SchrankDesigner_CabinetMove",        CmdCabinetMove())
+FreeCADGui.addCommand("SchrankDesigner_TreeFold",           CmdTreeFold())
 FreeCADGui.addCommand("SchrankDesigner_Worktop",       CmdWorktop())
 FreeCADGui.addCommand("SchrankDesigner_CabinetAttach",          CmdCabinetAttach())
 FreeCADGui.addCommand("SchrankDesigner_ApplianceSpaceNew",              CmdApplianceSpaceNew())

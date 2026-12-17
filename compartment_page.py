@@ -24,7 +24,10 @@ try:
 except ImportError:
     from PySide6 import QtWidgets, QtCore
 
+import json
+
 import choices
+import cut_list
 import divider
 import feature_switches
 import editor_style
@@ -42,15 +45,19 @@ SK = choices.DRAWERS
 _HOLDER = None
 
 
-def _new_row():
-    """A new page row waits in a hidden holder until the form takes it. A
+def _holder():
+    """A new page row waits in this hidden holder until the form takes it. A
     widget without a parent is a window: setting it visible before that
     flashed it in the middle of the screen (Windows, user 2026-12-14, the
     same as 1e1c5d7 in widgets.py)."""
     global _HOLDER
     if _HOLDER is None:
         _HOLDER = QtWidgets.QWidget()
-    return QtWidgets.QWidget(_HOLDER)
+    return _HOLDER
+
+
+def _new_row():
+    return QtWidgets.QWidget(_holder())
 
 
 class DepthRows(QtWidgets.QWidget):
@@ -65,7 +72,7 @@ class DepthRows(QtWidgets.QWidget):
     built-in the block only appeared after switching to inner and back)."""
 
     def __init__(self, side):
-        super().__init__()
+        super().__init__(_holder())
         self._editor_own = True
         self.side = side
         self.selection = []
@@ -163,6 +170,103 @@ class DepthRows(QtWidgets.QWidget):
         self.side.ia._populate()
 
 
+class PositionRows(QtWidgets.QWidget):
+    """Where the drawers of this compartment really sit, as built (wish
+    2026-11-12, user 2026-12-15): only to read. On the 32 grid a drawer moves
+    to the next hole, so this can differ from what was entered. Values from the
+    build list ("runner": path, nr, box, z). Order and names like the rows
+    above (built-in: from the top, inner: from the bottom)."""
+
+    def __init__(self, side):
+        super().__init__(_holder())
+        self._editor_own = True
+        self.side = side
+        self.setObjectName("drawer_positions")
+        self._grid = QtWidgets.QGridLayout(self)
+        self._grid.setContentsMargins(0, 0, 0, 0)
+        self._grid.setHorizontalSpacing(10)
+        self.values = []
+        side.ed.__dict__.setdefault("_to_build", []).append(self.new)
+        self.new()
+
+    def _built(self):
+        """[{nr, below, gap, height, hole, grid}] from the bottom, mm from the
+        cabinet's bottom edge (without plinth)."""
+        import hinge_calc
+        import interior_builder
+        obj = self.side.ed.obj
+        leaf = next((l for l in self.side.ia._leaves if l["path"] == self.side.path), None)
+        if leaf is None:
+            return []
+        uk, hole0 = hinge_calc.cabinet_uk_z(obj), hinge_calc.first_hole_z(obj)
+        under = interior_builder.compute_ia_bounds(obj)["z0"] + float(leaf["z0"])
+        found = {}
+        for p in json.loads(obj.BuildList or "[]"):
+            r = p.get("runner") if isinstance(p, dict) else None
+            if isinstance(r, dict) and r.get("box") and list(r.get("path") or []) == list(self.side.path):
+                found[int(r["nr"])] = r
+        out = []
+        for nr in sorted(found):
+            (z, h), hole = found[nr]["box"], float(found[nr]["z"])
+            n = (hole - hole0) / 32.0
+            out.append({"nr": nr, "below": z - uk, "gap": z - under, "height": h,
+                        "hole": hole - uk, "grid": abs(n - round(n)) < 0.01})
+            under = z + h
+        return out
+
+    def new(self, *_):
+        try:
+            self._new()
+        except RuntimeError:        # rows of a page already gone
+            dest = getattr(self.side.ed, "_to_build", [])
+            if self.new in dest:
+                dest.remove(self.new)
+
+    def _new(self):
+        while self._grid.count():
+            w = self._grid.takeAt(0).widget()
+            if w is not None:
+                w.deleteLater()
+        self.values = []
+        node = self.side.node
+        if not node.get("drawer_none"):
+            try:
+                self.values = self._built()
+            except (ValueError, TypeError, KeyError, AttributeError):
+                self.values = []
+        if not self.values:
+            self.hide()
+            return
+        built_in = (node.get("front") or "") == "drawer"
+        n = max(1, int(node.get("drawer_n") or 1)) if built_in else len(node.get("drawer_slots") or [1])
+        head = QtWidgets.QLabel(_tr("Position as built (mm)"))
+        head.setObjectName("drawer_positions_head")
+        head.setStyleSheet("font-weight: 600;")
+        self._grid.addWidget(head, 0, 1, 1, 5)
+        for column, (text, tip) in enumerate((
+                (_tr("Underside"), _tr("Underside of the box, from the bottom edge of the cabinet (without plinth)")),
+                (_tr("Gap below"), _tr("Clear gap to the box below or to the bottom of the compartment")),
+                (_tr("Height"), _tr("Height of the box as built")),
+                (_tr("Hole row"), _tr("Holes for the runner, from the bottom edge of the cabinet (without plinth)")),
+                (_tr("Grid"), _tr("✓ = the runner sits on the 32 grid"))), 1):
+            lbl = QtWidgets.QLabel(text)
+            lbl.setToolTip(tip)
+            self._grid.addWidget(lbl, 1, column, QtCore.Qt.AlignRight)
+        rows = list(reversed(self.values)) if built_in else self.values
+        for row, v in enumerate(rows, 2):
+            # built-in: number 1 is the top drawer, like in the rows above
+            no = n + 1 - v["nr"] if built_in else v["nr"]
+            where = "" if n < 2 else _tr(" (bottom)") if v["nr"] == 1 else _tr(" (top)") if v["nr"] == n else ""
+            self._grid.addWidget(_name(_tr("Drawer {0}").format(no) + where + ":", self._grid), row, 0)
+            texts = [cut_list.number(v[k]) for k in ("below", "gap", "height", "hole")] + ["✓" if v["grid"] else "–"]
+            for column, text in enumerate(texts, 1):
+                lbl = QtWidgets.QLabel(text)
+                lbl.setObjectName(f"sk_place_{no}_{column}")
+                self._grid.addWidget(lbl, row, column, QtCore.Qt.AlignRight)
+        self._grid.setColumnStretch(6, 1)
+        self.show()
+
+
 class HingeRows(QtWidgets.QWidget):
     """Hinges per door (point 3, user 2026-12-02, S1-S11): Automatisch shows
     the cup heights, 32er-Raster and Frei let you set them. Values are cup
@@ -174,7 +278,7 @@ class HingeRows(QtWidgets.QWidget):
     KINDS = (("auto", _tr("Automatic")), ("grid", _tr("32 grid")), ("free", _tr("Free")))
 
     def __init__(self, side):
-        super().__init__()
+        super().__init__(_holder())
         self._editor_own = True
         self.side = side
         self._grid = QtWidgets.QGridLayout(self)
@@ -404,7 +508,7 @@ class DrawerRows(QtWidgets.QWidget):
     "+ Schublade", uniform)."""
 
     def __init__(self, side):
-        super().__init__()
+        super().__init__(_holder())
         self._editor_own = True
         self.side = side
         ia, node = side.ia, side.node
@@ -748,7 +852,7 @@ class Choice(QtWidgets.QWidget):
 
     def __init__(self, entries, at_click, exclusive=True, name="", symbols=False, icons_only=False,
                  wrap=False):
-        super().__init__()
+        super().__init__(_holder())
         self._editor_own = True
         if wrap:
             hb = _Flow(self)
@@ -1206,13 +1310,15 @@ class CompartmentPage:
                 # D38: gap + box height per drawer, no rest
                 rows += [(lambda: DrawerRows(self), None),
                            *self._actro_rows(),
-                           (lambda: DepthRows(self), None)]
+                           (lambda: DepthRows(self), None),
+                           (lambda: PositionRows(self), None)]
             else:
                 # front height (equal/size, rest) + box height
                 rows += [(_tr("Count:"), self._count_row()), (SPAN_, ia._sk_rows_w),
                            (_tr("Box height:"), self._from(ia._sk_box_height_row)),
                            *self._actro_rows(),
-                           (lambda: DepthRows(self), None)]
+                           (lambda: DepthRows(self), None),
+                           (lambda: PositionRows(self), None)]
         return rows
 
     def _material_front(self, front):
@@ -1342,7 +1448,8 @@ class CompartmentPage:
             # behind a door always inner, no box kind (user 2026-11-12)
             rows += [(lambda: DrawerRows(self), None),
                        *self._actro_rows(),
-                       (lambda: DepthRows(self), None)]
+                       (lambda: DepthRows(self), None),
+                       (lambda: PositionRows(self), None)]
         return rows
 
     def _inner_each(self, kind):

@@ -227,3 +227,39 @@ class TestScribe(unittest.TestCase):
         pl = TL.part(self._pl(right=20, top=50), "")
         z = TL.merge([pl])[0]
         self.assertIn("scribe right 20, top 50 mm", ZL.designation(z))
+
+
+class TestOtherCategory(unittest.TestCase):
+    """R2 point 4 (user 2026-12-15): nothing left under "Other"."""
+
+    def test_rails_are_cabinet(self):
+        import part_groups as PG
+        for pid in ("rail_top_front", "rail_top_back", "rail_bottom_front", "rail_bottom_back"):
+            key = PG.normalized({"type": "cabinet", "part_id": pid})
+            self.assertEqual((key, PG.category(key)), ("rail", "cabinet"))
+            self.assertEqual(PG.material_path(key), "materials.cabinet")
+
+    def test_inner_drawer_front_stand_in_is_drawers(self):
+        import part_groups as PG
+        key = PG.normalized({"type": "door", "piece": "inner_drawer_front"})
+        self.assertEqual(PG.category(key), "drawers")
+        self.assertEqual(PG.material_path(key), "materials.drawers")
+
+    def test_board_by_its_kind_with_own_name(self):
+        import part_groups as PG
+        cats = {"cabinet": "cabinet", "front": "fronts", "filler": "fillers",
+                "back_panel": "back_panels", "plinth": "plinth", "cover_panel": "cover_panels"}
+        for kind, cat in cats.items():
+            p = {"type": "board", "part_id": "board", "board_kind": kind, "l": 600, "b": 400, "d": 19}
+            self.assertEqual(PG.category(PG.normalized(p)), cat)
+        a = TL.part({"type": "board", "board_kind": "front", "label": "x", "l": 600, "b": 400, "d": 19}, "Cover hall")
+        b = TL.part({"type": "board", "board_kind": "front", "label": "x", "l": 600, "b": 400, "d": 19}, "Shelf")
+        self.assertEqual(a["designation"], "Cover hall")
+        self.assertEqual(len(TL.merge([a, b])), 2)          # each name its own row
+        self.assertEqual(len(TL.merge([a, dict(a)])), 1)
+
+
+class TestBoardPositions(unittest.TestCase):
+    def test_board_shows_its_name_alone(self):
+        import cut_list
+        self.assertEqual(cut_list.positions_text([("Cover hall", "board")]), "Cover hall")

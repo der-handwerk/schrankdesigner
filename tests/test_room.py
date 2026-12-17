@@ -355,6 +355,36 @@ class TestWallOffset(unittest.TestCase):
         self.assertAlmostEqual(a[1], 860.0)
         self.assertAlmostEqual(b[1], 860.0)
 
+    def test_split_at(self):
+        # 1000 from the left corner; the window behind it moves to the new wall
+        import wall_items as W
+        r = W.set_(self._r(), 0, [dict(W.new("window"), distance=1500.0)])
+        t = R.wall_split(r, 0, 1000)
+        self.assertAlmostEqual(R.wall_length(t, 0), 1000.0)
+        self.assertAlmostEqual(R.wall_length(t, 1), 3200.0)
+        self.assertEqual(W.at_wall(t, 0), [])
+        self.assertAlmostEqual(W.at_wall(t, 1)[0]["distance"], 500.0)
+
+    def test_niche_back(self):
+        # pushed out and back: the cross walls are gone, only the corners stay
+        r = R.wall_split(R.wall_split(self._r(), 0, 1000), 1, 900)
+        t, nr = R.wall_offset(r, 1, 300)
+        self.assertEqual((R.count(t), R.error(t)), (8, ""))
+        self.assertEqual([round(v) for v in R.offset_level(t, nr[1])], [-300, -300])
+        z, nz = R.wall_offset(t, nr[1], -300)
+        self.assertEqual((R.count(z), R.error(z)), (6, ""))
+        self.assertAlmostEqual(R.wall_length(z, nz[nr[1]]), 900.0)
+        for a, b in zip(R.corners(z), R.corners(r)):
+            self.assertAlmostEqual(a[0], b[0], 2)
+            self.assertAlmostEqual(a[1], b[1], 2)
+
+    def test_into_the_room(self):
+        t, _nr = R.wall_offset(self._r(), 0, -400)
+        self.assertEqual(R.error(t), "")
+        self.assertAlmostEqual(R.wall_length(t, 1), 2600.0)
+        # past the opposite wall: refused
+        self.assertNotEqual(R.error(R.wall_offset(self._r(), 0, -3500)[0]), "")
+
     def test_whole_wall_push(self):
         r2, nr = R.wall_offset(self._r(), 1, 200)   # right 200 outwards
         self.assertEqual(R.count(r2), 4)

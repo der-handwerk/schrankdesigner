@@ -440,7 +440,8 @@ class View:
         cx = (p1x + p2x) / 2 if fits or flip_small else hi + needed / 2 + 1.0
         # flip_small (chains, user 2026-12-14): a figure that does not fit goes
         # centred to the other side of the line instead of onto its neighbour
-        ty = y_dim + 2.2 if fits or not flip_small else y_dim - 4.6
+        # away from the part, clear of the extension lines (user 2026-12-14)
+        ty = y_dim + 2.2 if fits or not flip_small else (y_dim - 4.6 if sign < 0 else y_dim + 2.8)
         self.page.text(cx, ty, txt, size=3.2,
                         anchor="middle", cls="dim-text", id=id, **data)
 
@@ -463,7 +464,9 @@ class View:
         needed = 1.8 * len(txt) + 2.0
         fits = (hi - lo) >= needed
         cy = (p1y + p2y) / 2 if fits or flip_small else hi + needed / 2 + 1.0
-        tx = x_dim - 2.2 if fits or not flip_small else x_dim + 4.6
+        # away from the part, clear of the extension lines (user 2026-12-14:
+        # the 19s of the left chain sat on them); rotated text lies left of tx
+        tx = x_dim - 2.2 if fits or not flip_small else (x_dim - 3.0 if sign < 0 else x_dim + 4.6)
         self.page.text(tx, cy, txt, size=3.2,
                         anchor="middle", cls="dim-text", rotate=-90, id=id, **data)
 

@@ -39,6 +39,7 @@ NAMES = {
     "rail_bottom_front": _tr("Rail front bottom"),
     "rail_bottom_back": _tr("Rail back bottom"),
     "drawer": _tr("Drawer"),
+    "board": _tr("Board"),
     "corner_top_left": _tr("Corner top left"),
     "corner_top_right": _tr("Corner top right"),
     "corner_bottom_left": _tr("Corner bottom left"),

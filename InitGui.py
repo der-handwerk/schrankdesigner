@@ -82,6 +82,7 @@ class SchrankDesignerWorkbench(FreeCADGui.Workbench):
             "Separator",
             "SchrankDesigner_PlannerSend",
             "Separator",
+            "SchrankDesigner_TreeFold",
             "SchrankDesigner_Settings",
             "SchrankDesigner_Feedback",
         ]
@@ -89,6 +90,14 @@ class SchrankDesignerWorkbench(FreeCADGui.Workbench):
         import feature_switches
         self.appendToolbar("SchrankDesigner", feature_switches.filter_(toolbar))
         self.appendMenu("&SchrankDesigner", feature_switches.filter_(menu))
+
+    def ContextMenu(self, recipient):
+        # "Fold the tree" acts on the tree, so it sits in the tree's
+        # right-click menu (and in the menu), not in the toolbar (user 2026-12-15, a)
+        if recipient == "Tree":
+            import feature_switches
+            if feature_switches.filter_(["SchrankDesigner_TreeFold"]):
+                self.appendContextMenu("", ["Separator", "SchrankDesigner_TreeFold"])
 
     def Activated(self):
         pass

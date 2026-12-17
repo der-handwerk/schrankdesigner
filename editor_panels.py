@@ -187,7 +187,8 @@ class Panels:
                    "panels": j.get("panels"), "corner": connector_section.corner_joint(obj, j["joint_id"]),
                    "inherits": j.get("inherits"), "across_mm": j.get("across_mm"), "upright": j.get("upright")}
                   for j in connectors.enumerate_cabinet_joints(obj)]
-        proxy = _ReadProxy(obj, {"InteriorData": self.interior.get_json()})
+        # only the joints are wanted, not the shapes: drawers plain
+        proxy = _ReadProxy(obj, {"InteriorData": self.interior.get_json(), "PlainDrawers": True})
         parts = []
         try:
             build_interior(proxy, compute_ia_bounds(proxy), [], parts)

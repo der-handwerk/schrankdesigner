@@ -53,7 +53,14 @@ NAMES = {
     "drawer_bottom": _tr("Drawer bottom"),
     "spacer": _tr("Spacer"),
     "hardware": _tr("Hardware"),
+    "rail": _tr("Rail"),
 }
+
+# loose board ("New board", board_feature): its "Type / material" choice ->
+# group key; the cut list shows the board's own name (user 2026-12-15)
+BOARD_KEYS = {"cabinet": "board_cabinet", "front": "board_front", "filler": "board_filler",
+              "back_panel": "board_back_panel", "plinth": "board_plinth",
+              "cover_panel": "board_cover_panel"}
 
 # part ids (without number/side/slope) that share one group
 _BY_ID = (
@@ -74,6 +81,8 @@ _BY_ID = (
     (re.compile(r"^filler_top$"), "filler_top"),
     (re.compile(r"^front_filler_(left|right)$"), "front_filler"),
     (re.compile(r"^front_filler_top$"), "front_filler_top"),
+    # rails (Traversen) are cut from the cabinet board (R2 point 4, user 2026-12-15)
+    (re.compile(r"^rail_(top|bottom)_(front|back)$"), "rail"),
 )
 
 # category ids in display order, German display name, colour
@@ -110,16 +119,18 @@ CATEGORY_COLORS = {
 
 _CATEGORY = {
     "cabinet": ("side", "bottom_top", "loose_shelf", "worktop", "end_panel", "door_stop",
-                "fixed_shelf", "partition"),
-    "back_panels": ("back_panel",),
-    "plinth": ("plinth_foot", "plinth_panel"),
-    "cover_panels": ("cover_panel",),
-    "fillers": ("filler", "filler_top", "front_filler", "front_filler_top"),
-    "fronts": ("door", "drawer_front"),
+                "fixed_shelf", "partition", "rail", "board_cabinet"),
+    "back_panels": ("back_panel", "board_back_panel"),
+    "plinth": ("plinth_foot", "plinth_panel", "board_plinth"),
+    "cover_panels": ("cover_panel", "board_cover_panel"),
+    "fillers": ("filler", "filler_top", "front_filler", "front_filler_top", "board_filler"),
+    "fronts": ("door", "drawer_front", "board_front"),
     "cabinet_lipping": ("lipping",),
     "front_lipping": ("door_lipping_side", "door_lipping_cross"),
+    # the inner drawer front stand-in (no drawer system set) is what the
+    # drawer box front wall is with one (R2 point 4, user 2026-12-15)
     "drawers": ("drawer_side", "drawer_front_wall", "drawer_back_wall", "drawer_front_piece",
-                "drawer_back_piece", "drawer_bottom"),
+                "drawer_back_piece", "drawer_bottom", "inner_drawer_front"),
     "spacers": ("spacer",),
     "hardware": ("hardware",),
 }
@@ -140,6 +151,8 @@ def normalized(p):
         return "lipping"
     if typ == "spacer":
         return "spacer"
+    if typ == "board":
+        return BOARD_KEYS.get(str(p.get("board_kind") or ""), "board_cabinet")
     pid = str(p.get("part_id") or "")
     if pid.endswith(part_names.SLOPE):
         pid = pid[:-len(part_names.SLOPE)]
@@ -149,8 +162,15 @@ def normalized(p):
     return pid
 
 
+def is_board(key):
+    """Group key of a loose board (its row shows the board's own name)."""
+    return str(key or "").startswith("board_")
+
+
 def name(key):
     """German display name of a group key."""
+    if is_board(key):
+        return _tr("Board")
     return NAMES.get(key) or part_names.name(key)
 
 

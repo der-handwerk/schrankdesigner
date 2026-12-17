@@ -590,10 +590,9 @@ def on_wall(r, i, x, y):
 
 # ── Split wall / remove corner: the items move along ──────────────────────
 
-def to_split(r_old, i, length_old):
-    """wall items after room.wall_split(r_old, i): what lies in the second
-    half goes to the new wall i+1."""
-    half = length_old / 2.0
+def to_split(r_old, i, at):
+    """wall items after room.wall_split(r_old, i, at): what lies behind the new
+    corner (at mm along the wall) goes to the new wall i+1."""
     out = {}
     for w, parts in all_(r_old).items():
         if w < i:
@@ -602,8 +601,8 @@ def to_split(r_old, i, length_old):
             out.setdefault(str(w + 1), []).extend(parts)
         else:
             for t in parts:
-                if range_(t)[0] >= half - 1e-6:
-                    out.setdefault(str(i + 1), []).append(dict(t, distance=float(t["distance"]) - half))
+                if range_(t)[0] >= at - 1e-6:
+                    out.setdefault(str(i + 1), []).append(dict(t, distance=float(t["distance"]) - at))
                 else:
                     out.setdefault(str(i), []).append(t)
     return out

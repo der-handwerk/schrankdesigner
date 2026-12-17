@@ -89,8 +89,9 @@ class Context:
     def write_worktop(self, obj, values):
         """Worktop values of obj: at a covered cabinet they hold for the
         whole group (step 3, user 2026-11-21: edit at any cabinet). Ticked
-        off at a covered one: only this one without the worktop; at the
-        carrier: the worktop is gone."""
+        off: only this one without the worktop, left and right of it it
+        stays, the same at every cabinet (worktop.take_out_pl, user
+        2026-12-15)."""
         if self._carrier is not None:         # tests: no group
             for p, v in values.items():
                 setattr(obj, p, v)
@@ -98,15 +99,13 @@ class Context:
         import worktop
         at = bool(values["Worktop"])
         t = worktop.carrier(obj)
-        if t is not None and not at:
-            t.WorktopWith = [m for m in worktop.members(t) if m is not obj]
-            t.touch()
+        if not at and (t is not None or bool(obj.Worktop)):
+            worktop.take_out_pl(obj)
             t = None
-        if t is None:
-            if bool(obj.Worktop) != at:
-                obj.Worktop = at
-            if not at and list(obj.WorktopWith):
-                obj.WorktopWith = []
+        if t is None and bool(obj.Worktop) != at:
+            obj.Worktop = at
+        if at and t is None and worktop.join_pl(obj):
+            return               # stood under another one's worktop: has that one now
         target = t or obj
         value_map = {p: v for p, v in values.items() if p != "Worktop"}
         group = worktop.group(target) if at else [obj]
@@ -137,8 +136,8 @@ class Context:
 
 
 def _copy_worktop_entry(src, dst, prop):
-    """The entry "worktop" of JSON prop from one cabinet to another (only when
-    it differs)."""
+    """The entries of the worktop and its end panels of JSON prop from one
+    cabinet to another (only when they differ)."""
     def lies(obj):
         try:
             d = json.loads(getattr(obj, prop, "") or "{}")
@@ -146,12 +145,14 @@ def _copy_worktop_entry(src, dst, prop):
         except (ValueError, TypeError):
             return {}
     a, b = lies(src), lies(dst)
-    if a.get("worktop") == b.get("worktop") or not hasattr(dst, prop):
+    parts = [p for p in ("worktop", "end_panel_left", "end_panel_right") if a.get(p) != b.get(p)]
+    if not parts or not hasattr(dst, prop):
         return
-    if "worktop" in a:
-        b["worktop"] = a["worktop"]
-    else:
-        b.pop("worktop", None)
+    for p in parts:
+        if p in a:
+            b[p] = a[p]
+        else:
+            b.pop(p, None)
     setattr(dst, prop, json.dumps(b, sort_keys=True))
 
 
@@ -337,6 +338,16 @@ def rule_kitchen(values, ctx):
     return out
 
 
+def rule_hang_relative(values, ctx):
+    """Choosing a height relative to the neighbour (hang height row, R2
+    point 1, user 2026-12-14) ends "Höhe aus der Küche": the kitchen only
+    knows the underside above the floor (like the attach dialog)."""
+    if ctx.user_edit == "AttachZMode" and values.get("AttachZMode") == "relative" \
+            and values.get("KitchenFollows"):
+        return {"KitchenFollows": False}
+    return {}
+
+
 # kitchen values that hold for the whole file (D569 b): set at one cabinet,
 # every cabinet of the file takes them
 KITCHEN_FILE = ("WorktopHeight", "KitchenTopEdge")
@@ -379,6 +390,7 @@ RULES = (
     (rule_inset_door, ("DoorPosition", "DoorSetback")),
     (rule_wall_chosen, ("RoomWall",)),
     (rule_kitchen, KITCHEN_TRIGGERS),
+    (rule_hang_relative, ("AttachZMode",)),
 )
 
 # rules a new cabinet runs once, so its start values agree with them

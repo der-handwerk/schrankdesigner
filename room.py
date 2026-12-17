@@ -109,7 +109,7 @@ def set_open(r, i, opened):
     else:
         amount.discard(int(i))
     r = dict(r, open=sorted(amount))
-    if is_open:
+    if opened:
         import wall_items
         r["slopes"] = {k: v for k, v in (r.get("slopes") or {}).items() if int(k) != int(i)}
         wt = {}
@@ -263,12 +263,15 @@ def _slopes_renumber(slopes, f):
     return out
 
 
-def wall_split(r, i):
-    """Split wall i in the middle (new corner, 180 degrees). A slope
-    applies to both halves."""
+def wall_split(r, i, at=None):
+    """Split wall i at mm from its left corner (None: in the middle; new corner,
+    180 degrees). A slope applies to both pieces."""
     p = corners(r)
     a, b = p[i], p[(i + 1) % len(p)]
-    p = p[:i + 1] + [((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0)] + p[i + 1:]
+    l = _length(a, b)
+    at = l / 2.0 if at is None else float(at)
+    f = at / l
+    p = p[:i + 1] + [(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)] + p[i + 1:]
     new_r = from_corners(r, p)
     s = _slopes_renumber(r.get("slopes"), lambda k: k if k <= i else k + 1)
     if str(i) in (r.get("slopes") or {}):
@@ -277,7 +280,7 @@ def wall_split(r, i):
     new_r["open"] = _is_open_renumber(
         r, lambda k: [k, k + 1] if k == i else (k if k < i else k + 1))
     import wall_items
-    new_r["wall_items"] = wall_items.to_split(r, i, _length(a, b))
+    new_r["wall_items"] = wall_items.to_split(r, i, at)
     return new_r
 
 
@@ -313,7 +316,8 @@ def wall_offset(r, i, depth):
     """Push wall i `depth` mm outwards (minus: inwards), for
     a niche (user 2026-11-17). If a neighbour lies in one line with
     it (after splitting a wall), a new wall goes across there; otherwise
-    the corner simply moves along. -> (new room, {old wall: new number})."""
+    the corner simply moves along. A cross wall that becomes 0 long (a niche
+    pushed back) goes away. -> (new room, {old wall: new number})."""
     p = corners(r)
     n = len(p)
     _a, _u, nn = wall_normal(r, i)
@@ -333,13 +337,34 @@ def wall_offset(r, i, depth):
             pts = [q]
         q_new += pts
         last[k] = len(q_new) - 1
+    while len(q_new) > 4:
+        m = len(q_new)
+        w = next((j for j in range(m) if _length(q_new[j], q_new[(j + 1) % m]) < 1.0), None)
+        if w is None:
+            break
+        del q_new[min(w + 1, m - 1)]
+        last = {j: (k if k < w else k - 1) for j, k in last.items() if k != w}
     new_r = from_corners(r, q_new)
     old = r.get("slopes") or {}
-    new_r["slopes"] = {str(last[int(j)]): dict(s) for j, s in old.items()}
-    new_r["open"] = _is_open_renumber(r, lambda k: last[k])
+    new_r["slopes"] = {str(last[int(j)]): dict(s) for j, s in old.items() if int(j) in last}
+    new_r["open"] = _is_open_renumber(r, lambda k: last.get(k))
     import wall_items
     new_r["wall_items"] = wall_items.renumber(r, dict(last))
     return new_r, dict(last)
+
+
+def offset_level(r, i):
+    """[depth] at which wall i is level with the next wall but one again (a niche
+    pushed back): a drag stops there."""
+    p = corners(r)
+    n = len(p)
+    _a, u, nn = wall_normal(r, i)
+    out = []
+    for q, far in ((p[i], p[i - 1]), (p[(i + 1) % n], p[(i + 2) % n])):
+        v = (far[0] - q[0], far[1] - q[1])
+        if abs(v[0] * u[0] + v[1] * u[1]) < 1.0:
+            out.append(-(v[0] * nn[0] + v[1] * nn[1]))
+    return out
 
 
 def corner_remove(r, i):

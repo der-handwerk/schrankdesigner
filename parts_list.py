@@ -138,6 +138,8 @@ def _done_outline(outline, kk, edges, l, b):
 def part(p, cabinet_label="", settings=None):
     """One entry of the parts list from a raw build list part."""
     label = str(p.get("label") or "")
+    if p.get("type") == "board" and cabinet_label:
+        label = cabinet_label            # the loose board's name as it is now
     normalized = part_groups.normalized(p)
     category = part_groups.category(normalized)
     l, b, d = _number(p.get("l")), _number(p.get("b")), _number(p.get("d"))
@@ -249,7 +251,9 @@ def _key(t):
     non-rectangular boards also the same outline.
     Don't matter: left/right, holes, cut-outs, which cabinet."""
     lb = t["edges_lw"]
-    return (t["category"], t["normalized"], t["length"], t["width"], t["d"], t["material"],
+    # loose boards: each name its own row (the name is what the user reads)
+    own = t["designation"] if part_groups.is_board(t["normalized"]) else ""
+    return (t["category"], t["normalized"], own, t["length"], t["width"], t["d"], t["material"],
             tuple(sorted((t.get("scribe_edges") or {}).items())),
             bool(t["grain"]), tuple(lb["L"]), tuple(lb["B"]),
             # not rectangular: only equal with the same outline (D247)

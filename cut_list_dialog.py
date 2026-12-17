@@ -39,8 +39,9 @@ def _with_material():
     return feature_switches.at("material")
 
 def cabinets(doc):
+    """Cabinets and loose boards ("New board", user 2026-12-15)."""
     return [o for o in (doc.Objects if doc is not None else [])
-            if type(getattr(o, "Proxy", None)).__name__ == "CabinetFeature"]
+            if type(getattr(o, "Proxy", None)).__name__ in ("CabinetFeature", "BoardFeature")]
 
 
 def edge_image(data, colors, b=IMAGE_B, h=IMAGE_H, scale=1):

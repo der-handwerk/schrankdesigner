@@ -659,6 +659,88 @@ def band_deeper(obj, door=None):
     return 64.0 + extra
 
 
+def _band_strips(parts):
+    """Band strips per board (before the cut): where on the outline the band sits."""
+    strip = {}
+    for sh, p in parts:
+        if sh is not None and p.get("type") == "lipping" and p.get("edge"):
+            strip.setdefault(p.get("part_id"), []).append((p["edge"], sh))
+    return strip
+
+
+def _entered(new, p, strip):
+    """The part entry p for the cut shape new (corners, bounds, outline)."""
+    import contour
+    p = dict(p, corners=_corners(new))
+    bb = new.BoundBox
+    r = p.get("bounds") or {}
+    if r.get("x", [1, 0, 0]) == [1.0, 0.0, 0.0] and r.get("z", [0, 0, 1]) == [0.0, 0.0, 1.0]:
+        p["bounds"] = dict(r, o=[bb.XMin, bb.YMin, bb.ZMin],
+                           size=[round(bb.XLength, 3), round(bb.YLength, 3), round(bb.ZLength, 3)])
+    if p.get("type") not in ("lipping", "door_lipping") and "l" in p:
+        contour.apply(p, new, strip.get(p.get("part_id")))
+    return p
+
+
+def _worktop_others_apply(obj, parts, r):
+    """The worktop of obj also lies on other cabinets: cut it (with its end
+    panels) at the slope above each of them (user 2026-12-15: only the slope
+    above the first cabinet counted). The ceiling is the lowest of all slopes,
+    so each of their planes holds for the whole worktop."""
+    import FreeCAD
+    import worktop
+    if not any(str(p.get("part_id") or "").startswith(_WORKTOP_PARTS) for _sh, p in parts):
+        return parts
+    planes = []
+    for m in worktop.members(obj):
+        if free(m, r) is None:
+            continue
+        c0, gx, gy = ceiling_local(m, r)
+        to_obj = _placement(obj).inverse().multiply(_placement(m))
+        pt = to_obj.multVec(FreeCAD.Vector(0, 0, c0))
+        n = to_obj.Rotation.multVec(FreeCAD.Vector(-gx, -gy, 1.0))
+        planes.append(((pt.x, pt.y, pt.z), (n.x, n.y, n.z)))
+    if not planes:
+        return parts
+    strip = _band_strips(parts)
+    out = []
+    for sh, p in parts:
+        if sh is None or not str(p.get("part_id") or "").startswith(_WORKTOP_PARTS):
+            out.append((sh, p))
+            continue
+        new = sh
+        for point, normal in planes:
+            new = _half_space_away(new, point, normal)
+            if new.isNull() or new.Volume < 1.0:
+                break
+        if new.isNull() or new.Volume < 1.0:
+            continue                       # a piece completely above the ceiling
+        out.append((sh, p) if abs(new.Volume - sh.Volume) < 0.5 else (new, _entered(new, p, strip)))
+    return out
+
+
+def _worktop_above(obj):
+    """The worktop of another cabinet over obj, as boxes in the system of obj
+    (the strips of obj end below it); [] if obj builds its own or has none."""
+    import FreeCAD
+    import Part
+    import worktop
+    t = worktop.carrier(obj)
+    if t is None or worktop.active(obj) or not worktop.active(t):
+        return []
+    to_obj = _placement(obj).inverse().multiply(_placement(t))
+    out = []
+    for x, y, z, w, d, th, _l, _r in worktop.pieces_pl(t, bottom_z(t) + float(t.Height), 0)[0]:
+        box = Part.makeBox(w, d, th, FreeCAD.Vector(x, y, z))
+        box.Placement = to_obj.multiply(box.Placement)
+        out.append(box)
+    return out
+
+
+# the worktop and its end panels
+_WORKTOP_PARTS = ("worktop", "end_panel_")
+
+
 def apply(obj, parts, warn=None):
     """parts = [(shape, part)] of the cabinet boards (like
     CabinetFeature._cut_outs_apply). If the cabinet follows the slope,
@@ -668,6 +750,7 @@ def apply(obj, parts, warn=None):
     if not parts:
         return parts
     d = _room_from(obj)
+    parts = _worktop_others_apply(obj, parts, d)
     kind = _kind(obj, d)
     free_kind = None if kind else free(obj, d)
     if free_kind:
@@ -708,30 +791,23 @@ def apply(obj, parts, warn=None):
             if sh is not None and p.get("type") == "back_panel" and has_lid
             and sh.BoundBox.ZMax > h - under + 0.5]
     rw_front = min(rw_y) if rw_y else None
-    # Band strips per board (before the cut): where on the outline the band sits
-    strip = {}
-    for sh, p in parts:
-        if sh is not None and p.get("type") == "lipping" and p.get("edge"):
-            strip.setdefault(p.get("part_id"), []).append((p["edge"], sh))
+    strip = _band_strips(parts)
     overlap = float(getattr(obj, "FillerOverlap", 8) or 0)
     mitre = None
     if (kink_z is not None or free_kind) and has_lid and not straight:
         mitre = _mitre(c0k, gx, gy, h, ob_d)
 
-    def enter(sh, new, p):
-        p = dict(p, corners=_corners(new))
-        bb = new.BoundBox
-        r = p.get("bounds") or {}
-        if r.get("x", [1, 0, 0]) == [1.0, 0.0, 0.0] and r.get("z", [0, 0, 1]) == [0.0, 0.0, 1.0]:
-            p["bounds"] = dict(r, o=[bb.XMin, bb.YMin, bb.ZMin],
-                               size=[round(bb.XLength, 3), round(bb.YLength, 3), round(bb.ZLength, 3)])
-        if p.get("type") not in ("lipping", "door_lipping") and "l" in p:
-            contour.apply(p, new, strip.get(p.get("part_id")))
-        return p
+    def enter(_sh, new, p):
+        return _entered(new, p, strip)
 
     out, away = [], []
     boards = []        # worktop after the cut (strips end below it)
-    with_board = any(p.get("part_id") == "worktop" for _sh, p in parts)
+    # ... or the one of another cabinet, cut the same way
+    for box in _worktop_above(obj):
+        box = _half_space_away(box, (0.0, 0.0, c0), normal)
+        if not box.isNull() and box.Volume >= 1.0:
+            boards.append(box)
+    with_board = bool(boards) or any(p.get("part_id") == "worktop" for _sh, p in parts)
     for sh, p in parts:
         if sh is None:
             out.append((sh, p))

@@ -187,6 +187,7 @@ def load(dlg, path=None, back=None, ask=True):
     dlg._survey_photos = photos
     dlg.selection = None
     dlg.middle = 0
+    dlg._plan_dir = None
     dlg._new(r)
     if ask:
         QtWidgets.QMessageBox.information(

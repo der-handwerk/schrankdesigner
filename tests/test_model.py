@@ -154,6 +154,22 @@ class TestOtherRules(unittest.TestCase):
         self.assertEqual(m.get("DoorSetback"), 0.0)
 
 
+class TestHangHeight(unittest.TestCase):
+    """Hang height row (R2 point 1, user 2026-12-14)."""
+
+    def test_relative_ends_kitchen(self):
+        m = model.CabinetModel(FakeCabinet(AttachMounting="wall", KitchenFollows=True,
+                                           AttachZMode="absolute"), ctx())
+        m.set("AttachZMode", "relative")
+        self.assertFalse(m.get("KitchenFollows"))
+
+    def test_absolute_keeps_kitchen(self):
+        m = model.CabinetModel(FakeCabinet(AttachMounting="wall", KitchenFollows=True,
+                                           AttachZMode="relative"), ctx())
+        m.set("AttachZMode", "absolute")
+        self.assertTrue(m.get("KitchenFollows"))
+
+
 class TestRoom(unittest.TestCase):
     def test_wall_chosen_keeps_cabinet_close(self):
         m = model.CabinetModel(FakeCabinet(RoomFromRight=True, RoomDistance=9999.0, RoomFromWall=300.0,

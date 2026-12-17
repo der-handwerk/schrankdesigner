@@ -37,16 +37,25 @@ SIDE_PROP = {"left": "PlinthLeft", "right": "PlinthRight", "back": "PlinthBack"}
 def front_y(obj):
     """Front face of the plinth panel (y, cabinet front edge = 0, forward is
     negative): its setback, or flush with the face of the fronts (D112 c,
-    user 2026-12-07); an overlay door stands in front by setback + thickness,
-    like the outer side (cover_panel_builder)."""
+    user 2026-12-07). The same rule as the outer side (user 2026-12-16): the
+    fronts you see in the row, without any flush with the carcass."""
     if getattr(obj, "PlinthFlushFronts", False):
-        if str(getattr(obj, "DoorPosition", "")) == "overlay":
-            return -(float(obj.DoorSetback) + float(obj.DoorThickness))
-        return 0.0
-    return float(obj.PlinthSetback)
+        import worktop
+        return worktop.outer_side_front(obj)
+    return min(float(obj.PlinthSetback), setback_max(lambda p: getattr(obj, p, 0)))
 
 
 SETBACK_PROP = {"left": "PlinthSetbackLeft", "right": "PlinthSetbackRight", "back": "PlinthSetbackBack"}
+
+
+def setback_max(get):
+    """How far back the plinth front can stand: up to the back of the cabinet, or
+    in front of the plinth panel at the back. get(property) -> value."""
+    s = float(get("CabinetThickness") or 0)
+    room = float(get("Depth") or 0) - s
+    if get(SIDE_PROP["back"]):
+        room -= s + max(0.0, float(get(SETBACK_PROP["back"]) or 0))
+    return max(0.0, room)
 
 
 def setback(obj, side):
@@ -71,9 +80,9 @@ def sideways(obj, side):
 def build_plinth_shapes(obj):
     """
     Returns (shapes, parts_list).
-    With PlinthKind == "none" -> ([], [])
+    With PlinthKind == "none" or a plinth of height 0 -> ([], [])
     """
-    if obj.PlinthKind == "none":
+    if obj.PlinthKind == "none" or (obj.PlinthKind == "plinth_front" and float(obj.PlinthHeight) <= 0):
         return [], []
 
     b = float(obj.Width)

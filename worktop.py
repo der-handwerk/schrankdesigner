@@ -212,6 +212,84 @@ def front_depth(obj):
     return 0.0
 
 
+# ── Front edge of an outer side (user 2026-12-16: the same rule as the worktop) ──
+
+def _side_by_side(obj):
+    """obj and the cabinets that stand next to it in one line: same rotation,
+    flush at the front, at the same height somewhere (a tall one next to a base
+    one counts, a wall cabinet above does not)."""
+    def up(o):
+        return float(o.Placement.Base.z), top_edge(o)
+    doc = getattr(obj, "Document", None)
+    rest = []
+    for o in (getattr(doc, "Objects", None) or []):
+        if o is obj or type(getattr(o, "Proxy", None)).__name__ != "CabinetFeature":
+            continue
+        rel = obj.Placement.inverse().multiply(o.Placement)
+        angle = rel.Rotation.Angle
+        if min(abs(angle), abs(angle - 6.283185307179586)) < 1e-3 and abs(float(rel.Base.y)) <= 1.0:
+            rest.append((float(rel.Base.x), float(rel.Base.x) + float(o.Width), up(o), o))
+    row = [(0.0, float(obj.Width), up(obj) if rest else None, obj)]
+    for a0, a1, az, _a in row:          # grows while it runs
+        for e in list(rest):
+            if (abs(e[0] - a1) <= 1.0 or abs(e[1] - a0) <= 1.0) \
+                    and min(az[1], e[2][1]) - max(az[0], e[2][0]) > 1.0:
+                rest.remove(e)
+                row.append(e)
+    return [e[3] for e in row]
+
+
+def outer_side_front(obj):
+    """Front edge (y) of an outer side of obj: flush with the frontmost visible
+    front of the cabinets under the same worktop, so both line up; without a
+    worktop of the row. No fronts: flush with the carcass."""
+    if covered(obj):
+        y = [-front_depth(obj)]
+        for m in group(obj):
+            if m is not obj:
+                _dx, dy, equal = location_pl(obj, m)
+                if equal:
+                    y.append(dy - front_depth(m))
+        return 0.0 + min(y)
+    return 0.0 - max(front_depth(m) for m in _side_by_side(obj))
+
+
+def follows_fronts(obj):
+    """The parts of obj that end at the fronts of its row (part_id starts):
+    outer side, plinth panel flush with the fronts."""
+    out = []
+    if bool(getattr(obj, "CoverPanelLeft", False)) or bool(getattr(obj, "CoverPanelRight", False)):
+        out.append("cover_panel_")
+    if bool(getattr(obj, "PlinthFlushFronts", False)) and str(getattr(obj, "PlinthKind", "")) == "plinth_front":
+        out.append("plinth_front")
+    return out
+
+
+def _front_built(obj, part):
+    """Front edge of the part as built last, None if unknown."""
+    import json
+    try:
+        parts = json.loads(str(obj.BuildList or "[]"))
+        return min(float(p["bounds"]["o"][1]) for p in parts
+                   if str(p.get("part_id") or "").startswith(part) and p.get("bounds"))
+    except Exception:
+        return None
+
+
+def outer_sides_follow(obj):
+    """obj changed (fronts, position, size): the cabinets with an outer side or a
+    flush plinth that no longer ends at the right place build it again."""
+    for o in (getattr(getattr(obj, "Document", None), "Objects", None) or []):
+        if o is obj or type(getattr(o, "Proxy", None)).__name__ != "CabinetFeature":
+            continue
+        parts = follows_fronts(o)
+        if not parts:
+            continue
+        y = outer_side_front(o)
+        if any(b is None or abs(b - y) > 0.05 for b in (_front_built(o, p) for p in parts)):
+            o.touch()
+
+
 def span_pl(t):
     """Which range (in the carrier's system) the group covers:
     (x0, x1, y0, y1, seams, away): seams = cabinet edges for splitting,
@@ -730,21 +808,49 @@ def check_pl(list_):
     return None
 
 
-def group_set_pl(list_, source=None):
+def between_pl(list_):
+    """Cabinets not in list_, of the same height and rotation, that stand
+    where one panel over list_ runs."""
+    ref = list_[0]
+    spans = [(q[:2], m) for q, m in ((location_pl(ref, m), m) for m in list_) if q[2]]
+    x0, x1 = min(q[0] for q, _m in spans), max(q[0] + float(m.Width) for q, m in spans)
+    y0, y1 = min(q[1] for q, _m in spans), max(q[1] + float(m.Depth) for q, m in spans)
+    out = []
+    for o in ref.Document.Objects:
+        if o in list_ or type(getattr(o, "Proxy", None)).__name__ != "CabinetFeature":
+            continue
+        dx, dy, equal = location_pl(ref, o)
+        if equal and min(x1, dx + float(o.Width)) - max(x0, dx) > 1.0 \
+                and min(y1, dy + float(o.Depth)) - max(y0, dy) > 1.0:
+            out.append(o)
+    return out
+
+
+def group_set_pl(list_, source=None, without=None):
     """One panel over list_: the left one carries it, the others are
-    covered; their old groups are released. Values from source (otherwise
-    from the previous carrier or the first one with a panel)."""
-    for m in list_:
-        corner_resolve(m)
+    covered. Values from source (otherwise from the previous carrier or the
+    first one with a panel). Only ever one panel over a cabinet (user
+    2026-12-15): cabinets of the same height in between go under it too, and
+    an old panel that list_ is only a part of ends at list_. without: a
+    cabinet that is just being deleted, it does not go under it again."""
+    list_ = list(list_) + [m for m in between_pl(list_) if possible(m) and m is not without]
     left = min(list_, key=lambda m: location_pl(list_[0], m)[0])
+    last = max(list_, key=lambda m: location_pl(list_[0], m)[0])
     source = source or next((m for m in [left] + list_ if active(m)), None) or \
         next((carrier(m) for m in list_ if carrier(m) is not None), None) or left
     values = {n: getattr(source, n) for n in VALUES if hasattr(source, n)}
+    from_group = group(source)
     for m in list_:
-        old = carrier(m)
-        if old is not None and old not in list_:
-            old.WorktopWith = [x for x in members(old) if x is not m]
+        if any(x not in list_ for x in group(m)):
+            take_out_pl(m)
+            if m in from_group:
+                # cut out of its panel: no end panel where that one goes on
+                if m is left:
+                    values["EndPanelLeft"] = m.EndPanelLeft
+                if m is last:
+                    values["EndPanelRight"] = m.EndPanelRight
     for m in list_:
+        corner_resolve(m)
         for n, w in values.items():
             setattr(m, n, w)
         if m is not left:
@@ -757,30 +863,179 @@ def group_set_pl(list_, source=None):
     return left
 
 
+def join_pl(obj):
+    """obj stands under the panel of others without belonging to it (put into
+    a gap): it goes under that one, its own panel goes. True if so."""
+    if not possible(obj) or carrier(obj) is not None:
+        return False
+    for t in obj.Document.Objects:
+        if t is obj or type(getattr(t, "Proxy", None)).__name__ != "CabinetFeature" \
+                or not active(t) or len(group(t)) < 2 or obj not in between_pl(group(t)):
+            continue
+        old = _extent(obj) if active(obj) else None
+        group_set_pl(group(t), source=t)
+        t = carrier(obj) or obj
+        if old is not None:
+            # its own cut-outs stay at their place
+            dx, dy, _equal = location_pl(t, obj)
+            x0, x1, y0, y1 = _extent(t)
+            _cut_outs_shift(obj, old, (x0 - dx, x1 - dx, y0 - dy, y1 - dy))
+        return True
+    return False
+
+
 def resolve_pl(obj):
-    """Only this cabinet: obj gets its own panel. The others to the
-    left and right of it keep their groups (the panel does not span
-    over obj), a single one gets its own panel."""
-    all_ = group(obj)
+    """Only this cabinet: obj gets its own panel. The others to the left and
+    right of it keep theirs (the panel does not span over obj)."""
+    take_out_pl(obj, own=True)
+
+
+def take_out_pl(obj, own=False):
+    """obj no longer has a worktop (own: its own one instead): the panel ends left of it and goes on
+    right of it, the same for every cabinet of the row, also the carrier
+    (user 2026-12-15: in the middle of a row it stayed over obj, and ticking
+    again made a second one). No end panel at the new ends, a corner stays
+    with its piece, cut-outs stay at their place in the room."""
+    t = carrier(obj) or obj
+    all_ = sorted(group(t), key=lambda m: location_pl(t, m)[0])
+    i = all_.index(obj)
+    left, right = all_[:i], all_[i + 1:]
+    if not left and not right:
+        corner_resolve(obj)
+        obj.Worktop = own
+        obj.touch()
+        return
+    x_obj = location_pl(t, obj)[0]
+    p = partner(t)
+    if p is not None and not vertical(t, p):
+        p = None
+    corner = _side_raw(t, p) if p is not None else None
+    joint = str(getattr(t, "WorktopCornerJoint", "") or "")
+    old = _extent(t)
+    t.WorktopWith = []
+    obj.Worktop = own
+    if left:
+        obj.EndPanelLeft = ""
+    if right:
+        obj.EndPanelRight = ""
+    for m in left:
+        m.EndPanelRight = ""
+    for m in right:
+        m.EndPanelLeft = ""
+    for part in (left, right):
+        if part:
+            part[0].WorktopWith = part[1:]
+            part[0].Worktop = True
+    if p is not None:
+        part = left if corner == "left" else right
+        corner_resolve(t)
+        if part:
+            part[0].WorktopCorner, p.WorktopCorner = p, part[0]
+            part[0].WorktopCornerJoint = joint
+        p.touch()
+    _cut_outs_split(t, old, [left, [obj], right], x_obj, float(obj.Width))
     for m in all_:
+        m.touch()
+
+
+def whole_row_pl(obj):
+    """Does the worktop over obj already cover its whole row (without
+    cabinets up to the ceiling, none fits there)? A cabinet alone only counts
+    around a corner: there the tick is enough."""
+    if not covered(obj):
+        return False
+    g = group(obj)
+    if len(g) < 2 and partner(g[0]) is None:
+        return False
+    return all(m in g for m in row_pl(obj) if possible(m))
+
+
+def remove_pl(obj):
+    """The whole worktop over obj goes, also around the corner (button in
+    the editor, user 2026-12-15: not nine cabinets one by one)."""
+    t = carrier(obj) or obj
+    p = partner(t)
+    for m in group(t) + (group(p) if p is not None else []):
         corner_resolve(m)
-    values = {n: getattr(obj, n) for n in VALUES if hasattr(obj, n)}
-    x_obj = location_pl(obj, obj)[0]
-    sides = ([m for m in all_ if m is not obj and location_pl(obj, m)[0] < x_obj],
-              [m for m in all_ if m is not obj and location_pl(obj, m)[0] > x_obj])
-    for m in all_:
         m.WorktopWith = []
-    obj.Worktop = True
-    for part in sides:
-        if len(part) >= 2:
-            group_set_pl(part)
+        m.Worktop = False
+        m.touch()
+
+
+def _extent(t):
+    """(x0, x1, y0, y1) of t's panel as built (corner, end panels), in t's system."""
+    pieces, _away = pieces_pl(t, 0.0, 0.0)
+    return (min(q[0] for q in pieces), max(q[0] + q[3] for q in pieces),
+            min(q[1] for q in pieces), max(q[1] + q[4] for q in pieces))
+
+
+def _measure_from(e, old, new):
+    """Cut-out e measured from the edges of new instead of old (extents in the
+    same system): a = along x, b = along y (cut_out.faces_axes, lying board)."""
+    for key, ref, k in (("a", "a_ref", 0), ("b", "b_ref", 2)):
+        d = new[k + 1] - old[k + 1] if e.get(ref) == "max" else old[k] - new[k]
+        if abs(d) > 0.05:
+            e[key] = int(round(float(e.get(key) or 0) + d))
+
+
+def _cut_outs_shift(obj, old, new):
+    """obj's worktop cut-outs keep their place when its panel changes."""
+    import json
+    try:
+        data = json.loads(getattr(obj, "CutOuts", "") or "[]")
+    except (ValueError, TypeError):
+        return
+    if not isinstance(data, list):
+        return
+    for e in data:
+        if isinstance(e, dict) and e.get("part") == "worktop":
+            _measure_from(e, old, new)
+    text = json.dumps(data, ensure_ascii=False)
+    if data and text != obj.CutOuts:
+        obj.CutOuts = text
+
+
+def _cut_outs_split(t, old, parts, x_obj, width):
+    """Cut-outs of t's old panel (extent old) after take_out_pl: each one goes
+    to the piece it lies in and is measured from that one's edges; over obj
+    it waits there until obj gets a worktop again."""
+    import json
+    import cut_out
+    lists, before = {}, {}
+    for m in [m for part in parts for m in part]:
+        try:
+            data = json.loads(getattr(m, "CutOuts", "") or "[]")
+        except (ValueError, TypeError):
+            data = []
+        lists[m.Name] = data if isinstance(data, list) else []
+        before[m.Name] = json.dumps(lists[m.Name], ensure_ascii=False)
+    result = {name: [e for e in data if not (isinstance(e, dict) and e.get("part") == "worktop")]
+              for name, data in lists.items()}
+    new = []
+    for part in parts:
+        if not part:
+            new.append(None)
+            continue
+        dx, dy, _equal = location_pl(t, part[0])
+        x0, x1, y0, y1 = _extent(part[0])
+        new.append((x0 + dx, x1 + dx, y0 + dy, y1 + dy))
+    for part in parts:
         for m in part:
-            for n, w in values.items():
-                setattr(m, n, w)
-            if len(part) == 1:
-                m.Worktop = True
-            m.touch()
-    obj.touch()
+            for e in lists[m.Name]:
+                if not (isinstance(e, dict) and e.get("part") == "worktop"):
+                    continue
+                w, _h = cut_out.dims(e)
+                a = float(e.get("a") or 0)
+                x = old[1] - a - w / 2.0 if e.get("a_ref") == "max" else old[0] + a + w / 2.0
+                i = 0 if x < x_obj else 2 if x > x_obj + width else 1
+                if new[i] is None:
+                    i = 1
+                _measure_from(e, old, new[i])
+                result[(m if m in parts[i] else parts[i][0]).Name].append(e)
+    for m in [m for part in parts for m in part]:
+        text = json.dumps(result[m.Name], ensure_ascii=False)
+        if text != before[m.Name]:
+            m.CutOuts = text
 
 
 def board_box(t):

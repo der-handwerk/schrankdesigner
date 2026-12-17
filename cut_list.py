@@ -57,8 +57,10 @@ def positions_text(positions):
     """[(cabinet, part_id)] -> "K1: Seite Links, Seite Rechts; K2: Boden"."""
     per = {}
     for cabinet, tid in positions or []:
-        per.setdefault(cabinet or "", []).append(part_names.name(tid))
-    return "; ".join((f"{k}: " if k else "") + ", ".join(v) for k, v in per.items())
+        names = per.setdefault(cabinet or "", [])
+        if tid != "board":              # a loose board: its name alone (user 2026-12-15)
+            names.append(part_names.name(tid))
+    return "; ".join((f"{k}: " if k and v else k) + ", ".join(v) for k, v in per.items())
 
 
 def letter(i):
@@ -175,7 +177,8 @@ def columns(allowance):
 
 
 def designation(z):
-    name = part_groups.name(z["normalized"]) if z.get("normalized") else z["designation"]
+    name = part_groups.name(z["normalized"]) \
+        if z.get("normalized") and not part_groups.is_board(z["normalized"]) else z["designation"]
     # make the scribe visible (per edge, user 2026-11-26)
     if z.get("scribe_edges"):
         import scribe

@@ -109,6 +109,25 @@
         </message>
     </context>
     <context>
+        <name>cabinet_delete</name>
+        <message>
+            <source>Delete cabinet</source>
+            <translation>Korpus löschen</translation>
+        </message>
+        <message>
+            <source>Close the gap</source>
+            <translation>Lücke schließen</translation>
+        </message>
+        <message>
+            <source>Keep the gap</source>
+            <translation>Lücke lassen</translation>
+        </message>
+        <message>
+            <source>Other cabinets hang on „{0}“. What should happen to the gap?</source>
+            <translation>An „{0}“ hängen andere Korpusse. Was soll mit der Lücke passieren?</translation>
+        </message>
+    </context>
+    <context>
         <name>cabinet_editor</name>
         <message>
             <source>Divider board</source>
@@ -319,6 +338,10 @@
             <translation>‹ Zurück</translation>
         </message>
         <message>
+            <source>This edge is in the joint with the end panel. The end panel's edge band is on its own page.</source>
+            <translation>Diese Kante liegt in der Fuge zur Wange. Den Anleimer der Wange stellst du auf der Seite der Wange ein.</translation>
+        </message>
+        <message>
             <source>none</source>
             <comment>thickness</comment>
             <translation>kein</translation>
@@ -379,10 +402,6 @@
         <message>
             <source>Worktop</source>
             <translation>Abdeckplatte</translation>
-        </message>
-        <message>
-            <source>A board on top of the cabinet, e.g. a worktop. It adds to the height.</source>
-            <translation>Eine Platte auf dem Korpus, z.B. Arbeitsplatte. Sie kommt zur Höhe dazu.</translation>
         </message>
         <message>
             <source>Not with „Up to the ceiling“.</source>
@@ -457,14 +476,6 @@
             <translation>Lamello in der Fuge. Aus: nur Leim.</translation>
         </message>
         <message>
-            <source>Over the whole row</source>
-            <translation>Über die ganze Zeile</translation>
-        </message>
-        <message>
-            <source>One worktop over all cabinets that stand side by side here.</source>
-            <translation>Eine Platte über alle Schränke, die hier Seite an Seite stehen.</translation>
-        </message>
-        <message>
             <source>Only this cabinet</source>
             <translation>Nur dieser Schrank</translation>
         </message>
@@ -483,6 +494,10 @@
         <message>
             <source>Left and right: seen standing in the corner. The mitre goes from the corner at the wall to the inner corner at the front.</source>
             <translation>Links und rechts: in der Ecke stehend gesehen. Gehrung geht von der Ecke an der Wand zur inneren Ecke vorne.</translation>
+        </message>
+        <message>
+            <source>Remove the whole worktop</source>
+            <translation>Ganze Platte entfernen</translation>
         </message>
         <message>
             <source>Left side</source>
@@ -662,6 +677,18 @@
             <translation>keiner</translation>
         </message>
         <message>
+            <source>Hang height</source>
+            <translation>Hängehöhe</translation>
+        </message>
+        <message>
+            <source>Underside above the floor</source>
+            <translation>Unterkante über dem Boden</translation>
+        </message>
+        <message>
+            <source>Moved to the front</source>
+            <translation>Nach vorne versetzt</translation>
+        </message>
+        <message>
             <source>Take over board thickness</source>
             <translation>Plattendicke übernehmen</translation>
         </message>
@@ -747,6 +774,10 @@
             <translation>Kein</translation>
         </message>
         <message>
+            <source>Default: like the front of the worktop.</source>
+            <translation>Vorgabe: wie die Vorderkante der Abdeckplatte.</translation>
+        </message>
+        <message>
             <source>Rail front</source>
             <translation>Traverse vorne</translation>
         </message>
@@ -803,6 +834,10 @@
             <translation>Rücksprung von der Korpuskante</translation>
         </message>
         <message>
+            <source>Off: only this cabinet without it, the worktop left and right stays.</source>
+            <translation>Aus: nur dieser Schrank ohne Platte, links und rechts bleibt sie.</translation>
+        </message>
+        <message>
             <source>The front overhang counts from the front you see: with overlay doors from their front face. 0 = flush.</source>
             <translation>Der Überstand vorne zählt ab der Front, die du siehst: bei vorliegenden Türen ab ihrer Vorderseite. 0 = bündig.</translation>
         </message>
@@ -825,6 +860,18 @@
         <message>
             <source>Only on this cabinet.</source>
             <translation>Nur auf diesem Schrank.</translation>
+        </message>
+        <message>
+            <source>Takes the worktop off all its cabinets, also around the corner. The tick above only takes it off this cabinet.</source>
+            <translation>Nimmt die Abdeckplatte von allen ihren Schränken, auch über Eck. Das Häkchen oben nimmt sie nur von diesem Schrank.</translation>
+        </message>
+        <message>
+            <source>Over the whole row</source>
+            <translation>Über die ganze Zeile</translation>
+        </message>
+        <message>
+            <source>One worktop over all cabinets that stand side by side here.</source>
+            <translation>Eine Platte über alle Schränke, die hier Seite an Seite stehen.</translation>
         </message>
         <message>
             <source>Worktop joint</source>
@@ -1023,6 +1070,10 @@
             <translation>Front &amp; Innen</translation>
         </message>
         <message>
+            <source>Comes from the kitchen. Switch off „Height from the kitchen“ to set it here.</source>
+            <translation>Kommt aus der Küche. Schalte „Höhe aus der Küche“ aus, um sie hier einzustellen.</translation>
+        </message>
+        <message>
             <source>Comes from the ceiling of the room.</source>
             <translation>Kommt aus der Decke des Raums.</translation>
         </message>
@@ -1155,20 +1206,16 @@
             <translation>Höhe:</translation>
         </message>
         <message>
+            <source>A board on top of the cabinet, e.g. a worktop. It adds to the height.</source>
+            <translation>Eine Platte auf dem Korpus, z.B. Arbeitsplatte. Sie kommt zur Höhe dazu.</translation>
+        </message>
+        <message>
             <source>from the cabinet</source>
             <translation>ab Korpus</translation>
         </message>
         <message>
             <source>Board</source>
             <translation>Platte</translation>
-        </message>
-        <message>
-            <source>End panel</source>
-            <translation>Wange</translation>
-        </message>
-        <message>
-            <source>Material (like the worktop):</source>
-            <translation>Material (wie die Platte):</translation>
         </message>
         <message>
             <source>There is an end panel at this end. Its scribe is under End panel.</source>
@@ -1311,6 +1358,26 @@
             <translation>Folgt der allgemeinen Plattendicke.</translation>
         </message>
         <message>
+            <source>Above „{0}“</source>
+            <translation>Über „{0}“</translation>
+        </message>
+        <message>
+            <source>Level with „{0}“</source>
+            <translation>Bündig mit „{0}“</translation>
+        </message>
+        <message>
+            <source>From the floor</source>
+            <translation>Vom Boden</translation>
+        </message>
+        <message>
+            <source>At a corner the corner decides the position.</source>
+            <translation>An einer Ecke bestimmt die Ecke die Lage.</translation>
+        </message>
+        <message>
+            <source>From the back panel of the neighbour.</source>
+            <translation>Von der Rückwand des Nachbarn aus.</translation>
+        </message>
+        <message>
             <source>Comes from the kitchen: {0} mm.</source>
             <translation>Kommt aus der Küche: {0} mm.</translation>
         </message>
@@ -1379,6 +1446,10 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
         <message>
             <source>Rounded:</source>
             <translation>Gerundet:</translation>
+        </message>
+        <message>
+            <source>End panel</source>
+            <translation>Wange</translation>
         </message>
         <message>
             <source>Scribe bottom</source>
@@ -1485,6 +1556,14 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>SK 6 (unten):</translation>
         </message>
         <message>
+            <source>Gap above „{0}“</source>
+            <translation>Abstand über „{0}“</translation>
+        </message>
+        <message>
+            <source>Top edge level with „{0}“, plus</source>
+            <translation>Oberkante bündig mit „{0}“, plus</translation>
+        </message>
+        <message>
             <source>Comes from the ceiling: {0} mm.</source>
             <translation>Kommt aus der Decke: {0} mm.</translation>
         </message>
@@ -1539,6 +1618,14 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
         <message>
             <source>from the front (+{0} mm)</source>
             <translation>ab Front (+{0} mm)</translation>
+        </message>
+        <message>
+            <source>„{0}“ goes {1} mm through the wall of the room.</source>
+            <translation>„{0}“ ragt {1} mm durch die Wand des Raums.</translation>
+        </message>
+        <message>
+            <source>The row stands {0} mm further from the side wall, so that „{1}“ does not go through it.</source>
+            <translation>Die Reihe steht {0} mm weiter von der Seitenwand weg, damit „{1}“ nicht durch die Wand geht.</translation>
         </message>
         <message>
             <source>Clear size of the remaining compartment</source>
@@ -1619,6 +1706,10 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
         <message>
             <source>[CabinetEditor] Hinges 2D: {0}</source>
             <translation>[KorpusEditor] Scharniere 2D: {0}</translation>
+        </message>
+        <message>
+            <source>Material (like the worktop):</source>
+            <translation>Material (wie die Platte):</translation>
         </message>
         <message>
             <source>Applies to all {0} of this division. Cut-outs only for this board.</source>
@@ -2617,6 +2708,14 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>Ein Problem melden oder eine Idee vorschlagen</translation>
         </message>
         <message>
+            <source>Fold the tree</source>
+            <translation>Baum zuklappen</translation>
+        </message>
+        <message>
+            <source>Fold all cabinets in the model tree, so only one line per cabinet shows</source>
+            <translation>Alle Korpusse im Baum zuklappen, damit je Korpus nur eine Zeile zu sehen ist</translation>
+        </message>
+        <message>
             <source>Room</source>
             <translation>Raum</translation>
         </message>
@@ -2655,6 +2754,10 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
         <message>
             <source>Moved to the front</source>
             <translation>Nach vorne versetzt</translation>
+        </message>
+        <message>
+            <source>Below</source>
+            <translation>Darunter</translation>
         </message>
         <message>
             <source>Worktop over the corner</source>
@@ -2703,10 +2806,6 @@ Verbindung lösen und verschieben?</translation>
             <translation>Bevor der erste Korpus angelegt wird: kurz die Projekt-Standardwerte prüfen (Plattenstärken, Fugen, Schubladen-Beschläge, …). Diese Werte lassen sich jederzeit über den Einstellungen-Befehl in der Werkzeugleiste erneut öffnen.</translation>
         </message>
         <message>
-            <source> (taken)</source>
-            <translation> (belegt)</translation>
-        </message>
-        <message>
             <source>Gap above „{0}“</source>
             <translation>Abstand über „{0}“</translation>
         </message>
@@ -2718,6 +2817,18 @@ Verbindung lösen und verschieben?</translation>
             <source>{0} SVG sheets created</source>
             <translation>{0} SVG-Blätter erstellt</translation>
         </message>
+        <message>
+            <source> (wall)</source>
+            <translation> (Wand)</translation>
+        </message>
+        <message>
+            <source> (taken)</source>
+            <translation> (belegt)</translation>
+        </message>
+        <message>
+            <source>The wall of the room is there. To go around the corner, first give „{0}“ a filler on this side.</source>
+            <translation>Hier steht die Wand des Raums. Für einen Schrank um die Ecke gib „{0}“ auf dieser Seite zuerst eine Passleiste.</translation>
+        </message>
     </context>
     <context>
         <name>compartment_page</name>
@@ -2728,6 +2839,10 @@ Verbindung lösen und verschieben?</translation>
         <message>
             <source>Depth (nominal length)</source>
             <translation>Tiefe (Nennlänge)</translation>
+        </message>
+        <message>
+            <source>Position as built (mm)</source>
+            <translation>Lage wie gebaut (mm)</translation>
         </message>
         <message>
             <source>Automatic</source>
@@ -2830,12 +2945,48 @@ Verbindung lösen und verschieben?</translation>
             <translation>Vorgabe</translation>
         </message>
         <message>
-            <source>(own values no longer fit the door)</source>
-            <translation>(eigene Werte passen nicht mehr zur Tür)</translation>
+            <source>Underside</source>
+            <translation>Unterkante</translation>
+        </message>
+        <message>
+            <source>Underside of the box, from the bottom edge of the cabinet (without plinth)</source>
+            <translation>Unterkante des Kastens, ab Unterkante Korpus (ohne Sockel)</translation>
+        </message>
+        <message>
+            <source>Gap below</source>
+            <translation>Luft darunter</translation>
+        </message>
+        <message>
+            <source>Clear gap to the box below or to the bottom of the compartment</source>
+            <translation>Lichter Abstand zum Kasten darunter oder zum Boden des Fachs</translation>
+        </message>
+        <message>
+            <source>Height</source>
+            <translation>Höhe</translation>
+        </message>
+        <message>
+            <source>Height of the box as built</source>
+            <translation>Höhe des Kastens wie gebaut</translation>
+        </message>
+        <message>
+            <source>Hole row</source>
+            <translation>Bohrreihe</translation>
+        </message>
+        <message>
+            <source>Holes for the runner, from the bottom edge of the cabinet (without plinth)</source>
+            <translation>Bohrungen für die Laufschiene, ab Unterkante Korpus (ohne Sockel)</translation>
         </message>
         <message>
             <source>Grid</source>
             <translation>Raster</translation>
+        </message>
+        <message>
+            <source>✓ = the runner sits on the 32 grid</source>
+            <translation>✓ = die Laufschiene sitzt im 32er-Raster</translation>
+        </message>
+        <message>
+            <source>(own values no longer fit the door)</source>
+            <translation>(eigene Werte passen nicht mehr zur Tür)</translation>
         </message>
         <message>
             <source> (top)</source>
@@ -5009,6 +5160,10 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
             <translation>Beschlag</translation>
         </message>
         <message>
+            <source>Rail</source>
+            <translation>Traverse</translation>
+        </message>
+        <message>
             <source>Cabinet</source>
             <translation>Korpus</translation>
         </message>
@@ -5056,6 +5211,10 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
         <message>
             <source>Other</source>
             <translation>Sonstiges</translation>
+        </message>
+        <message>
+            <source>Board</source>
+            <translation>Platte</translation>
         </message>
     </context>
     <context>
@@ -5226,6 +5385,10 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
         <message>
             <source>Drawer</source>
             <translation>Schubkasten</translation>
+        </message>
+        <message>
+            <source>Board</source>
+            <translation>Platte</translation>
         </message>
         <message>
             <source>Corner top left</source>
@@ -5647,30 +5810,6 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
             <translation>Umgedreht: die Front zeigt zur Wand. So stehen zwei Reihen einer Insel Rücken an Rücken.</translation>
         </message>
         <message>
-            <source>Split wall</source>
-            <translation>Wand teilen</translation>
-        </message>
-        <message>
-            <source>Remove corner</source>
-            <translation>Ecke entfernen</translation>
-        </message>
-        <message>
-            <source>Offset wall</source>
-            <translation>Wand versetzen</translation>
-        </message>
-        <message>
-            <source>Moves the selected wall. Plus: outwards, this makes a niche. Minus: inwards. Split first, then offset one piece.</source>
-            <translation>Schiebt die gewählte Wand. Plus: nach außen, so entsteht eine Nische. Minus: nach innen. Erst teilen, dann ein Stück versetzen.</translation>
-        </message>
-        <message>
-            <source>Wall open</source>
-            <translation>Wand offen</translation>
-        </message>
-        <message>
-            <source>There is no wall here. The line only closes the floor plan. Without windows, sockets and slope.</source>
-            <translation>Hier ist keine Wand. Die Linie schließt nur den Grundriss. Ohne Fenster, Dosen und Schräge.</translation>
-        </message>
-        <message>
             <source>Load survey</source>
             <translation>Aufmaß laden</translation>
         </message>
@@ -5695,8 +5834,12 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
             <translation>Anwenden</translation>
         </message>
         <message>
-            <source>Back to all walls</source>
-            <translation>Zurück zu allen Wänden</translation>
+            <source>Back to the floor plan</source>
+            <translation>Zurück zum Grundriss</translation>
+        </message>
+        <message>
+            <source>Click in the floor plan where the new corner goes. Or point at the wall and type the length from the nearer corner, then Enter. Esc cancels.</source>
+            <translation>Im Grundriss die Stelle für die neue Ecke anklicken. Oder auf die Wand zeigen und die Länge ab der näheren Ecke tippen, dann Enter. Esc bricht ab.</translation>
         </message>
         <message>
             <source>Left + width + right = {0} mm. The wall is {1} mm long ({2} mm difference).</source>
@@ -5739,10 +5882,6 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
             <translation>Noch kein Raum. Eine Zahl anklicken, Wert tippen, Enter. Anwenden legt den Raum an.</translation>
         </message>
         <message>
-            <source>Click a number, type the value, Enter. Click a wall in the floor plan: it comes to the bottom middle. Click a cabinet, then a wall: it stands with its back against it. Window, door, socket: click below or drag onto a wall.</source>
-            <translation>Zahl anklicken, Wert tippen, Enter. Eine Wand im Grundriss anklicken: sie kommt unten in die Mitte. Einen Schrank anklicken, dann eine Wand: er steht mit dem Rücken daran. Fenster, Tür, Dose: unten anklicken oder auf eine Wand ziehen.</translation>
-        </message>
-        <message>
             <source>An open wall has no windows, doors or sockets.</source>
             <translation>An einer offenen Wand gibt es keine Fenster, Türen oder Dosen.</translation>
         </message>
@@ -5759,12 +5898,24 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
             <translation>Den Raum mit Wänden und Schrägen löschen? Die Schränke behalten ihre Höhe.</translation>
         </message>
         <message>
+            <source>Window, door, socket: click a picture below or drag it onto the wall. The small floor plan at the top left: click a wall to see it, click into the middle to go back.</source>
+            <translation>Fenster, Tür, Dose: unten ein Bild anklicken oder auf die Wand ziehen. Der kleine Grundriss oben links: eine Wand anklicken zeigt sie, ein Klick in die Mitte führt zurück.</translation>
+        </message>
+        <message>
+            <source>Click a wall: its buttons appear next to it. Drag a wall: it moves into the room or outwards. Click a number, type the value, Enter. Click a cabinet, then a wall: it stands with its back against it.</source>
+            <translation>Eine Wand anklicken: ihre Knöpfe stehen daneben. Eine Wand ziehen: sie rückt in den Raum oder nach außen. Zahl anklicken, Wert tippen, Enter. Einen Schrank anklicken, dann eine Wand: er steht mit dem Rücken daran.</translation>
+        </message>
+        <message>
             <source>Change the wall to {0} mm?</source>
             <translation>Wand auf {0} mm ändern?</translation>
         </message>
         <message>
             <source>Change the room height to {0} mm?</source>
             <translation>Raumhöhe auf {0} mm ändern?</translation>
+        </message>
+        <message>
+            <source>Each piece must be at least {0} mm long.</source>
+            <translation>Jedes Stück muss mindestens {0} mm lang sein.</translation>
         </message>
         <message>
             <source>Cut-outs in the back panel</source>
@@ -5845,8 +5996,16 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
             <translation>Höhe der Unterkante des Fensters über dem Boden.</translation>
         </message>
         <message>
+            <source>Wall {0}, seen from inside</source>
+            <translation>Wand {0}, von innen gesehen</translation>
+        </message>
+        <message>
             <source>× Slope</source>
             <translation>× Schräge</translation>
+        </message>
+        <message>
+            <source>Click: this wall large</source>
+            <translation>Klick: diese Wand groß</translation>
         </message>
         <message>
             <source>Distance</source>
@@ -5937,8 +6096,8 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
             <translation>Fertig</translation>
         </message>
         <message>
-            <source>Clear the selection, back to all walls.</source>
-            <translation>Auswahl aufheben, zurück zu allen Wänden.</translation>
+            <source>Clear the selection, back to the floor plan.</source>
+            <translation>Auswahl aufheben, zurück zum Grundriss.</translation>
         </message>
         <message>
             <source>Across</source>
@@ -5977,16 +6136,12 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
             <translation>Boden, Raum:</translation>
         </message>
         <message>
+            <source>Floor plan</source>
+            <translation>Grundriss</translation>
+        </message>
+        <message>
             <source>Floor plan (from above)</source>
             <translation>Grundriss (von oben)</translation>
-        </message>
-        <message>
-            <source>Wall {0}</source>
-            <translation>Wand {0}</translation>
-        </message>
-        <message>
-            <source>large</source>
-            <translation>groß</translation>
         </message>
         <message>
             <source>Open. There is no wall here.</source>
@@ -6013,28 +6168,16 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
             <translation>Oben</translation>
         </message>
         <message>
-            <source>Click an item: its values are shown here.
+            <source>Click a wall or an item: its values are shown here.
 
-New item: click a picture below or drag it onto a wall.
+New item: click a picture below or drag it into the drawing.
 
-Large: double click on a view or the button „large“.</source>
-            <translation>Ein Teil anklicken: seine Werte stehen hier.
+Windows, doors and sockets: double click on the wall.</source>
+            <translation>Eine Wand oder ein Teil anklicken: die Werte stehen hier.
 
-Neues Teil: unten ein Bild anklicken oder auf eine Wand ziehen.
+Neues Teil: unten ein Bild anklicken oder in die Zeichnung ziehen.
 
-Groß: Doppelklick auf eine Ansicht oder Knopf „groß“.</translation>
-        </message>
-        <message>
-            <source>All walls</source>
-            <translation>Alle Wände</translation>
-        </message>
-        <message>
-            <source>Wall large</source>
-            <translation>Wand groß</translation>
-        </message>
-        <message>
-            <source>Floor plan large</source>
-            <translation>Grundriss groß</translation>
+Fenster, Türen und Dosen: Doppelklick auf die Wand.</translation>
         </message>
         <message>
             <source>Knee wall</source>
@@ -6049,12 +6192,16 @@ Groß: Doppelklick auf eine Ansicht oder Knopf „groß“.</translation>
             <translation>Abstand 2. Höhe</translation>
         </message>
         <message>
-            <source>Distance and 2nd height: in the view {0} or {1}</source>
-            <translation>Abstand und 2. Höhe: in der Ansicht {0} oder {1}</translation>
-        </message>
-        <message>
             <source>Slope: clicking shows its dimensions</source>
             <translation>Schräge: anklicken zeigt ihre Maße</translation>
+        </message>
+        <message>
+            <source>{0} mm outwards</source>
+            <translation>{0} mm nach außen</translation>
+        </message>
+        <message>
+            <source>{0} mm inwards</source>
+            <translation>{0} mm nach innen</translation>
         </message>
         <message>
             <source>{0} on wall {1}</source>
@@ -6155,6 +6302,125 @@ Groß: Doppelklick auf eine Ansicht oder Knopf „groß“.</translation>
         <message>
             <source>from the wall</source>
             <translation>von der Wand</translation>
+        </message>
+    </context>
+    <context>
+        <name>room_wall_panel</name>
+        <message>
+            <source>Split</source>
+            <translation>Teilen</translation>
+        </message>
+        <message>
+            <source>Then click in the floor plan where the new corner goes.</source>
+            <translation>Danach im Grundriss die Stelle für die neue Ecke anklicken.</translation>
+        </message>
+        <message>
+            <source>Offset</source>
+            <translation>Versetzen</translation>
+        </message>
+        <message>
+            <source>Moves the wall by a typed distance, into the room or outwards. Or drag the wall with the mouse. For a niche split the wall first, then offset one piece.</source>
+            <translation>Versetzt die Wand um ein getipptes Maß, in den Raum oder nach außen. Oder die Wand mit der Maus ziehen. Für eine Nische erst die Wand teilen, dann ein Stück versetzen.</translation>
+        </message>
+        <message>
+            <source>Slope</source>
+            <translation>Schräge</translation>
+        </message>
+        <message>
+            <source>Sloped ceiling at this wall. Its values are on the right.</source>
+            <translation>Dachschräge an dieser Wand. Ihre Werte stehen rechts.</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Offen</translation>
+        </message>
+        <message>
+            <source>There is no wall here. The line only closes the floor plan. Without windows, sockets and slope.</source>
+            <translation>Hier steht keine Wand. Die Linie schließt nur den Grundriss. Ohne Fenster, Dosen und Schräge.</translation>
+        </message>
+        <message>
+            <source>View</source>
+            <translation>Ansehen</translation>
+        </message>
+        <message>
+            <source>Shows this wall large, for windows, doors and sockets. Double click on the wall does the same.</source>
+            <translation>Zeigt diese Wand groß, für Fenster, Türen und Dosen. Ein Doppelklick auf die Wand macht dasselbe.</translation>
+        </message>
+        <message>
+            <source>Remove corner</source>
+            <translation>Ecke entfernen</translation>
+        </message>
+        <message>
+            <source>Inwards</source>
+            <translation>Nach innen</translation>
+        </message>
+        <message>
+            <source>Into the room</source>
+            <translation>In den Raum</translation>
+        </message>
+        <message>
+            <source>Outwards</source>
+            <translation>Nach außen</translation>
+        </message>
+        <message>
+            <source>Away from the room, this makes a niche</source>
+            <translation>Vom Raum weg, das gibt eine Nische</translation>
+        </message>
+        <message>
+            <source>Knee wall</source>
+            <translation>Kniestock</translation>
+        </message>
+        <message>
+            <source>Height of the wall up to the slope.</source>
+            <translation>Höhe der Wand bis zur Schräge.</translation>
+        </message>
+        <message>
+            <source>2nd height</source>
+            <translation>2. Höhe</translation>
+        </message>
+        <message>
+            <source>Height up to the slope, measured further into the room.</source>
+            <translation>Höhe bis zur Schräge, weiter im Raum gemessen.</translation>
+        </message>
+        <message>
+            <source>Distance 2nd height</source>
+            <translation>Abstand 2. Höhe</translation>
+        </message>
+        <message>
+            <source>From the wall to where you measured the 2nd height.</source>
+            <translation>Von der Wand bis dahin, wo die 2. Höhe gemessen ist.</translation>
+        </message>
+        <message>
+            <source>Pitch</source>
+            <translation>Neigung</translation>
+        </message>
+        <message>
+            <source>Instead of the 2nd height: the pitch of the roof.</source>
+            <translation>Statt der 2. Höhe: die Neigung vom Dach.</translation>
+        </message>
+        <message>
+            <source>Add a slope</source>
+            <translation>Schräge anlegen</translation>
+        </message>
+        <message>
+            <source>The 2nd height must be above the knee wall.</source>
+            <translation>Die 2. Höhe muss über dem Kniestock liegen.</translation>
+        </message>
+        <message>
+            <source>Remove slope</source>
+            <translation>Schräge entfernen</translation>
+        </message>
+        <message>
+            <source>Open. There is no wall here.</source>
+            <translation>Offen. Hier steht keine Wand.</translation>
+        </message>
+        <message>
+            <source>Wall {0}</source>
+            <translation>Wand {0}</translation>
+        </message>
+        <message>
+            <source>Straight up to the ceiling, no slope.</source>
+            <translation>Gerade bis zur Decke, keine Schräge.</translation>
         </message>
     </context>
     <context>

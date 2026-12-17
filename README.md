@@ -7,13 +7,19 @@ Change a size and everything follows.
 The user interface follows FreeCAD's language setting: English or German.
 More languages can be added (see `translations/README.md`).
 
-## What it does (first release)
+## What it does
 
 - **Carcass:** sides, top, bottom, back panel (grooved, rebated or
   surface-mounted), plinth or feet, outer sides, rails, edge banding per edge.
 - **Inside and fronts:** dividers, shelves, doors with hinges, drawers
   (dovetailed, Actro and Hettich systems, built-in and behind a door), with
   real runner and hinge positions.
+- **Cabinets in a row:** attach a cabinet left, right, above or below another
+  one, move it, set the hanging height of wall cabinets. Deleting a cabinet
+  can close the gap.
+- **Worktops:** over one cabinet or the whole row, with overhangs, rounded
+  edges and end panels down the side (mitred or butt joint).
+- **Filler strips:** to the wall, the ceiling and the next cabinet.
 - **Cut list:** all boards of the ticked cabinets, with oversize, as a list
   and as PDF.
 
@@ -21,11 +27,10 @@ More languages can be added (see `translations/README.md`).
 
 One release about every week:
 
-1. Worktops, filler strips, cabinets side by side and moving them.
-2. Part drawings, materials and decors, cutting plan.
-3. Connectors (dowels, Minifix, Clamex, Domino), cut-outs.
-4. Room with sloped ceilings, windows and doors, cabinets cut by the slope.
-5. Sending fronts to der-handwerk.com.
+1. Part drawings, materials and decors, cutting plan.
+2. Connectors (dowels, Minifix, Clamex, Domino), cut-outs.
+3. Room with sloped ceilings, windows and doors, cabinets cut by the slope.
+4. Sending fronts to der-handwerk.com.
 
 ## Install
 

@@ -252,8 +252,10 @@ def build_cabinet_shapes(obj):
     _CABINET_GEOM_MAP = {"front": "l", "back": "l", "top": "b", "bottom": "b"}
 
     def _kb_ov(part_id, edge):
-        entry = _kb_override.get(part_id) or {}
-        e = entry.get(edge)
+        e = (_kb_override.get(part_id) or {}).get(edge)
+        if not isinstance(e, dict) and edge == "front" and part_id.startswith("end_panel_"):
+            # without its own: like the front of the worktop (user 2026-12-17, b)
+            e = (_kb_override.get("worktop") or {}).get(edge)
         return e if isinstance(e, dict) else None
 
     def _kb_thickness(part_id, edge):
@@ -732,7 +734,7 @@ def build_cabinet_shapes(obj):
             # no band at the seam ("bottom" = left, "top" = right)
             for edge, seam in (("bottom", seam_l), ("top", seam_r)):
                 if seam and edge in edges_i:
-                    edges_i[edge] = dict(edges_i[edge], thickness=0.0, exposed=False)
+                    edges_i[edge] = dict(edges_i[edge], thickness=0.0, exposed=False, active=False)
             name = _tr("Worktop") if len(ap_pieces) == 1 else _tr("Worktop {0}").format(i + 1)
             core_box, strip = _split_panel((ax, ay, az, aw, ad, adk), _BOTTOM_AXES,
                                                 _BOTTOM_EDGES_LOCATION, edges_i, "worktop")
@@ -769,9 +771,9 @@ def build_cabinet_shapes(obj):
                                exp_bottom=False)
             if kind != "butt_end_panel" and "top" in wk:
                 # at the top in the seam (mitre, under the panel): no band
-                wk["top"] = dict(wk["top"], thickness=0.0, exposed=False)
+                wk["top"] = dict(wk["top"], thickness=0.0, exposed=False, active=False)
             if "bottom" in wk:
-                wk["bottom"] = dict(wk["bottom"], thickness=0.0, exposed=False)
+                wk["bottom"] = dict(wk["bottom"], thickness=0.0, exposed=False, active=False)
             n_start = len(parts)
             core_box, strip = _split_panel(wg["box"], _SIDE_AXES, _SIDE_EDGES_LOCATION, wk,
                                                 END_PANEL_LABEL[side])

@@ -324,7 +324,8 @@ CABINET = (
           "floor = stands on the floor, wall = hangs (e.g. wall cabinet)",
           default='floor', choices='choices.MOUNTING'),
     Field('AttachSide', 'Enumeration', "3c - Run",
-          "Which side of AttachedTo: 'same' only for AttachMounting = wall, directly above without side/corner",
+          "Which side of AttachedTo: 'same' = directly above (wall cabinet on a standing one) or directly below "
+          "(standing one on a wall cabinet), without side/corner",
           default='left', choices='choices.ATTACH_SIDE'),
     Field('AttachYOffset', 'Distance', "3c - Run",
           "Only with AttachMounting = wall AND AttachedTo = floor cabinet: extra Y offset in mm (+/-) from the "

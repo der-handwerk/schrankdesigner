@@ -1,14 +1,13 @@
 """
-room_dialog.py - window "Raum" (room step 1, user 2026-11-16; views new
-2026-11-28, D481): at the top the floor plan, below the chosen wall with
-its two neighbours, as you stand in the room (room_view.py). All numbers
-are in the drawing. Click a number, type, Enter (Esc cancels).
+room_dialog.py - window "Raum" (room step 1, user 2026-11-16; one large
+drawing 2026-12-16): either the floor plan or one wall (room_view.py), the
+buttons of a wall next to it, its slope on the right (room_wall_panel.py).
+All numbers are in the drawing. Click a number, type, Enter (Esc cancels).
 
   - floor plan: walls with length (the last one follows, grey), angle only
-    if not 90 degrees; clicking a wall puts it in the middle.
-  - wall views: ceiling, slopes of the neighbours with their numbers,
-    windows, doors, sockets, water (buttons at the top, then click on the
-    wall), the cabinets with their real outline.
+    if not 90 degrees; drag a wall, split it, make it open.
+  - wall (double click or "View"): windows, doors, sockets, water, the
+    slopes of the neighbours in profile, the cabinets with their outline.
   - cabinets grey, blue = up to the ceiling; click a cabinet, then a wall:
     it stands there.
 
@@ -25,7 +24,8 @@ except ImportError:
     from PySide6 import QtWidgets, QtCore, QtGui
 
 import room as R
-from room_view import RoomDrawing, PartFields
+from room_view import RoomDrawing, PartFields, WallPreview, view_title
+from room_wall_panel import WallBar, WallFields
 import i18n
 
 _tr = i18n.translator("room_dialog")
@@ -48,26 +48,23 @@ class RoomDialog(QtWidgets.QDialog):
         self.cabinets = planner_push.cabinets(self.doc)
         self._floor_plan = {k.Name: DS.world_floor_plan(k) for k in self.cabinets}
         self._hulls = {k.Name: self._hulls_from(k) for k in self.cabinets}
-        # cut by a slope without going up to the ceiling (D288)
-        self.cut = set()
-        for k in self.cabinets:
-            try:
-                if DS.free(k) is not None:
-                    self.cut.add(k.Name)
-            except Exception:
-                pass
         self.r = R.read(self.doc)
         self.draft = not R.present(self.r)
+        # cut by a slope without going up to the ceiling (D288): as built, and as
+        # it would be with the room drawn here
+        self._cut_built = self._cut_now()
+        self.cut = set(self._cut_built)
         if self.draft:
             from cabinet_feature import STANDARD_DEPTH
             self.r = R.room_around([DS.world_rect(k) for k in self.cabinets], STANDARD_DEPTH)
         self.follow = {k.Name: bool(getattr(k, "FollowsRoofSlope", False)) for k in self.cabinets}
         self.selection = None
-        # D481: this wall in the middle of the views, only it large (zoom), a wall
-        # item chosen to place (button at the top)
-        self.middle = 0
+        # the wall shown large (zoom) or chosen last; without zoom the floor plan
+        # at first the one with the most cabinets
+        at = [self.wall_from(k) for k in self.cabinets]
+        self.middle = max(range(R.count(self.r)), key=lambda i: (at.count(i), -i))
+        self._plan_dir = None
         self.zoom = False
-        self.plan_large = False
         self._at_wall = {}
         self.setWindowTitle(_tr("Room"))
         # wider: the values of the chosen item stand on the right (D493)
@@ -90,7 +87,34 @@ class RoomDialog(QtWidgets.QDialog):
         middle_row = QtWidgets.QHBoxLayout()
         middle_row.addWidget(self.drawing, 1)
         self.part_fields = PartFields(self)
-        middle_row.addWidget(self.part_fields)
+        # one place for both, the drawing must not change its width
+        self.side = QtWidgets.QStackedWidget()
+        # above it, beside the floor plan: the wall with its cabinets from the front
+        self.right = QtWidgets.QWidget()
+        rl = QtWidgets.QVBoxLayout(self.right)
+        rl.setContentsMargins(0, 0, 0, 0)
+        self.lbl_preview = QtWidgets.QLabel("")
+        self.lbl_preview.setObjectName("room_preview_title")
+        self.preview_small = WallPreview(self)
+        rl.addWidget(self.lbl_preview)
+        rl.addWidget(self.preview_small, 1)
+        rl.addWidget(self.side, 2)
+        self.side.addWidget(self.part_fields)
+        middle_row.addWidget(self.right)
+        # a wall is selected: its slope there instead, its buttons next to it
+        self.wall_fields = WallFields(self)
+        self.side.addWidget(self.wall_fields)
+        self.wall_bar = WallBar(self.drawing)
+        b = self.wall_bar
+        self.btn_split, self.btn_is_open, self.btn_corner_away = b.split, b.is_open, b.corner
+        b.split.clicked.connect(self._split)
+        b.offset.clicked.connect(self._offset)
+        b.slope.clicked.connect(lambda: self.slope_enter())
+        b.is_open.clicked.connect(self._is_open)
+        b.view.clicked.connect(lambda: self.show_large(self.wall_selected()))
+        b.corner.clicked.connect(self._corner_away)
+        b.inwards.clicked.connect(lambda: self._offset_by(-1.0))
+        b.outwards.clicked.connect(lambda: self._offset_by(1.0))
         vb.addLayout(middle_row, 1)
 
         # the chosen cabinet (4c, D291 a): to a wall, up to the ceiling
@@ -179,34 +203,9 @@ class RoomDialog(QtWidgets.QDialog):
         wheel.mark(self)
 
         row = QtWidgets.QHBoxLayout()
-        self.btn_split = QtWidgets.QPushButton(_tr("Split wall"))
-        self.btn_split.setObjectName("room_wall_split")
-        self.btn_split.clicked.connect(self._split)
-        self.btn_corner_away = QtWidgets.QPushButton(_tr("Remove corner"))
-        self.btn_corner_away.setObjectName("room_corner_away")
-        self.btn_corner_away.clicked.connect(self._corner_away)
-        self.btn_offset = QtWidgets.QPushButton(_tr("Offset wall"))
-        self.btn_offset.setObjectName("room_wall_offset")
-        self.btn_offset.setToolTip(_tr("Moves the selected wall. Plus: outwards, this makes a niche. Minus: "
-                                       "inwards. Split first, then offset one piece."))
-        self.btn_offset.clicked.connect(self._offset)
-        # open wall (user 2026-11-30, D538): only a corner, one wall or an open
-        # kitchen
-        self.btn_is_open = QtWidgets.QPushButton(_tr("Wall open"))
-        self.btn_is_open.setObjectName("room_wall_is_open")
-        self.btn_is_open.setCheckable(True)
-        self.btn_is_open.setToolTip(_tr("There is no wall here. The line only closes the floor plan. Without "
-                                        "windows, sockets and slope."
-                                      ))
-        self.btn_is_open.clicked.connect(self._is_open)
-        row.addWidget(self.btn_split)
-        row.addWidget(self.btn_offset)
-        row.addWidget(self.btn_corner_away)
-        row.addWidget(self.btn_is_open)
         self.lbl_error = QtWidgets.QLabel("")
         self.lbl_error.setObjectName("room_error")
         self.lbl_error.setStyleSheet("color: #d04040;")
-        row.addSpacing(12)
         row.addWidget(self.lbl_error, 1)
         # what the colours mean (user 2026-11-17)
         def square(color, margin=None):
@@ -241,13 +240,12 @@ class RoomDialog(QtWidgets.QDialog):
         self.btn_apply = QtWidgets.QPushButton(_tr("Apply"))
         self.btn_apply.setObjectName("room_apply")
         self.btn_apply.clicked.connect(self.apply)
-        for b in (self.btn_split, self.btn_offset, self.btn_corner_away, self.btn_survey, self.btn_delete,
-                  self.btn_cancel, self.btn_apply):
+        for b in (self.btn_survey, self.btn_delete, self.btn_cancel, self.btn_apply):
             b.setAutoDefault(False)
             b.setDefault(False)
-        # in the large view instead of Cancel/Apply: close only that (user
+        # beside a wall instead of Cancel/Apply: only back (user
         # 2026-11-29: Apply closed the whole room)
-        self.btn_back = QtWidgets.QPushButton(_tr("Back to all walls"))
+        self.btn_back = QtWidgets.QPushButton(_tr("Back to the floor plan"))
         self.btn_back.setObjectName("room_back")
         self.btn_back.setAutoDefault(False)
         self.btn_back.clicked.connect(lambda: self.zoom_toggle())
@@ -259,6 +257,8 @@ class RoomDialog(QtWidgets.QDialog):
         bottom.addWidget(self.btn_apply)
         vb.addLayout(bottom)
         self._state()
+
+    RIGHT, RIGHT_WALL = 400, 270       # width of the right side: floor plan, one wall
 
     # ── Data ─────────────────────────────────────────────────────────────
     def floor_plan(self, k):
@@ -291,6 +291,22 @@ class RoomDialog(QtWidgets.QDialog):
         if top_max is not None:
             top = [(t, min(z, top_max)) for t, z in top]
         return [(top[0][0], bottom)] + top + [(top[-1][0], bottom)]
+
+    def _cut_now(self):
+        """Names of the cabinets that reach into a slope of the room drawn here."""
+        out = set()
+        for k in self.cabinets:
+            try:
+                if self.DS.free(k, self.r) is not None:
+                    out.add(k.Name)
+            except Exception:
+                pass
+        return out
+
+    def shape_old(self, k):
+        """The built shape does not show what the room drawn here makes of the
+        cabinet (cut by a slope, or no longer)."""
+        return bool(getattr(k, "FollowsRoofSlope", False)) or k.Name in self.cut or k.Name in self._cut_built
 
     def own_top_edge(self, k, hull):
         """Top (world) of a cabinet with its own height."""
@@ -431,6 +447,10 @@ class RoomDialog(QtWidgets.QDialog):
         r = self.r
         kind = key[0]
         n = R.count(r)
+        if kind == "cut":
+            # typed while splitting: from the left or right corner of the wall
+            self.split_at(key[1], R.wall_length(r, key[1]) - v if key[2] else v)
+            return
         if kind == "length":
             if key[1] >= n - 1 or v < R.MIN_WALL:
                 return
@@ -445,9 +465,6 @@ class RoomDialog(QtWidgets.QDialog):
             r = dict(r, ceiling_height=v)
         elif kind == "clearance":
             r = dict(r, clearance=max(0.0, v))
-        elif kind == "offset":
-            self.offset(key[1], v)
-            return
         elif kind == "wt" and len(key) == 6 and key[3] == "m":
             # measured side (D521): ("wt", wall, id, "m", axis, key)
             if v < 0:
@@ -487,6 +504,8 @@ class RoomDialog(QtWidgets.QDialog):
             self.selection = ("slope", i)
         elif action == "slope_away":
             sch.pop(str(i), None)
+            if self.selection == ("slope", i):
+                self.selection = ("wall", i)
         self._new(dict(self.r, slopes=sch))
 
     def select(self, what):
@@ -506,8 +525,29 @@ class RoomDialog(QtWidgets.QDialog):
             self.selection = ("wall_item", what[1], what[2])
         else:
             self.selection = (what[0], what[1])
+        if self.wall_selected() is not None and not self.zoom:
+            self.middle = self.wall_selected()      # new items go there
+        elif self.selection and self.selection[0] == "cabinet" and not self.zoom:
+            # the front view shows the wall it stands at
+            w = self.wall_from(self.cabinet(self.selection[1]))
+            self.middle = self.middle if w is None else w
         self._state()
         self._row_load()
+
+    def wall_selected(self):
+        """The selected wall, also if its slope is selected."""
+        return self.selection[1] if self.selection and self.selection[0] in ("wall", "slope") else None
+
+    def slope_enter(self):
+        """Slope at the selected wall: create it if needed, then type (user
+        2026-12-16: easy to enter)."""
+        i = self.wall_selected()
+        if i is None or R.is_open(self.r, i):
+            return
+        if str(i) not in (self.r.get("slopes") or {}):
+            self.button("slope_extra", i)
+        self.select(("slope", i))
+        self.wall_fields.start()
 
     # ── Chosen cabinet (4c) ──────────────────────────────────────────────
     def cabinet(self, name):
@@ -584,9 +624,7 @@ class RoomDialog(QtWidgets.QDialog):
         k = self.cabinet(name)
         if k is None:
             return
-        if name not in self._old:
-            self._old[name] = (k.Placement.copy(), int(k.RoomWall), float(k.RoomDistance),
-                               bool(k.RoomFromRight), float(k.RoomFromWall), bool(k.RoomTurned))
+        self._remember(k)
         if wall is not None and int(k.RoomWall) != int(wall):
             k.RoomWall = int(wall)
         if distance is not None and abs(float(k.RoomDistance) - float(distance)) > 0.01:
@@ -602,10 +640,11 @@ class RoomDialog(QtWidgets.QDialog):
             self.doc.recompute()
             self._hulls[name] = self._hulls_from(k)
             try:
+                # built with the room in the file, not with the one drawn here
                 if self.DS.free(k) is not None:
-                    self.cut.add(name)
+                    self._cut_built.add(name)
                 else:
-                    self.cut.discard(name)
+                    self._cut_built.discard(name)
             except Exception:
                 pass
         self._floor_plan[name] = self.DS.world_floor_plan(k)
@@ -642,8 +681,11 @@ class RoomDialog(QtWidgets.QDialog):
         QtCore.QTimer.singleShot(0, _from_front)
 
     def reject(self):
+        if self.drawing.cutting():
+            self.split_cancel()
+            return
         # Esc in the large view: close only that
-        if self.zoom or self.plan_large:
+        if self.zoom:
             self.zoom_toggle()
             return
         self._back()
@@ -664,17 +706,66 @@ class RoomDialog(QtWidgets.QDialog):
         self._state()
 
     def _split(self):
-        if self.selection and self.selection[0] == "wall":
-            i = self.selection[1]
-            self._wall_renumber(R.wall_numbers_split(R.count(self.r), i))
-            self._new(R.wall_split(self.r, i))
-            self.selection = None
+        """Asks in the floor plan for the new corner; again: cancels."""
+        if self.drawing.cutting():
+            self.split_cancel()
+            return
+        self.zoom = False
+        self._state()
+        self.drawing.cut_start(self.wall_selected())
+        self.drawing.place_bar()
+        self.lbl_help.setText(_tr("Click in the floor plan where the new corner goes. Or point at the wall and type "
+                                  "the length from the nearer corner, then Enter. Esc cancels."))
+
+    def split_cancel(self):
+        self._state()
+
+    def split_at(self, i, at):
+        """New corner on wall i, at mm from its left corner. The piece for a niche
+        stays selected, so it can be offset right away."""
+        l = R.wall_length(self.r, i)
+        if not (R.MIN_WALL - 0.01 <= at <= l - R.MIN_WALL + 0.01):
             self._state()
+            self.lbl_error.setText(_tr("Each piece must be at least {0} mm long.").format(f"{R.MIN_WALL:.0f}"))
+            return
+        self._wall_renumber(R.wall_numbers_split(R.count(self.r), i))
+        for k in self.cabinets:
+            if self.wall_from(k) == i:
+                self._cabinet_split(k, i, at, l)
+        r = R.wall_split(self.r, i, at)
+        # a piece between two straight corners (second split), else the shorter one
+        n = R.count(r)
+        straight = [abs(w - 180.0) < 0.1 for w in R.inner_angle(r)]
+        piece = min((i, i + 1), key=lambda j: (not (straight[j] and straight[(j + 1) % n]), R.wall_length(r, j)))
+        self._new(r)
+        self.selection = ("wall", piece)
+        self.middle = piece
+        self._state()
+
+    def _cabinet_split(self, k, i, at, l):
+        """The cabinet stays where it is: behind the new corner it belongs to the
+        new wall, the distance counts from the new corner."""
+        right, d, b = bool(k.RoomFromRight), float(k.RoomDistance), float(k.Width)
+        left = l - d - b if right else d
+        if left >= at - 0.5:
+            self._remember(k)
+            k.RoomWall = i + 2
+            if not right:
+                k.RoomDistance = max(0.0, left - at)
+        elif right:
+            self._remember(k)
+            if at - left - b >= 0.0:
+                k.RoomDistance = at - left - b
+            else:
+                # stands across the corner: only from the left it keeps its place
+                k.RoomFromRight = False
+                k.RoomDistance = max(0.0, left)
 
     def _is_open(self):
-        if not (self.selection and self.selection[0] == "wall"):
+        i = self.wall_selected()
+        if i is None:
             return
-        i = self.selection[1]
+        self.selection = ("wall", i)
         self._new(R.set_open(self.r, i, not R.is_open(self.r, i)))
         self._state()
 
@@ -687,56 +778,65 @@ class RoomDialog(QtWidgets.QDialog):
             self._new(R.corner_remove(self.r, i))
 
     def _offset(self):
-        """Field for the offset at the chosen wall (niche)."""
-        if not (self.selection and self.selection[0] == "wall"):
-            return
-        i = self.selection[1]
-        pa, pb, _i = next(w for w in self.drawing.plan()["walls"] if w[2] == i)
-        m = (pa + pb) / 2.0
-        self.drawing._edit(("offset", i), 0.0, QtCore.QRectF(m.x() - 30, m.y() - 10, 60, 20))
+        """Asks for the distance, in the bar at the wall."""
+        self.wall_bar.ask_distance(self.wall_bar.offset.isChecked())
+        self.drawing.place_bar()
+
+    def _offset_by(self, sign):
+        i = self.wall_selected()
+        v = float(self.wall_bar.distance.value())
+        if i is not None and v > 0:
+            self.offset(i, sign * v)
 
     def offset(self, i, depth):
         """Push wall i outwards (plus) or inwards (minus)."""
         if abs(depth) < 0.5:
             return
         r, numbers = R.wall_offset(self.r, i, depth)
-        if R.error(r):
+        f = R.error(r)
+        if f:
+            self._state()
+            self.lbl_error.setText(_tr(f))
             return
         self._wall_renumber(numbers)
         self._new(r)
         self.selection = ("wall", numbers[i])
+        self.middle = numbers[i]
         self._state()
 
     def _wall_renumber(self, numbers):
         """Cabinets at a wall keep their wall when the numbers shift (split, corner
         away, offset)."""
-        import room_placement
+        self.middle = numbers.get(self.middle % R.count(self.r), self.middle)
         for k in self.cabinets:
             w = int(getattr(k, "RoomWall", 0) or 0)
             if w <= 0 or (w - 1) not in numbers:
                 continue
             new = numbers[w - 1] + 1
             if new != w:
-                if k.Name not in self._old:
-                    self._old[k.Name] = (k.Placement.copy(), w, float(k.RoomDistance), bool(k.RoomFromRight),
-                                         float(k.RoomFromWall), bool(k.RoomTurned))
+                self._remember(k)
                 k.RoomWall = new
+
+    def _remember(self, k):
+        """Where the cabinet stood when the window opened, for Cancel."""
+        if k.Name not in self._old:
+            self._old[k.Name] = (k.Placement.copy(), int(k.RoomWall), float(k.RoomDistance),
+                                 bool(k.RoomFromRight), float(k.RoomFromWall), bool(k.RoomTurned))
 
     def _state(self):
         f = R.error(self.r)
         self.lbl_error.setText(_tr(f) if f else "")
         self.btn_apply.setEnabled(not f)
-        self.btn_split.setEnabled(bool(self.selection and self.selection[0] == "wall"))
-        self.btn_offset.setEnabled(bool(self.selection and self.selection[0] == "wall"))
-        self.btn_corner_away.setEnabled(bool(self.selection and self.selection[0] == "corner") and R.count(self.r) > 3)
-        wall_ = self.selection[1] if self.selection and self.selection[0] == "wall" else None
-        self.btn_is_open.setEnabled(wall_ is not None)
-        self.btn_is_open.blockSignals(True)
-        self.btn_is_open.setChecked(wall_ is not None and R.is_open(self.r, wall_))
-        self.btn_is_open.blockSignals(False)
+        self.btn_split.setChecked(False)
+        self.wall_bar.ask_distance(False)
         self.btn_delete.setEnabled(R.present(R.read(self.doc)))
         self.btn_survey.setEnabled(not R.present(R.read(self.doc)))
-        large = bool(self.zoom or self.plan_large)
+        self.cut = self._cut_now()
+        large = bool(self.zoom)
+        self.right.setFixedWidth(self.RIGHT_WALL if large else self.RIGHT)
+        self.lbl_preview.setText(f"<b>{view_title(self.r, self.middle % R.count(self.r))}</b>")
+        for w in (self.lbl_preview, self.preview_small):
+            w.setVisible(not large)
         self.btn_back.setVisible(large)
         for b in (self.btn_survey, self.btn_delete, self.btn_cancel, self.btn_apply):
             b.setVisible(not large)
@@ -746,52 +846,52 @@ class RoomDialog(QtWidgets.QDialog):
             if t_ is None:
                 self.selection = None
         self.part_fields.show(self.selection[1] if t_ is not None else None, t_)
+        self.wall_fields.show_wall(self.wall_selected())
+        self.side.setCurrentWidget(self.part_fields if self.wall_selected() is None else self.wall_fields)
         if self.draft:
             self.lbl_help.setText(_tr("No room yet. Click a number, type the value, Enter. Apply creates the room."
                                        ))
         else:
-            self.lbl_help.setText(_tr("Click a number, type the value, Enter. Click a wall in the floor plan: "
-                                      "it comes to the bottom middle. Click a cabinet, then a wall: it stands "
-                                      "with its back against it. Window, door, socket: click below or drag "
-                                      "onto a wall."
-                                       ))
+            self.lbl_help.setText(_tr("Window, door, socket: click a picture below or drag it onto the wall. The small "
+                                      "floor plan at the top left: click a wall to see it, click into the middle "
+                                      "to go back.") if self.zoom else
+                                  _tr("Click a wall: its buttons appear next to it. Drag a wall: it moves into the "
+                                      "room or outwards. Click a number, type the value, Enter. Click a cabinet, "
+                                      "then a wall: it stands with its back against it."))
         self.drawing.new_plan()
+        self.preview_small.new_plan()
 
     # ── Views (D481) ─────────────────────────────────────────────────────
+    def plan_direction(self):
+        """Direction that runs to the right in the floor plan: the first wall when
+        the window opened. It stays, also when walls are split or removed."""
+        if self._plan_dir is None:
+            self._plan_dir = R.wall_normal(self.r, 0)[1]
+        return self._plan_dir
+
     def middle_set(self, j):
         self.middle = int(j) % R.count(self.r)
         self._state()
 
     def zoom_toggle(self):
-        """Large (wall or floor plan) <-> all views."""
-        if self.zoom or self.plan_large:
-            self.zoom = self.plan_large = False
-        else:
-            self.zoom = True
-        self._state()
-
-    def plan_large_set(self, at):
-        """Only the floor plan, large (place items in the room)."""
-        self.plan_large = bool(at)
-        if at:
-            self.zoom = False
-        self.drawing.setFocus()
+        """The wall <-> the floor plan."""
+        self.zoom = not self.zoom
         self._state()
 
     def show_large(self, j):
         """This wall alone and large (D484)."""
         self.middle = int(j) % R.count(self.r)
         self.zoom = True
-        self.plan_large = False
         self.drawing.setFocus()
-        self._state()
+        self.selection = None       # a selected cabinet must not move to this wall
+        self.select(("wall", self.middle))
 
     # ── Windows, doors, sockets, water (D472, D477) ──────────────────────
     def wall_item(self, j, tid):
         import wall_items
         return next((t for t in wall_items.at_wall(self.r, j) if t.get("id") == tid), None)
 
-    def wall_item_extra(self, j, t, large=False):
+    def wall_item_extra(self, j, t):
         import wall_items
         if R.is_open(self.r, j) and t.get("kind") not in wall_items.ALSO_IS_OPEN:
             # open wall (D538): there is no wall there
@@ -799,9 +899,8 @@ class RoomDialog(QtWidgets.QDialog):
             self.drawing.update()
             return
         self.selection = ("wall_item", j, t["id"])
-        if large:
-            self.middle, self.zoom, self.plan_large = int(j), True, False
-            self.drawing.setFocus()
+        self.middle = int(j)
+        self.drawing.setFocus()
         self._new(wall_items.set_(self.r, j, wall_items.at_wall(self.r, j) + [t]))
 
     def wall_item_change(self, j, tid, **values):

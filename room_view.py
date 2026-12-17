@@ -1,26 +1,21 @@
 """
-room_view.py - the drawing in the "Raum" window (user 2026-11-28, D481,
-replaces front/side/top from room step 1b, D278).
+room_view.py - the drawing in the "Raum" window (D481; one large drawing
+instead of four small ones: user 2026-12-16).
 
-At the top the floor plan, rotated so the selected wall lies at the top.
-Below it three wall views at the same scale, the way you stand in the
-room and turn your head: on the left the neighbouring wall on the left,
-in the middle the selected wall, on the right the neighbouring wall on
-the right. Clicking a wall in the floor plan puts it in the middle.
-Double click on the middle view: only that one, large (zoom).
+Either the floor plan or one wall, always large:
+  - floor plan: it always stays the same way round (user 2026-12-15).
+    Click a wall: its buttons appear next to it (room_wall_panel.WallBar),
+    its slope on the right. Drag a wall: it moves into the room or
+    outwards. Double click: the wall large. Below it the items that stand
+    on the floor (drain, pipe, pillar, beam, step).
+  - wall: with windows, doors, sockets and the cabinets in front of it;
+    the slopes of the neighbouring walls in profile at the corners, with
+    their numbers and "+ Slope" / "x Slope". The floor plan is a small map at
+    the top left: click a wall there to change to it, click into the map to go
+    back. Buttons to the neighbouring walls on both sides.
 
-In the views:
-  - the wall face up to the ceiling at the wall; what you see of a
-    slope above it, orange
-  - the slopes of the neighbouring walls in profile, with their numbers
-    (knee wall, 2nd height, distance, pitch) and "+ Slope" / "× Slope"
-    at the corner; every slope only in one view
-  - windows, doors, sockets, switches, water (D477): pick the button at
-    the top, then click on the wall; dragging moves; the selected item
-    shows its dimensions as numbers; double click: all values; Del deletes
-  - the cabinets in front of the wall with their real outline
-
-Click a number, type, Enter (Esc cancels), as before. The data is held
+A selected item shows its dimensions as numbers; dragging moves it; Del
+deletes it. Click a number, type, Enter (Esc cancels). The data is held
 by the RoomDialog (dlg.r, dlg.selection, dlg.middle, dlg.zoom).
 """
 
@@ -45,6 +40,8 @@ _ROOM = QtGui.QColor(128, 128, 128, 25)
 _KINK = QtGui.QColor(220, 120, 30)
 _FOLLOWS = QtGui.QColor(70, 130, 200, 120)
 _ACCENT = QtGui.QColor(40, 120, 220)
+_WRONG = QtGui.QColor(210, 40, 40)
+_MAP = (150.0, 110.0)     # size of the small floor plan beside a wall
 
 _COLORS = {"window": QtGui.QColor(90, 160, 230), "door": QtGui.QColor(150, 100, 55),
            "socket": QtGui.QColor(90, 90, 90), "switch": QtGui.QColor(90, 90, 90),
@@ -184,6 +181,12 @@ def image(kind):
     return QtGui.QIcon(pm)
 
 
+def view_title(r, i):
+    """Heading of a wall seen from the room: left and right are as one stands
+    there, for the front wall the other way round than in the floor plan."""
+    return _tr("Wall {0}, seen from inside").format(R.wall_name(r, i, _tr))
+
+
 class RoomDrawing(QtWidgets.QWidget):
     """Draws dlg.r; clicks go to dlg.set_ / dlg.button / dlg.select."""
 
@@ -199,6 +202,13 @@ class RoomDrawing(QtWidgets.QWidget):
         self._over_slope = None
         self._hover = None
         self._plan = None
+        # splitting a wall: {"wall": i, "at": mm from its left corner or None}
+        self._cut = None
+        # dragging a wall: {"wall", "start", "n", "s", "depth", "room", "moved"}
+        self._wall_pull = None
+        # field closed by a mouse press: (key, plan the user clicked on)
+        self._before = None
+        self._cut_done = False      # the last click split a wall
         self.setMouseTracking(True)
         self.setFocusPolicy(QtCore.Qt.StrongFocus)
         self.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Expanding)
@@ -206,33 +216,31 @@ class RoomDrawing(QtWidgets.QWidget):
 
     def new_plan(self):
         self._plan = None
+        self._cut = None
+        self._wall_pull = None
+        self.place_bar()
         self.update()
 
     def resizeEvent(self, ev):
         self._plan = None
         super().resizeEvent(ev)
+        self.place_bar()
 
-    # ── Layout: floor plan at the top, three wall views below ────────────
+    # ── Layout: the floor plan or one wall ───────────────────────────────
     def row(self):
-        n = R.count(self.dlg.r)
-        m = int(self.dlg.middle) % n
-        if getattr(self.dlg, "plan_large", False):
-            return []
-        if self.dlg.zoom:
-            return [m]
-        return [(m - 1) % n, m, (m + 1) % n]
+        """The walls shown as a view: none (floor plan) or one."""
+        return [int(self.dlg.middle) % R.count(self.dlg.r)] if self.dlg.zoom else []
 
     def _location(self):
+        import wall_items
         r = self.dlg.r
-        n = R.count(r)
-        m = int(self.dlg.middle) % n
         zoom = bool(self.dlg.zoom)
         row = self.row()
         fm = self.fontMetrics()
         th = fm.height() + 4
-        # Floor plan rotated: wall m runs along the top from left to right
-        _a, u, _n = R.wall_normal(r, m)
-        c, sn = u
+        W, Hh = self.width(), self.height()
+        # The floor plan keeps its direction: the first wall runs along the top
+        c, sn = self.dlg.plan_direction()
 
         def rot(x, y):
             return x * c + y * sn, -x * sn + y * c
@@ -244,53 +252,40 @@ class RoomDrawing(QtWidgets.QWidget):
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
         X, Y, H = max(x1 - x0, 1.0), max(y1 - y0, 1.0), max(z_max, 1.0)
-        lengths = [R.wall_length(r, j) for j in row]
-        L = max(sum(lengths), 1.0)
-        # between the views: one knee wall dimension with number per side (the
-        # two neighbours meet in the gap)
-        g = 2 * (_DIM + 8 + fm.horizontalAdvance("00000"))
-        # below the views: distance of the 2nd height, then the image row
-        # (window, door, ...) for placing (D483)
-        row_h = 2 * (th + 10) + 4
-        bottom = 2 * _DIM + 2 * th
-        # above the views: title and buttons at the ceiling
-        over = 2 * th + 10
-        plan_margin = _DIM + th + 6
-        # fixed bar ◀ Left | Wall Back | Right ▶ | Large (D486) and the
-        # images: at the bottom, always at the same place (user 2026-11-29: at
-        # the top they were far away)
-        strip = th + 12
-        block = strip + row_h + 6
-        W, Hh = self.width(), self.height()
-        plan_large = bool(getattr(self.dlg, "plan_large", False))
-        if plan_large:
-            # only the floor plan, large (items in the room: pillar, drain, ...)
-            zoom = False
-            plan_h = th + 2 * plan_margin
-            sp = max(min((W - 2 * _MARGIN - 2 * plan_margin) / X,
-                         (Hh - 2 * _MARGIN - block - plan_h) / Y), 0.005)
-            s = sp
-            H = 0.0
-        elif zoom:
-            s = min((W - 2 * _MARGIN - 2 * g) / L, (Hh - 2 * _MARGIN - block - over - bottom) / H)
-            sp = s
-            plan_h = 0.0
+        # images (window, door, ...) in one row at the bottom (D483): only what
+        # belongs into this drawing
+        block = th + 10
+        y_b = Hh - _MARGIN - (th + 6)
+        group, title = (wall_items.WALL_IMAGES + ("pipe",), _tr("Wall:")) if zoom else \
+            (wall_items.ROOM_IMAGES, _tr("Floor, room:"))
+        bw = [fm.horizontalAdvance(_tr(wall_items.NAMES[a])) + 36 for a in group]
+        tw = fm.horizontalAdvance(title) + 8
+        x_b = (W - sum(bw) - 4 * (len(bw) - 1) - tw) / 2.0 + tw
+        images = []
+        for a, b_ in zip(group, bw):
+            images.append((QtCore.QRectF(x_b, y_b, b_, th + 6), a))
+            x_b += b_ + 4
+        views, floor, s = {}, 0.0, 1.0
+        if zoom:
+            # beside the wall: the map, the buttons to the neighbours, dimensions
+            side = 30.0 + _MAP[0]
+            over, bottom = 2 * th + 10, 2 * _DIM + 2 * th
+            l = R.wall_length(r, row[0])
+            free = Hh - 2 * _MARGIN - block - over - bottom
+            s = max(min((W - 2 * _MARGIN - 2 * side) / l, free / H), 0.005)
+            floor = _MARGIN + over + (free + H * s) / 2.0
+            views[row[0]] = ((W - l * s) / 2.0, l)
+            sp = max(min(_MAP[0] / X, _MAP[1] / Y), 0.0005)
+            ox_p, oy_p = _MARGIN + 6.0, _MARGIN + 6.0
+            plan_rect = QtCore.QRectF()
         else:
-            # the floor plan is only for orientation: its own scale, at most
-            # just under a third of the height (D484), the walls get the rest
-            free = Hh - 2 * _MARGIN - block - th - 2 * plan_margin - over - bottom
-            s_width = (W - 2 * _MARGIN - 3 * g) / L
-            sp = max(min(s_width, (W - 2 * _MARGIN - 2 * plan_margin) / X, 0.3 * free / Y), 0.005)
-            s = min(s_width, (free - Y * sp) / H)
-            plan_h = th + 2 * plan_margin
-        s = max(s, 0.005)
-        height = (0 if zoom else Y) * sp + H * s + plan_h + over + bottom
-        if plan_large:
-            height = Y * sp + plan_h
-        oy = max(_MARGIN, (Hh - block - height) / 2.0)
-        block_y = Hh - _MARGIN - block
-        ox_p = (W - X * sp) / 2.0
-        oy_p = oy + th + plan_margin
+            # room around the plan for the dimensions and the buttons of a wall
+            mx, my = _DIM + th + 6 + 110, _DIM + th + 6 + 50
+            area = QtCore.QRectF(_MARGIN, _MARGIN, W - 2 * _MARGIN, Hh - 2 * _MARGIN - block)
+            sp = max(min((area.width() - 2 * mx) / X, (area.height() - 2 * my) / Y), 0.005)
+            ox_p = area.center().x() - X * sp / 2.0
+            oy_p = area.center().y() - Y * sp / 2.0
+            plan_rect = QtCore.QRectF(0, 0, W, area.bottom())
 
         def ob(x, y):
             xr, yr = rot(x, y)
@@ -304,31 +299,10 @@ class RoomDrawing(QtWidgets.QWidget):
             xr = (q.x() - ox_p) / sp + x0
             yr = y1 - (q.y() - oy_p) / sp
             return xr * c - yr * sn, xr * sn + yr * c
-        floor = oy + plan_h + (0 if zoom else Y * sp) + over + H * s
-        width = L * s + g * (len(row) - 1)
-        x = (W - width) / 2.0
-        views = {}
-        for j, l in zip(row, lengths):
-            views[j] = (x, l)
-            x += l * s + g
-        plan_rect = QtCore.QRectF(0, 0, W, oy_p + Y * sp + plan_margin) if not zoom else QtCore.QRectF()
-        # images below the views, two rows: at the wall / in the room
-        # (D483, D488), centred in the window
-        import wall_items
-        images = []
-        y_b = block_y + strip + 6
-        for group, title in ((wall_items.WALL_IMAGES, _tr("Wall:")), (wall_items.ROOM_IMAGES, _tr("Floor, room:"))):
-            bw = [fm.horizontalAdvance(_tr(wall_items.NAMES[a])) + 36 for a in group]
-            tw = fm.horizontalAdvance(title) + 8
-            x_b = (W - sum(bw) - 4 * (len(bw) - 1) - tw) / 2.0 + tw
-            for a, b_ in zip(group, bw):
-                images.append((QtCore.QRectF(x_b, y_b, b_, th + 6), a))
-                x_b += b_ + 4
-            y_b += th + 10
         return {"s": s, "sp": sp, "th": th, "images": images, "ob": ob, "ob_vec": ob_vec, "ob_inv": ob_inv,
-                "row": row, "middle": m,
-                "views": views, "floor": floor, "H": H, "zoom": zoom, "plan_rect": plan_rect,
-                "title_top": QtCore.QPointF(ox_p, oy + th - 4), "strip_y": block_y + strip / 2.0}
+                "row": row, "views": views, "floor": floor, "H": H, "zoom": zoom, "plan_rect": plan_rect,
+                "map": QtCore.QRectF(ox_p - 6, oy_p - 6, X * sp + 12, Y * sp + 12) if zoom else None,
+                "title_top": QtCore.QPointF(_MARGIN, _MARGIN + fm.ascent())}
 
     def f_wall(self, L, j):
         ox, _l = L["views"][j]
@@ -373,8 +347,8 @@ class RoomDrawing(QtWidgets.QWidget):
         fm = self.fontMetrics()
         th = L["th"]
         plan = {"faces": [], "lines": [], "numbers": [], "texts": [], "buttons": [],
-                "walls": [], "corners": [], "cabinets": [], "title": [], "parts": [], "views": [],
-                "arrows": [], "slopes": [], "images": L["images"], "strong": set(), "outer": set(),
+                "walls": [], "names": [], "corners": [], "cabinets": [], "title": [], "parts": [], "views": [],
+                "map": None, "slopes": [], "images": L["images"], "strong": set(), "outer": set(),
                 "parts_plan": [], "clip": {}, "parts_before": []}
 
         def box(middle, text):
@@ -447,9 +421,12 @@ class RoomDrawing(QtWidgets.QWidget):
                 plan["texts"].append((tr, title))
             return rect
 
-        if not L["zoom"]:
+        if L["zoom"]:
+            if L["map"] is not None:
+                self._map_plan(plan, L, th, button)
+            self._views_plan(plan, L, fm, th, box, number, button, dim)
+        else:
             self._floor_plan_plan(plan, L, fm, th, box, number, dim)
-        self._views_plan(plan, L, fm, th, box, number, button, dim)
         self._free_push(plan, th)
         return plan
 
@@ -469,6 +446,26 @@ class RoomDrawing(QtWidgets.QWidget):
                 other.append(rect)
             new.append((rect, key, w, t, free))
         plan["numbers"] = new
+
+    def _map_plan(self, plan, L, th, button):
+        """The small floor plan beside a wall, and the ways to the other walls."""
+        r = self.dlg.r
+        n = R.count(r)
+        m = L["row"][0]
+        ob = L["ob"]
+        plan["map"] = (L["map"], QtGui.QPolygonF([ob(*p) for p in R.corners(r)]),
+                       [QtGui.QPolygonF([ob(*p) for p in self.dlg.floor_plan(k)]) for k in self.dlg.cabinets],
+                       [(ob(*a), ob(*b), i) for i, (a, b) in enumerate(R.walls(r))], m)
+        back = QtCore.QPointF(0.0, L["map"].bottom() + 6 + th / 2.0)
+        fm = self.fontMetrics()
+        y = L["floor"] - th
+        for text, action, i, right in (
+                (_tr("Floor plan"), "zoom", m, False),
+                ("◀ " + R.wall_name(r, (m - 1) % n, _tr), "middle", (m - 1) % n, False),
+                (R.wall_name(r, (m + 1) % n, _tr) + " ▶", "middle", (m + 1) % n, True)):
+            w = (fm.horizontalAdvance(text) + 10) / 2.0
+            button(QtCore.QPointF(self.width() - _MARGIN - w if right else _MARGIN + w,
+                                  back.y() if action == "zoom" else y), text, action, i)
 
     def _floor_plan_plan(self, plan, L, fm, th, box, number, dim):
         r = self.dlg.r
@@ -493,6 +490,8 @@ class RoomDrawing(QtWidgets.QWidget):
             band = band.intersected(room_path)
             plan["faces"].append((band, "slope"))
             plan["slopes"].append((band, i, None))
+        def tw_name(t):
+            return self.fontMetrics().horizontalAdvance(t) + 10
         for i, (a, b) in enumerate(R.walls(r)):
             pa, pb = ob(*a), ob(*b)
             plan["walls"].append((pa, pb, i))
@@ -504,7 +503,15 @@ class RoomDrawing(QtWidgets.QWidget):
             name = R.wall_name(r, i, _tr)
             if R.is_open(r, i):
                 name = _tr("{0} (open)").format(name)
-            plan["texts"].append((box(middle - outer * (th * 0.8), name), name))
+            # inside at the wall, short walls next to each other one below the other
+            for step in range(4):
+                rect = box(middle - outer * (th * 0.8), name).translated(-outer.x() * (tw_name(name) / 2.0 - th * 0.3),
+                                                                         0.0)
+                rect = rect.translated(-outer.x() * step * th, -outer.y() * step * th)
+                if not any(rect.intersects(e[0]) for e in plan["names"]):
+                    plan["texts"].append((rect, name))
+                    plan["names"].append((rect, i))
+                    break       # no room at all (tiny niche): the name is on the right when selected
         for k, w in enumerate(R.inner_angle(r)):
             pq = ob(*corners[k])
             plan["corners"].append((pq, k, w, 1 <= k <= n - 2))
@@ -571,27 +578,18 @@ class RoomDrawing(QtWidgets.QWidget):
                         s_m = s_ref if not edge else (s0 + s1) / 2.0
                         dim(w_(s_m, 0.0), w_(s_m, d_ref), QtCore.QPointF(0, 0), f"{d_ref:.0f}",
                              ("wt", i, tid, "from_wall"), d_ref, True, title=_tr("from the wall"))
-        # View direction: an arrow from the middle of the room at the middle wall
-        m = L["middle"]
-        a, b = R.walls(r)[m]
-        _a, _u, nn = R.wall_normal(r, m)
-        target = ob((a[0] + b[0]) / 2.0 + nn[0] * 250.0, (a[1] + b[1]) / 2.0 + nn[1] * 250.0)
-        start = ob((a[0] + b[0]) / 2.0 + nn[0] * 1100.0, (a[1] + b[1]) / 2.0 + nn[1] * 1100.0)
-        if room_path.contains(start) and room_path.contains(target):
-            plan["arrows"].append((start, target))
 
     def _views_plan(self, plan, L, fm, th, box, number, button, dim):
         import wall_items
         r = self.dlg.r
         n = R.count(r)
         row = L["row"]
-        m = L["middle"]
+        m = row[0]
         all_s = r.get("slopes") or {}
         active = {i for i, _s in R.slopes(r)}
         dh = float(r["ceiling_height"])
         s_ = L["s"]
-        # every slope (and every "+ Slope") only in one view: first
-        # the middle one, then left, then right
+        # the slopes of the neighbours (and "+ Slope") in profile at the corner
         assignment = {}
         for j in sorted(row, key=lambda q: 0 if q == m else 1 + row.index(q)):
             for k in range(n):
@@ -606,48 +604,16 @@ class RoomDrawing(QtWidgets.QWidget):
             # exactly at the wall: the wall's own slope cuts it down to the
             # knee wall there
             return R.view_at(r, j, t, 12)
-        right_outer = row[-1] if row else None
+        right_outer = row[-1]
         sel0 = self.dlg.selection
         part_selected = bool(sel0 and sel0[0] == "wall_item")
-        # bar at the top, always at the same place (D486)
-        bold = QtGui.QFont(self.font())
-        bold.setBold(True)
-        left_n, right_n = R.wall_name(r, (m - 1) % n, _tr), R.wall_name(r, (m + 1) % n, _tr)
-        t_m = _tr("Wall {0}").format(R.wall_name(r, m, _tr))
-        large = L["zoom"] or bool(getattr(self.dlg, "plan_large", False))
-        parts_l = [("◀ " + left_n, "middle", (m - 1) % n), (t_m, None, None),
-                   (right_n + " ▶", "middle", (m + 1) % n)]
-        if large:
-            parts_l.append((_tr("All walls"), "zoom", m))
-        else:
-            parts_l += [(_tr("Wall large"), "zoom", m), (_tr("Floor plan large"), "plan_large", m)]
-        widths = [(QtGui.QFontMetrics(bold).horizontalAdvance(t) + 6) if a is None else
-                   (fm.horizontalAdvance(t) + 10) for t, a, _i in parts_l]
-        x_l = (self.width() - sum(widths) - 14 * (len(widths) - 1)) / 2.0
-        y_l = L["strip_y"]
-        for (t, a, i), b_ in zip(parts_l, widths):
-            if a is None:
-                plan["title"].append((QtCore.QPointF(x_l + 3, y_l + fm.ascent() / 2.0 - 1), t, "middle"))
-            else:
-                button(QtCore.QPointF(x_l + b_ / 2.0, y_l), t, a, i)
-            x_l += b_ + 14
         for j in row:
             f = self.f_wall(L, j)
             ox, l = L["views"][j]
-            name = R.wall_name(r, j, _tr)
-            # title above the view: the middle one blue, the others grey;
-            # rotating happens in the bar at the top (D486)
+            # title above the view
             upper = f(0.0, L["H"]) + QtCore.QPointF(0, -th * 1.5)
-            t_ = _tr("Wall {0}").format(name) if j == m else name
-            e_ = (QtCore.QPointF(upper.x(), upper.y() + fm.ascent() / 2.0), t_)
-            plan["title"].append(e_ + ("middle",) if j == m else e_)
-            if not L["zoom"]:
-                # button "large" next to the title: every view large (user
-                # 2026-11-29: nobody finds the double click)
-                tw_ = QtGui.QFontMetrics(bold).horizontalAdvance(t_)
-                gt = _tr("large")
-                button(QtCore.QPointF(upper.x() + tw_ + 14 + fm.horizontalAdvance(gt) / 2.0, upper.y()),
-                      gt, "large", j)
+            plan["title"].append((QtCore.QPointF(upper.x(), upper.y() + fm.ascent() / 2.0),
+                                  view_title(r, j), "middle"))
             plan["views"].append((QtCore.QRectF(f(0.0, L["H"]), f(l, 0.0)), j))
             # Wall face and what you see of slopes above it
             outl = [f(t, z) for t, z in R.wall_outline(r, j)]
@@ -703,7 +669,7 @@ class RoomDrawing(QtWidgets.QWidget):
                 follows = self.dlg.follow.get(k.Name, False)
                 if follows:
                     pts = self.dlg.preview_wall(k, j, pts) or pts
-                elif bool(getattr(k, "FollowsRoofSlope", False)):
+                elif self.dlg.shape_old(k):
                     pts = self.dlg.preview_wall(k, j, pts, self.dlg.own_top_edge(k, pts)) or pts
                 if len(pts) < 3:
                     continue
@@ -787,22 +753,16 @@ class RoomDrawing(QtWidgets.QWidget):
             t_x = _tr("× Slope")
             bw = fm.horizontalAdvance(t_x) + 10
             button(f(s_c, dh) + QtCore.QPointF(in_ * (bw / 2.0 + 6), th * 0.2), t_x, "slope_away", k)
-        # the own slope of a wall whose numbers are in no visible view
-        # (large): the knee wall at the wall, a note
+        # the wall's own slope: here only the knee wall, all its values and its
+        # side view are on the right
         sel_ = self.dlg.selection
-        if sel_ and sel_[0] == "slope" and sel_[1] in row and sel_[1] not in assignment \
-                and str(sel_[1]) in all_s:
+        if sel_ and sel_[0] == "slope" and sel_[1] in row and str(sel_[1]) in all_s:
             j = sel_[1]
             f = self.f_wall(L, j)
             _ox, l = L["views"][j]
             hw = float(all_s[str(j)]["wall_height"])
             dim(f(l * 0.08, 0.0), f(l * 0.08, hw), QtCore.QPointF(0, 0), f"{hw:.0f}",
                  ("s_wall", j), hw, True, title=_tr("Knee wall"), strong=True)
-            note = _tr("Distance and 2nd height: in the view {0} or {1}").format(
-                R.wall_name(r, (j - 1) % n, _tr), R.wall_name(r, (j + 1) % n, _tr))
-            tw = fm.horizontalAdvance(note) + 8
-            pt = f(l / 2.0, hw) + QtCore.QPointF(0, -th)
-            plan["texts"].append((QtCore.QRectF(pt.x() - tw / 2.0, pt.y() - th / 2.0, tw, th), note))
         # Windows, doors, sockets, water; red: not fully on the wall
         plan["outer"] = {t.get("id") for _i, t in wall_items.outside(r)}
         sel = self.dlg.selection
@@ -959,13 +919,10 @@ class RoomDrawing(QtWidgets.QWidget):
                 st = QtGui.QPen(QtGui.QColor(130, 130, 130), 1)
             p.setPen(st)
             p.drawLine(a, b)
-        m = self.dlg.middle % max(R.count(self.dlg.r), 1)
         for pa, pb, i in plan["walls"]:
-            selected = sel == ("wall", i)
+            selected = sel in (("wall", i), ("slope", i))
             if selected:
-                color, width = pal.highlight().color(), 5
-            elif i == m:
-                color, width = _ACCENT, 5
+                color, width = _ACCENT, 6
             else:
                 color, width = text, 4
             st = QtGui.QPen(color, width)
@@ -975,15 +932,8 @@ class RoomDrawing(QtWidgets.QWidget):
             st.setCapStyle(QtCore.Qt.RoundCap)
             p.setPen(st)
             p.drawLine(pa, pb)
-        for a, b in plan["arrows"]:
-            p.setPen(QtGui.QPen(_ACCENT, 1.5))
-            p.drawLine(a, b)
-            d = b - a
-            ld = max(math.hypot(d.x(), d.y()), 1e-9)
-            e = d / ld
-            q = QtCore.QPointF(-e.y(), e.x())
-            p.setBrush(_ACCENT)
-            p.drawPolygon(QtGui.QPolygonF([b, b - e * 9 + q * 5, b - e * 9 - q * 5]))
+        if plan["map"]:
+            self._map_paint(p, plan["map"], text)
         # the clicked slope: its profile blue; light under the mouse
         for pf_, k, profile in plan["slopes"]:
             if sel == ("slope", k) and profile:
@@ -1080,6 +1030,8 @@ class RoomDrawing(QtWidgets.QWidget):
                 p.setBrush(QtCore.Qt.NoBrush)
                 p.drawRect(rect.adjusted(-2, -2, 2, 2))
         numbers_paint(True)
+        self._cut_paint(p)
+        self._wall_pull_paint(p)
         if self._hover is not None and self._image_pull is not None:
             self._ghost_paint(p)
         # Image row for placing (D483)
@@ -1101,12 +1053,41 @@ class RoomDrawing(QtWidgets.QWidget):
             p.drawText(rect.adjusted(30, 0, -4, 0), QtCore.Qt.AlignVCenter | QtCore.Qt.AlignLeft,
                        _tr(wall_items.NAMES[kind]))
 
+    def _map_paint(self, p, map_, text):
+        rect, room, cabinets, walls, m = map_
+        p.setPen(QtGui.QPen(self.palette().mid().color(), 1))
+        p.setBrush(self.palette().base())
+        p.drawRoundedRect(rect, 4, 4)
+        p.setPen(QtCore.Qt.NoPen)
+        p.setBrush(_ROOM)
+        p.drawPolygon(room)
+        p.setBrush(_CABINET)
+        for poly in cabinets:
+            p.drawPolygon(poly)
+        for a, b, i in walls:
+            p.setPen(QtGui.QPen(_ACCENT, 5) if i == m else
+                     QtGui.QPen(text, 1, QtCore.Qt.DashLine) if R.is_open(self.dlg.r, i) else QtGui.QPen(text, 2))
+            p.drawLine(a, b)
+        # from where one looks: out of the room at the wall (user 2026-12-16)
+        a, b, _i = walls[m]
+        e = (a + b) / 2.0 - room.boundingRect().center()
+        ld = math.hypot(e.x(), e.y())
+        if ld > 20:
+            e = e / ld
+            q = QtCore.QPointF(-e.y(), e.x())
+            tip = (a + b) / 2.0 - e * 8
+            start = tip - e * min(28.0, ld - 8)
+            p.setPen(QtGui.QPen(_ACCENT, 2))
+            p.drawLine(start, tip - e * 4)
+            p.setBrush(_ACCENT)
+            p.drawPolygon(QtGui.QPolygonF([tip, tip - e * 8 + q * 4.5, tip - e * 8 - q * 4.5]))
+
     def _floor_plan_parts(self, p):
         """Windows and doors as a piece on the wall, sockets and water as a
         point in the floor plan."""
         import wall_items
-        if self.dlg.zoom:
-            return
+        if self.plan()["views"]:
+            return          # a wall, not the floor plan
         r = self.dlg.r
         ob = self._location()["ob"]
         for i, parts in wall_items.all_(r).items():
@@ -1200,6 +1181,10 @@ class RoomDrawing(QtWidgets.QWidget):
         for rect, cur, i, _t in plan["buttons"]:
             if rect.adjusted(-2, -2, 2, 2).contains(pos):
                 return ("button", cur, i)
+        if plan["map"] and plan["map"][0].contains(pos):
+            # the nearest wall on the map, in its middle: back to the floor plan
+            a_, i = min((self._distance(pos, a, b), i) for a, b, i in plan["map"][3])
+            return ("button", "middle", i) if a_ < 14 else ("button", "zoom", i)
         for rect, kind in plan["images"]:
             if rect.contains(pos):
                 return ("image", kind)
@@ -1228,7 +1213,10 @@ class RoomDrawing(QtWidgets.QWidget):
             if math.hypot(pos.x() - pq.x(), pos.y() - pq.y()) < 10:
                 return ("corner", k, w, free)
         for pa, pb, i in plan["walls"]:
-            if self._distance(pos, pa, pb) < 7:
+            if self._distance(pos, pa, pb) < 9:
+                return ("wall", i)
+        for rect, i in plan["names"]:
+            if rect.contains(pos):
                 return ("wall", i)
         for poly, name, _l, _f in reversed(plan["cabinets"]):
             if poly.containsPoint(pos, QtCore.Qt.OddEvenFill):
@@ -1249,6 +1237,9 @@ class RoomDrawing(QtWidgets.QWidget):
         if self._pull is not None:
             self._pull_further(pos, done=False)
             return
+        if self._wall_pull is not None:
+            self._wall_further(pos)
+            return
         if self._part_pull is not None:
             self._part_further(pos)
             return
@@ -1260,6 +1251,14 @@ class RoomDrawing(QtWidgets.QWidget):
             self.setCursor(QtCore.Qt.ClosedHandCursor)
             self.update()
             return
+        if self._cut is not None:
+            if self._field is None:
+                at = self._cut_on(pos)
+                if at is not None:
+                    self._cut = {"wall": at[0], "at": at[1]}
+                    self.update()
+                self.setCursor(QtCore.Qt.CrossCursor if at is not None else QtCore.Qt.ArrowCursor)
+            return
         t = self.hits(pos)
         over = t[1] if t and t[0] == "slope" else None
         if over != self._over_slope:
@@ -1268,6 +1267,10 @@ class RoomDrawing(QtWidgets.QWidget):
             self.update()
         if t and t[0] in ("wall_item", "image"):
             self.setCursor(QtCore.Qt.OpenHandCursor)
+        elif t and t[0] == "wall":
+            _a, _u, nn = R.wall_normal(self.dlg.r, t[1])
+            v = self._location()["ob_vec"](nn[0], nn[1])
+            self.setCursor(QtCore.Qt.SizeVerCursor if abs(v.y()) > abs(v.x()) else QtCore.Qt.SizeHorCursor)
         else:
             self.setCursor(QtCore.Qt.PointingHandCursor if t and t[0] != "view" else QtCore.Qt.ArrowCursor)
 
@@ -1281,40 +1284,33 @@ class RoomDrawing(QtWidgets.QWidget):
         if self._pull is not None:
             self._pull_further(pos, done=True)
             self._pull = None
+        if self._wall_pull is not None:
+            self._wall_done()
         if self._image_pull is not None:
+            import wall_items
             bz, self._image_pull = self._image_pull, None
             self._hover = None
+            j = int(self.dlg.middle) % R.count(self.dlg.r)
+            place = None
             if bz["moved"]:
                 a = self.on_view(pos)
                 g_ = None if a is not None else self.on_floor_plan(pos)
                 if a is not None:
-                    self.dlg.wall_item_extra(a[0], self._new_part(bz["kind"], *a), large=True)
+                    place = (a[0], self._new_part(bz["kind"], *a))
                 elif g_ is not None:
-                    # dropped in the floor plan: at the nearest wall, in the room as
-                    # far away as shown; the wall goes to the middle
-                    j_, t_, d_ = g_
-                    self.dlg.wall_item_extra(j_, self._new_part(bz["kind"], j_, t_, None, d_), large=False)
-                    self.dlg.middle_set(j_)
-                else:
-                    self.update()
+                    # in the floor plan: at the nearest wall, as far away as dropped
+                    place = (g_[0], self._new_part(bz["kind"], g_[0], g_[1], None, g_[2]))
             else:
-                # only clicked: at the wall in the middle of the middle wall
-                # (D483); floor/room in the middle of the room, floor plan large
-                import wall_items
-                j = int(self.dlg.middle) % R.count(self.dlg.r)
-                l = R.wall_length(self.dlg.r, j)
-                if bz["kind"] in wall_items.ROOM_IMAGES:
-                    # floor/room also at the middle wall, not in the middle of the
-                    # room (user 2026-11-29: nobody found the pipe);
-                    # pipe and pillar: the wall large, otherwise the floor plan
-                    self.dlg.wall_item_extra(j, self._new_part(bz["kind"], j, l / 2.0),
-                                           large=bz["kind"] in ("pipe", "pillar"))
-                    if bz["kind"] not in ("pipe", "pillar"):
-                        self.dlg.plan_large_set(True)
-                else:
-                    self.dlg.wall_item_extra(j, self._new_part(bz["kind"], j, l / 2.0), large=True)
-        # an item only clicked: selected, the values are on the right (D493);
-        # large via double click or the "large" button
+                # only clicked: at the middle of the wall shown or chosen last
+                # (D483, user 2026-11-29: not in the middle of the room)
+                d = None if self.dlg.zoom or bz["kind"] != "pipe" else \
+                    float(wall_items.new("pipe_vertical").get("from_wall", 0) or 0)
+                place = (j, self._new_part(bz["kind"], j, R.wall_length(self.dlg.r, j) / 2.0, None, d))
+            if place is not None:
+                self.dlg.wall_item_extra(*place)
+            else:
+                self.update()
+        # an item only clicked: selected, the values are on the right (D493)
         self._part_pull = None
 
     # ── Drag a cabinet along the wall in the floor plan (4c) ─────────────
@@ -1341,6 +1337,103 @@ class RoomDrawing(QtWidgets.QWidget):
         new = z["distance"] + (-mm if z["right"] else mm)
         new = max(0.0, round(new / 10.0) * 10.0)
         self.dlg.space_change(z["name"], distance=new, new_build=done)
+
+    # ── Drag a wall into the room or outwards (user 2026-12-16) ──────────
+    def _wall_start(self, i, pos):
+        _a, _u, nn = R.wall_normal(self.dlg.r, i)
+        L = self._location()
+        self._wall_pull = {"wall": i, "start": pos, "n": L["ob_vec"](-nn[0], -nn[1]), "s": L["sp"],
+                           "depth": 0.0, "room": None, "moved": False, "pos": pos}
+
+    def _wall_further(self, pos):
+        z = self._wall_pull
+        d = pos - z["start"]
+        if not z["moved"]:
+            if math.hypot(d.x(), d.y()) < 5:
+                return
+            z["moved"] = True
+            self.dlg.wall_bar.hide()
+        depth = round((d.x() * z["n"].x() + d.y() * z["n"].y()) / z["s"] / 10.0) * 10.0
+        # level with the next wall but one: stop there, a niche goes back flat
+        depth = next((v for v in R.offset_level(self.dlg.r, z["wall"]) if abs(v - depth) * z["s"] < 6), depth)
+        z.update(depth=depth, pos=pos)
+        z["room"] = R.wall_offset(self.dlg.r, z["wall"], depth)[0] if abs(depth) >= 0.5 else None
+        self.update()
+
+    def _wall_done(self):
+        z, self._wall_pull = self._wall_pull, None
+        if not z["moved"]:
+            return
+        if z["room"] is not None:
+            self.dlg.offset(z["wall"], z["depth"])
+        self.place_bar()
+        self.update()
+
+    def _wall_pull_paint(self, p):
+        z = self._wall_pull
+        if z is None or not z["moved"]:
+            return
+        wrong = z["room"] is not None and bool(R.error(z["room"]))
+        color = _WRONG if wrong else _ACCENT
+        if z["room"] is not None:
+            ob = self._location()["ob"]
+            p.setPen(QtGui.QPen(color, 3, QtCore.Qt.DashLine))
+            p.setBrush(QtCore.Qt.NoBrush)
+            p.drawPolygon(QtGui.QPolygonF([ob(*q) for q in R.corners(z["room"])]))
+        t = (_tr("{0} mm outwards") if z["depth"] > 0 else _tr("{0} mm inwards")).format(f"{abs(z['depth']):.0f}")
+        w, h = self.fontMetrics().horizontalAdvance(t) + 14, self._location()["th"] + 4
+        x = max(0.0, min(z["pos"].x() + 16, self.width() - w))
+        rect = QtCore.QRectF(x, max(0.0, z["pos"].y() - h - 6), w, h)
+        p.setPen(QtGui.QPen(color, 1.5))
+        p.setBrush(self.palette().base())
+        p.drawRoundedRect(rect, 3, 3)
+        p.setPen(color.darker(130))
+        p.drawText(rect, QtCore.Qt.AlignCenter, t)
+
+    def place_bar(self):
+        """The buttons of the selected wall or corner next to it, where they cover
+        neither a number nor a wall."""
+        bar = getattr(self.dlg, "wall_bar", None)
+        if bar is None:
+            return
+        sel = self.dlg.selection
+        wall = self.dlg.wall_selected()
+        if self.dlg.zoom or self.cutting() or (wall is None and not (sel and sel[0] == "corner")):
+            bar.hide()
+            return
+        L = self._location()
+        plan = self.plan()
+        if wall is not None:
+            pa, pb, _i = plan["walls"][wall]
+            _a, _u, nn = R.wall_normal(self.dlg.r, wall)
+            e = L["ob_vec"](-nn[0], -nn[1])
+            m = (pa + pb) / 2.0
+            bar.for_wall(abs(e.x()) > abs(e.y()), R.is_open(self.dlg.r, wall))
+        else:
+            m = plan["corners"][sel[1]][0]
+            d = m - QtCore.QPointF(self.width() / 2.0, self.height() / 2.0)
+            e = d / max(math.hypot(d.x(), d.y()), 1e-9)
+            bar.for_corner(R.count(self.dlg.r) > 3)
+        w, h = float(bar.width()), float(bar.height())
+        taken = [q[0] for q in plan["numbers"]] + [q[0] for q in plan["texts"]] + [q[0] for q in plan["images"]]
+        taken += [QtCore.QRectF(a, b).normalized().adjusted(-5, -5, 5, 5) for a, b, _i in plan["walls"]]
+        first = None
+        for sign in (1.0, -1.0):
+            for extra in range(0, 200, 8):
+                c = m + e * sign * (10.0 + extra + abs(e.x()) * w / 2.0 + abs(e.y()) * h / 2.0)
+                rect = QtCore.QRectF(max(2.0, min(c.x() - w / 2.0, self.width() - w - 2.0)),
+                                     max(2.0, min(c.y() - h / 2.0, self.height() - h - 2.0)), w, h)
+                first = first or rect
+                if not any(rect.intersects(t) for t in taken):
+                    break
+            else:
+                continue
+            break
+        else:
+            rect = first
+        bar.move(rect.topLeft().toPoint())
+        bar.show()
+        bar.raise_()
 
     # ── Drag a wall item (D477) ──────────────────────────────────────────
     def _part_start(self, j, tid, pos, floor_plan=False):
@@ -1392,14 +1485,34 @@ class RoomDrawing(QtWidgets.QWidget):
     def mousePressEvent(self, ev):
         if ev.button() != QtCore.Qt.LeftButton:
             return
-        if self._field is not None:
-            self._field._end(True)
-            return
+        self._cut_done = False
         pos = QtCore.QPointF(ev.pos())
-        t = self.hits(pos)
+        # an open number field: the number is taken and the click counts too (user
+        # 2026-12-15: everything needed two clicks). What was clicked is what the
+        # user saw before the new number moved the drawing
+        if self._field is not None:
+            self._before = (self._field_key, self.plan())
+            self._field._end(True)
+        before, self._before = self._before, None
+        if before and before[0][0] == "cut":
+            return          # the wall is split, this click only ended the field
+        if self._cut is not None:
+            at = self._cut_on(pos)
+            if at is not None:
+                self._cut_done = True       # a double click must not open the large plan
+                self.dlg.split_at(*at)
+                return
+            if self._location()["plan_rect"].contains(pos):
+                return      # too far from a wall: keep asking
+            self.dlg.split_cancel()
+        t = self.hits(pos, before[1] if before else None)
+        if t and t[0] == "number" and before:
+            t = next((("number", e[1], e[2], e[0]) for e in self.plan()["numbers"] if e[1] == t[1] and e[4]), None)
+            if t is None:
+                return
         if not t:
-            # clicked beside the room: close the large view (user 2026-11-29)
-            if self.dlg.zoom or (getattr(self.dlg, "plan_large", False) and not self.in_room(pos)):
+            # clicked beside the wall: back to the floor plan (user 2026-11-29)
+            if self.dlg.zoom:
                 self.dlg.zoom_toggle()
                 return
             self.dlg.select(None)
@@ -1410,13 +1523,9 @@ class RoomDrawing(QtWidgets.QWidget):
             self._edit(t[1], t[2], t[3])
         elif t[0] == "button":
             if t[1] == "middle":
-                self.dlg.middle_set(t[2])
+                self.dlg.show_large(t[2])
             elif t[1] == "zoom":
                 self.dlg.zoom_toggle()
-            elif t[1] == "plan_large":
-                self.dlg.plan_large_set(True)
-            elif t[1] == "large":
-                self.dlg.show_large(t[2])
             else:
                 self.dlg.button(t[1], t[2])
         elif t[0] == "image":
@@ -1436,66 +1545,131 @@ class RoomDrawing(QtWidgets.QWidget):
                 pq = next(e[0] for e in self.plan()["corners"] if e[1] == t[1])
                 self._edit(("angle", t[1]), t[2], QtCore.QRectF(pq.x() - 20, pq.y() - 10, 40, 20))
         elif t[0] == "wall":
-            # in the floor plan: the wall goes to the middle (in the large floor
-            # plan only select, it should not rotate)
+            # in the floor plan: select it, or drag it
             self.dlg.select(t)
-            if not getattr(self.dlg, "plan_large", False):
-                self.dlg.middle_set(t[1])
+            if self.dlg.selection == ("wall", t[1]):
+                self._wall_start(t[1], pos)
         elif t[0] == "slope":
             self.dlg.select(t)
         else:
-            # a view: select the wall; a view on the left or right
-            # goes to the middle (user 2026-11-29)
+            # beside the items on the wall: the wall itself
+            self.dlg.selection = None       # a selected cabinet stays where it is
             self.dlg.select(("wall", t[1]))
-            if not self.dlg.zoom and t[1] != self.dlg.middle % R.count(self.dlg.r):
-                self.dlg.middle_set(t[1])
-
-    def _view_at(self, pos, default):
-        for rect, j in self.plan()["views"]:
-            if rect.contains(pos):
-                return j
-        return default
-
-    def in_room(self, pos):
-        """Does pos lie in the floor plan within the room?"""
-        ob = self._location()["ob"]
-        poly = QtGui.QPolygonF([ob(*q) for q in R.corners(self.dlg.r)])
-        return poly.containsPoint(pos, QtCore.Qt.OddEvenFill)
 
     def mouseDoubleClickEvent(self, ev):
+        if self._cut is not None or self._cut_done:
+            return
         pos = QtCore.QPointF(ev.pos())
         t = self.hits(pos)
-        large = self.dlg.zoom or getattr(self.dlg, "plan_large", False)
-        if t and t[0] == "wall_item":
-            # Double click on the item: its wall large (in the floor plan the
-            # floor plan); the values are already on the right (D493)
-            self._part_pull = None
-            if not large:
-                if len(t) > 3 and t[3] == "floor_plan":
-                    self.dlg.plan_large_set(True)
-                else:
-                    self.dlg.show_large(self._view_at(pos, t[1]))
-        elif t and t[0] == "view":
-            # every view: double click large, again back
-            if self.dlg.zoom:
+        self._part_pull = self._wall_pull = self._pull = None
+        if self.dlg.zoom:
+            if t and t[0] == "view":
                 self.dlg.zoom_toggle()
-            else:
-                self.dlg.show_large(t[1])
-        elif t is None or t[0] in ("wall", "cabinet"):
-            # Double click in the floor plan: it large / all again
-            L = self._location()
-            if getattr(self.dlg, "plan_large", False):
-                self.dlg.zoom_toggle()
-            elif L["plan_rect"].contains(pos):
-                self.dlg.plan_large_set(True)
+        elif t and t[0] in ("wall", "slope"):
+            self.dlg.show_large(t[1])
+        elif t and t[0] == "cabinet":
+            # its wall large
+            wall = self.dlg.wall_from(self.dlg.cabinet(t[1]))
+            if wall is not None:
+                self.dlg.show_large(wall)
+
+    # ── Split a wall (user 2026-12-15): point at the place or type the length ──
+    def cut_start(self, wall=None):
+        """Asks for the new corner. wall: shown there first, in its middle."""
+        l = R.wall_length(self.dlg.r, wall) if wall is not None else 0.0
+        self._cut = {"wall": wall, "at": l / 2.0} if l >= 2 * R.MIN_WALL else {"wall": None, "at": None}
+        self.setFocus()
+        self.update()
+
+    def cutting(self):
+        return self._cut is not None
+
+    def _cut_on(self, pos):
+        """(wall, mm from its left corner) for the mouse in the floor plan, None
+        away from the walls. Whole cm from the nearer corner."""
+        L = self._location()
+        if not L["plan_rect"].contains(pos):
+            return None
+        best = None
+        for pa, pb, i in self.plan()["walls"]:
+            a = self._distance(pos, pa, pb)
+            if a < 40 and R.wall_length(self.dlg.r, i) >= 2 * R.MIN_WALL and (best is None or a < best[0]):
+                best = (a, i)
+        if best is None:
+            return None
+        i = best[1]
+        l = R.wall_length(self.dlg.r, i)
+        t = R.on_wall_from(self.dlg.r, i, *L["ob_inv"](pos))[0]
+        t = round(t / 10.0) * 10.0 if t <= l / 2.0 else l - round((l - t) / 10.0) * 10.0
+        return i, max(R.MIN_WALL, min(l - R.MIN_WALL, t))
+
+    def _cut_dims(self):
+        """[(rect, length, nearer corner?, from the right?)] and the new corner."""
+        i, at = self._cut["wall"], self._cut["at"]
+        L = self._location()
+        a, b = R.walls(self.dlg.r)[i]
+        l = R.wall_length(self.dlg.r, i)
+        _a, u, nn = R.wall_normal(self.dlg.r, i)
+        inner = L["ob_vec"](nn[0], nn[1])
+        fm, th = self.fontMetrics(), L["th"]
+        q = L["ob"](a[0] + u[0] * at, a[1] + u[1] * at)
+        out = []
+        for end, v, right in ((L["ob"](*a), at, False), (L["ob"](*b), l - at, True)):
+            w = fm.horizontalAdvance(f"{v:.0f}") + 12
+            c = (q + end) / 2.0 + inner * (th / 2.0 + 10 + abs(inner.x()) * w / 2.0)
+            out.append((QtCore.QRectF(c.x() - w / 2.0, c.y() - th / 2.0, w, th), v,
+                        right == (at > l / 2.0), right))
+        return out, q
+
+    def _cut_paint(self, p):
+        if self._cut is None or self._cut["wall"] is None or self.dlg.zoom:
+            return
+        dims, q = self._cut_dims()
+        p.setPen(QtGui.QPen(QtGui.QColor(255, 255, 255), 2))
+        p.setBrush(_ACCENT)
+        p.drawEllipse(q, 8, 8)
+        for rect, v, near, _right in dims:
+            p.setPen(QtGui.QPen(_ACCENT if near else QtGui.QColor(90, 90, 90), 1.5))
+            p.setBrush(QtGui.QColor(225, 237, 252) if near else self.palette().base())
+            p.drawRoundedRect(rect, 3, 3)
+            p.setPen(QtGui.QColor(20, 60, 140) if near else self.palette().text().color())
+            p.drawText(rect, QtCore.Qt.AlignCenter, f"{v:.0f}")
+
+    def _cut_key(self, ev):
+        """Digit: type the length from the nearer corner; Enter: split here; Esc."""
+        k = ev.key()
+        if k == QtCore.Qt.Key_Escape:
+            self.dlg.split_cancel()
+        elif self._cut["wall"] is None:
+            return False
+        elif k in (QtCore.Qt.Key_Return, QtCore.Qt.Key_Enter):
+            self.dlg.split_at(self._cut["wall"], self._cut["at"])
+        elif ev.text().isdigit():
+            rect, v, _near, right = next(e for e in self._cut_dims()[0] if e[2])
+            self._edit(("cut", self._cut["wall"], right), v, rect)
+            self._field.setText(ev.text())
+        else:
+            return False
+        return True
+
+    def event(self, ev):
+        # while splitting, digits, Enter and Esc belong to the drawing, not to
+        # the FreeCAD shortcuts
+        if ev.type() == QtCore.QEvent.ShortcutOverride and self._cut is not None and (
+                ev.text().isdigit() or ev.key() in _Field._KEYS):
+            ev.accept()
+            return True
+        return super().event(ev)
 
     def keyPressEvent(self, ev):
+        if self._cut is not None and self._cut_key(ev):
+            return
         k = ev.key()
         sel = self.dlg.selection
         if k in (QtCore.Qt.Key_Delete, QtCore.Qt.Key_Backspace) and sel and sel[0] == "wall_item":
             self.dlg.wall_item_away(sel[1], sel[2])
             return
-        if k == QtCore.Qt.Key_Escape and (self.dlg.zoom or getattr(self.dlg, "plan_large", False)):
+        if k == QtCore.Qt.Key_Escape and self.dlg.zoom:
             self.dlg.zoom_toggle()
             return
         super().keyPressEvent(ev)
@@ -1519,6 +1693,10 @@ class RoomDrawing(QtWidgets.QWidget):
 
         def end(ok):
             text = field.text().strip()
+            # the mouse press that takes the focus away comes to us right after
+            if self._before is None and QtWidgets.QApplication.mouseButtons() != QtCore.Qt.NoButton:
+                self._before = (key, self.plan())
+                QtCore.QTimer.singleShot(0, self._before_away)
             self._field = None
             self._field_key = None
             self.update()
@@ -1530,8 +1708,63 @@ class RoomDrawing(QtWidgets.QWidget):
         field.show()
         field.setFocus()
 
+    def _before_away(self):
+        self._before = None
+
     def field(self):
         return self._field
+
+
+class WallPreview(RoomDrawing):
+    """The selected wall with its cabinets from the front, small beside the floor
+    plan (user 2026-12-16: "that is what I would naturally see"). Only to look
+    at; a click shows the wall large."""
+
+    def __init__(self, dlg):
+        super().__init__(dlg)
+        self.setObjectName("room_wall_preview")
+        self.setMinimumSize(200, 130)
+        self.setMaximumHeight(260)
+        self.setMouseTracking(False)
+        self.setFocusPolicy(QtCore.Qt.NoFocus)
+        self.setCursor(QtCore.Qt.PointingHandCursor)
+        self.setToolTip(_tr("Click: this wall large"))
+
+    def row(self):
+        return [int(self.dlg.middle) % R.count(self.dlg.r)]
+
+    def _location(self):
+        r, row = self.dlg.r, self.row()
+        l = R.wall_length(r, row[0])
+        H = max([float(r["ceiling_height"])] + [self.dlg.z_top(k) for k in self.dlg.cabinets])
+        W, Hh = self.width() - 12.0, self.height() - 12.0
+        s = max(min(W / l, Hh / max(H, 1.0)), 0.001)
+        return {"s": s, "sp": s, "th": self.fontMetrics().height() + 4, "images": [], "row": row,
+                "views": {row[0]: (6.0 + (W - l * s) / 2.0, l)}, "floor": 6.0 + (Hh + H * s) / 2.0, "H": H,
+                "zoom": True, "plan_rect": QtCore.QRectF(), "map": None}
+
+    def _plan_new(self):
+        plan = super()._plan_new()
+        for name in ("numbers", "buttons", "texts", "title"):
+            plan[name] = []
+        plan["lines"] = [e for e in plan["lines"] if e[2] in ("floor", "wall", "ceiling")]
+        return plan
+
+    def place_bar(self):
+        pass            # the buttons belong to the floor plan
+
+    def mousePressEvent(self, ev):
+        if ev.button() == QtCore.Qt.LeftButton:
+            self.dlg.show_large(self.dlg.middle)
+
+    def mouseMoveEvent(self, ev):
+        pass
+
+    def mouseReleaseEvent(self, ev):
+        pass
+
+    def mouseDoubleClickEvent(self, ev):
+        pass
 
 
 # Values per kind for the fields on the right (D477, D493)
@@ -1594,13 +1827,10 @@ class PartFields(QtWidgets.QFrame):
     selected item, repeat, delete. Without a selection a note.
     Every change applies immediately (dlg.wall_item_values)."""
 
-    WIDTH = 270
-
     def __init__(self, dlg):
         super().__init__()
         self.dlg = dlg
         self.setObjectName("room_part_fields")
-        self.setFixedWidth(self.WIDTH)
         self.setFrameShape(QtWidgets.QFrame.StyledPanel)
         self._lay = QtWidgets.QVBoxLayout(self)
         self._lay.setContentsMargins(10, 10, 10, 10)
@@ -1640,10 +1870,9 @@ class PartFields(QtWidgets.QFrame):
         self._fields = {}
         self._lay.addWidget(self._content)
         if t is None:
-            forth = QtWidgets.QLabel(_tr("Click an item: its values are shown here.\n\nNew item: click a "
-                                         "picture below or drag it onto a wall.\n\nLarge: double click on a "
-                                         "view or the button „large“."
-                                       ))
+            forth = QtWidgets.QLabel(_tr("Click a wall or an item: its values are shown here.\n\nNew item: click a "
+                                         "picture below or drag it into the drawing.\n\nWindows, doors and "
+                                         "sockets: double click on the wall."))
             forth.setObjectName("room_part_note")
             forth.setWordWrap(True)
             vb.addWidget(forth)
@@ -1703,12 +1932,12 @@ class PartFields(QtWidgets.QFrame):
         away.setObjectName("wall_item_delete")
         away.setAutoDefault(False)
         away.clicked.connect(lambda: self.dlg.wall_item_away(j, t.get("id")))
-        # back: nothing selected any more, all walls (user 2026-11-29: only
-        # Delete was there, "Back to all walls" was searched for at the bottom)
+        # back: nothing selected any more, the floor plan (user 2026-11-29: only
+        # Delete was there, the way back was searched for at the bottom)
         done = QtWidgets.QPushButton(_tr("Done"))
         done.setObjectName("wall_item_done")
         done.setAutoDefault(False)
-        done.setToolTip(_tr("Clear the selection, back to all walls."))
+        done.setToolTip(_tr("Clear the selection, back to the floor plan."))
         done.clicked.connect(self._done)
         hb = QtWidgets.QHBoxLayout()
         hb.addWidget(away)
@@ -1879,7 +2108,7 @@ class PartFields(QtWidgets.QFrame):
 
     def _done(self):
         self._now()
-        if self.dlg.zoom or self.dlg.plan_large:
+        if self.dlg.zoom:
             self.dlg.zoom_toggle()
         self.dlg.select(None)
 

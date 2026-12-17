@@ -339,8 +339,12 @@ class FrontTab:
             sub, self._sub = self._sub, None
             sub.removeEventFilter(sub.findChild(_Close))
             view.hide()
-            mdi.removeSubWindow(sub)
-            sub.deleteLater()
+            # not mdi.removeSubWindow: it leaves the tab without a parent and
+            # shown, it flashed as a window of its own (user 2026-12-16)
+            sub.hide()
+            holder = QtWidgets.QWidget()
+            sub.setParent(holder)
+            holder.deleteLater()
             if self._sub_3d is not None and self._sub_3d in mdi.subWindowList():
                 mdi.setActiveSubWindow(self._sub_3d)
                 if self._max_3d:

@@ -30,15 +30,15 @@ _tr = i18n.translator("feature_switches")
 
 # Name, commands, default (on/off) per feature. Change here before a
 # release. R1 (D334-D340, user 2026-12-13): cabinet editor + simple cut
-# list on; R2 worktop/fillers/attach, R3 drawings/material/cutting plan,
+# list; R2 (0.2.0, 2026-12-17): worktop/fillers/attach on. Still off: R3 drawings/material/cutting plan,
 # R4 connectors/cut-outs, R5 room, R6 planner; single drawer, appliance
 # space and single board stay private.
 FUNCTIONS = {
     "drawer": (_tr("Drawer"), ["SchrankDesigner_DrawerNew", "SchrankDesigner_DrawerEdit"], False),
     "appliance_space":    (_tr("Appliance space"), ["SchrankDesigner_ApplianceSpaceNew", "SchrankDesigner_ApplianceSpaceEdit"], False),
     "board":      (_tr("Single board"), ["SchrankDesigner_BoardNew", "SchrankDesigner_BoardEdit"], False),
-    "attach":   (_tr("Cabinets side by side"), ["SchrankDesigner_CabinetAttach", "SchrankDesigner_CabinetMove"], False),
-    "worktop": (_tr("Worktop over several cabinets"), ["SchrankDesigner_Worktop"], False),
+    "attach":   (_tr("Cabinets side by side"), ["SchrankDesigner_CabinetAttach", "SchrankDesigner_CabinetMove"], True),
+    "worktop": (_tr("Worktop over several cabinets"), ["SchrankDesigner_Worktop"], True),
     "room":        (_tr("Room and roof slopes"), ["SchrankDesigner_RoofSlope"], False),
     "cutting":   (_tr("Cut list"), ["SchrankDesigner_CutList"], True),
     "drawings":   (_tr("Drawings"), ["SchrankDesigner_Svg", "SchrankDesigner_OverallSvg"], False),
@@ -46,7 +46,7 @@ FUNCTIONS = {
     "planner":     (_tr("Send to Furnier-Planer"), ["SchrankDesigner_PlannerSend"], False),
     # without own commands: only rows, buttons, tabs and settings pages in
     # the editor (concept 2026-11-23, D334 b); everything is always built
-    "fillers": (_tr("Fillers"), [], False),
+    "fillers": (_tr("Fillers"), [], True),
     "material":    (_tr("Material, decor, grain"), [], False),
     "cutting_plan": (_tr("Cutting plan"), [], False),
     "connectors":   (_tr("Set up connectors"), [], False),

@@ -227,7 +227,6 @@ def spatial_occupied(doc, target, mounting_kind, except_=None):
       wall:  at the height of `target` (only if target itself hangs; next
              to a standing one the height of the new one is still open).
     `except_`: this cabinet does not count (attach cabinet)."""
-    import Part
     target_wall = getattr(target, "AttachMounting", "floor") == "wall"
     if mounting_kind == "wall" and not target_wall:
         return set()
@@ -240,6 +239,31 @@ def spatial_occupied(doc, target, mounting_kind, except_=None):
         hg = _cabinet_total_height(target)
         z0, z1 = 0.4 * hg, 0.6 * hg
     y0, y1 = max(t - 120.0, 0.0), max(t - 20.0, 1.0)
+    return _occupied(doc, target, (("left", (-45.0, -5.0)), ("right", (b + 5.0, b + 45.0))),
+                     (y0, y1), (z0, z1), except_)
+
+
+def below_occupied(doc, target, except_=None):
+    """Whether a cabinet already stands on the floor under the wall cabinet
+    `target` (user 2026-12-14: a base cabinet "below" a hanging one). The
+    same test box as spatial_occupied's floor check, but under target's
+    own width. True for a standing target (nothing can go below it)."""
+    if getattr(target, "AttachMounting", "floor") != "wall":
+        return True
+    b, t = float(target.Width), float(target.Depth)
+    z_basis = float(target.Placement.Base.z)
+    bottom = _z_bottom(target)
+    y0, y1 = max(t - 120.0, 0.0), max(t - 20.0, 1.0)
+    hit = _occupied(doc, target, (("same", (5.0, max(b - 5.0, 6.0))),), (y0, y1),
+                    (bottom + 50.0 - z_basis, bottom + 400.0 - z_basis), except_)
+    return bool(hit)
+
+
+def _occupied(doc, target, regions, y_range, z_range, except_=None):
+    """Names of the regions (name, (x0, x1)) in target's own system where
+    another cabinet's parts reach in (more than 1 mm3)."""
+    import Part
+    (y0, y1), (z0, z1) = y_range, z_range
     other = []
     for o in doc.Objects:
         if o is target or o is except_ or not hasattr(o, "Proxy") or \
@@ -252,7 +276,7 @@ def spatial_occupied(doc, target, mounting_kind, except_=None):
         if parts:
             other.append(Part.makeCompound(parts))
     occupied = set()
-    for side, (x0, x1) in (("left", (-45.0, -5.0)), ("right", (b + 5.0, b + 45.0))):
+    for name, (x0, x1) in regions:
         cuboid = Part.makeBox(x1 - x0, y1 - y0, z1 - z0, FreeCAD.Vector(x0, y0, z0))
         cuboid.Placement = target.Placement
         bb = cuboid.BoundBox
@@ -261,7 +285,7 @@ def spatial_occupied(doc, target, mounting_kind, except_=None):
                 continue
             cut = cuboid.common(form)
             if cut and not cut.isNull() and cut.Volume > 1.0:
-                occupied.add(side)
+                occupied.add(name)
                 break
     return occupied
 
@@ -376,6 +400,13 @@ def apply_attach_at(doc, new):
     if is_new_wall_run and side == "same":
         _apply_wall_attach_direct_at(doc, new, predecessor)
         return
+    if _is_new_floor_run(new, predecessor) and side == "same":
+        # directly below a wall cabinet (user 2026-12-14, D a): the mirror of
+        # "directly above", same x/rotation, backs flush, on the floor
+        base, theta, z = _below_xyz(new, predecessor)
+        KO.place_cabinet_complete(doc, new, FreeCAD.Placement(
+            FreeCAD.Vector(base[0], base[1], z), FreeCAD.Rotation(FreeCAD.Vector(0, 0, 1), theta)))
+        return
 
     corner, v_typ, n_typ = _corner_data(new, predecessor, side)
 
@@ -447,6 +478,18 @@ def _is_new_floor_run(new, predecessor):
             and getattr(predecessor, "AttachMounting", "floor") == "wall")
 
 
+def _below_xyz(new, predecessor):
+    """(base, theta, z) of a standing cabinet directly below the wall
+    cabinet `predecessor`: x and rotation like it, backs flush
+    (+ AttachYOffset), z the floor of its run (_z_bottom)."""
+    v_pl = predecessor.Placement
+    base, theta = KG.place_wall_cabinet_xy(
+        (v_pl.Base.x, v_pl.Base.y), _theta_from_placement(v_pl),
+        float(predecessor.Depth), float(new.Depth),
+        float(getattr(new, "AttachYOffset", 0.0)))
+    return base, theta, _z_bottom(predecessor)
+
+
 def _z_bottom(predecessor):
     """Floor below a wall cabinet: z of the standing cabinet where its wall
     run starts; without one 0 (room floor)."""
@@ -472,6 +515,9 @@ def _expected_position(new):
     predecessor = new.AttachedTo
     side = getattr(new, "AttachSide", "right")
     wall_run = _is_new_wall_run(new, predecessor)
+    if _is_new_floor_run(new, predecessor) and side == "same":
+        base, theta, z = _below_xyz(new, predecessor)
+        return base[0], base[1], z, theta, False
     if wall_run and side == "same":
         v_pl = predecessor.Placement
         base, theta = KG.place_wall_cabinet_xy(

@@ -12,6 +12,8 @@ Differences by kind:
             height, sides start 13 mm lower (y_side=13)
 """
 
+import copy
+
 import FreeCAD
 import Part
 
@@ -37,15 +39,27 @@ def _cut(solid, cutters, simple):
     """solid minus all cutters - unchanged in simple mode."""
     if simple or not cutters:
         return solid
-    return solid.cut(_fuse_list(cutters))
+    return solid.cut(cutters)           # all at once: ~3x as fast as fused first
 
 
-def _fuse_list(shapes):
-    """Fuses a list of shapes into one for an efficient .cut()."""
-    result = shapes[0]
-    for s in shapes[1:]:
-        result = result.fuse(s)
-    return result
+# Boxes with finger joints built last: {(kind, sizes): (shapes, parts)}. The
+# editor rebuilds the cabinet on every change; a box is only built again when its
+# own size changes (user 2026-12-16: 4 s per box, four times per change).
+_KEPT = {}
+_KEPT_MAX = 60
+
+
+def build_kept(builder, *args, simple=False):
+    """builder(*args, simple) -> (shapes, parts), from the kept boxes if there."""
+    if simple:
+        return builder(*args, simple=True)          # plain boxes cost nothing
+    key = (builder.__name__,) + tuple(round(a, 4) if isinstance(a, float) else a for a in args)
+    got = _KEPT.pop(key, None) or builder(*args, simple=False)
+    _KEPT[key] = got                    # the one used last is at the end
+    while len(_KEPT) > _KEPT_MAX:
+        del _KEPT[next(iter(_KEPT))]
+    # copies: the caller moves the shapes and changes the parts
+    return [s.copy() for s in got[0]], copy.deepcopy(got[1])
 
 
 def _box(w, d, h, x=0.0, y=0.0, z=0.0):

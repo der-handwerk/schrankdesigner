@@ -51,6 +51,8 @@ CABINET_PARTS = (
     ("bottom", ("front", "back", "bottom", "top")),
     ("top", ("front", "back", "bottom", "top")),
     ("worktop", ("front", "back", "bottom", "top")),
+    ("end_panel_left", ("front", "back", "top")),
+    ("end_panel_right", ("front", "back", "top")),
 )
 
 
@@ -301,8 +303,9 @@ def from_node(entry, *, geometry_map=None, default=None):
 
 
 def _active(edges):
+    """The edges that get a strip; a band of thickness 0 is none."""
     return [(name, edges[name]) for name in EDGES_NAMES
-            if edges.get(name, {}).get("active")]
+            if edges.get(name, {}).get("active") and float(edges[name].get("thickness") or 0) > 0]
 
 
 def edge_first(edges):

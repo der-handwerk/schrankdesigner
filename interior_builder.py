@@ -45,7 +45,7 @@ import Part
 import cabinet_depth
 import edge_band
 import project
-from drawer_builder import build_drawer_built_in, build_drawer_inner, finger_joints_show
+from drawer_builder import build_drawer_built_in, build_drawer_inner, build_kept, finger_joints_show
 import drawer_builder as DB
 import part_names
 import side_length
@@ -401,7 +401,8 @@ def _read_sk_params(obj):
         "finger_pitch": gf("DrawerFingerPitch"),
         "first_finger": gf("DrawerFirstFinger"),
         # Settings > drawers "Zinken im 3D zeigen" (D16): off = a plain box
-        "simple":       not finger_joints_show(getattr(obj, "Document", None)),
+        "simple":       bool(getattr(obj, "PlainDrawers", False))
+                        or not finger_joints_show(getattr(obj, "Document", None)),
         "distance_thickness": gf("SpacerThickness"),
         "distance_height": gf("SpacerHeight"),
         "distance_depth": gf("SpacerDepth"),   # 0 = full drawer depth
@@ -537,7 +538,8 @@ def _build_fronts_node(node, bounds, p, shapes, parts,
                              p, shapes, parts, ax0, ax1, 0, 0,
                              skp=skp, node=node, doors_info=doors_info,
                              sk_box_height=h_i, front_id=front_id_i,
-                             sk_exact=bool(slot.get("exact")), sk_nl=int(slot.get("nl") or 0))
+                             sk_exact=bool(slot.get("exact")), sk_nl=int(slot.get("nl") or 0),
+                             path=path, slot=i)
         elif front == "inner_drawer":
             # Distance at the bottom (e.g. bottom panel + gap to the compartment
             # bottom), gap between stacked drawers AND to the compartment top; a
@@ -580,7 +582,8 @@ def _build_fronts_node(node, bounds, p, shapes, parts,
                              p, shapes, parts, ax0, ax1, az0_i, az1_i,
                              skp=skp, node=node, doors_info=doors_info,
                              sk_box_height=box_i, front_id=front_id_i,
-                             sk_exact=bool(exact_actual[i]) if i < len(exact_actual) else False)
+                             sk_exact=bool(exact_actual[i]) if i < len(exact_actual) else False,
+                             path=path, slot=i)
         elif front in ("door_left", "door_right", "door_pair", "drawer"):
             # One stack model for all "real" fronts (door OR SK Eingebaut,
             # structurally the same: an applied door leaf): the OUTER envelope is
@@ -1104,6 +1107,9 @@ def _make_front(front_typ, bounds, p, shapes, parts, ax0, ax1, az0, az1,
             return False
 
         series_short = series
+        # drawer number from the bottom, also when one was left out
+        numbers = ([k["nr"] for k in drawer_boxes] if front_typ in choices.DOORS
+                   else [int(slot) + 1])
         nl_compartment, D_compartment = nl, D
         dz_height = skp["distance_height"]
         for nr, (z, h_slot, exact, nl_slot) in enumerate(slots, start=1):
@@ -1133,8 +1139,8 @@ def _make_front(front_typ, bounds, p, shapes, parts, ax0, ax1, az0, az1,
                     system, h_sys, nl, bounds["x0"] + ds_left, LB_eff, y_pos, z_sys, skp.get("kd", 19.0))
             else:
                 try:
-                    box_shapes, box_parts = builder(
-                        W, h_slot, D, T, skp["bottom_thickness"], BH,
+                    box_shapes, box_parts = build_kept(
+                        builder, W, h_slot, D, T, skp["bottom_thickness"], BH,
                         skp["groove_depth"], skp["finger_pitch"], skp["first_finger"], exact,
                         simple=skp.get("simple", False))
                 except Exception:
@@ -1147,6 +1153,13 @@ def _make_front(front_typ, bounds, p, shapes, parts, ax0, ax1, az0, az1,
                 offset = FreeCAD.Vector(x_off, y_pos, z)
                 for s in box_shapes:
                     s.translate(offset)
+            # where this drawer really sits, for the editor (compartment_page.
+            # PositionRows): compartment, number from the bottom, underside and
+            # height straight from the built box
+            z_box = min(s.BoundBox.ZMin for s in box_shapes if s)
+            h_box = max(s.BoundBox.ZMax for s in box_shapes if s) - z_box
+            place = {"path": list(path), "nr": numbers[nr - 1],
+                     "box": [round(z_box, 1), round(h_box, 1)]}
             shapes.extend(box_shapes)
             for bp in box_parts:
                 if bp.get("type") != "hardware_item":       # Hettich side walls stay hardware
@@ -1196,6 +1209,7 @@ def _make_front(front_typ, bounds, p, shapes, parts, ax0, ax1, az0, az1,
                 for bp in box_parts:
                     if bp.get("type") == "hardware_item":
                         bp["runner"] = {
+                            **place,
                             "z": round(hole_row, 1),
                             "profile": [[a, b, round(z_sys + c, 2), round(z_sys + d, 2)] for a, b, c, d in
                                        HS.runner_profile(system, LB_eff, nl, skp.get("kd", 19.0))],
@@ -1212,6 +1226,7 @@ def _make_front(front_typ, bounds, p, shapes, parts, ax0, ax1, az0, az1,
                           "series": series, "nl": nl, "l": nl, "b": 0, "d": 0,
                           "unit_name": "Paar", "type": "hardware_item", "front_id": front_id,
                           "runner": {
+                              **place,
                               "z": round(actro_calc.hole_z(z + BH), 1),
                               # Placeholder (user 2026-11-22: "on the bottom and side"): at the side
                               # in the gap next to the box, under the bottom inside next to the box wall
@@ -1972,7 +1987,9 @@ def get_interior_door_positions(obj):
     bounds = compute_ia_bounds(obj)
     divider.resolve_equal(root, bounds)
     p   = _read_door_params(obj)
-    skp = _read_sk_params(obj)
+    # only the door positions are wanted: never finger joints here (the front view
+    # asks while it paints, user 2026-12-16)
+    skp = dict(_read_sk_params(obj), simple=True)
     on_x0, on_x1, on_z1 = _compute_fpl_overlay(obj, p)
     doors_info = []
     _build_fronts_node(root, bounds, p, shapes=[], parts=[],

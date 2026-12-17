@@ -1028,7 +1028,12 @@ class CabinetFeature:
                 obj.Collisions = _coll
 
         except Exception as e:
-            FreeCAD.Console.PrintError(f"[CabinetFeature] Error: {e}\n")
+            # with the place in the code: otherwise nobody can find it afterwards
+            import os
+            import traceback
+            way = traceback.extract_tb(e.__traceback__)[-3:]
+            FreeCAD.Console.PrintError(f"[CabinetFeature] {obj.Label}: {e} (" + " < ".join(
+                f"{os.path.basename(w.filename)}:{w.lineno}" for w in reversed(way)) + ")\n")
 
     def _update_fronts(self, obj, door_filtered):
         """Keeps persistent Front_N objects (one object per door) instead of
@@ -1389,18 +1394,26 @@ class CabinetFeature:
         # Build list: a filler or similar was added, the outer edge
         # moves (D446)
         if prop in ("RoomWall", "RoomDistance", "RoomFromRight", "RoomFromWall", "RoomTurned",
-                    "Depth", "Width", "BuildList") and "Restoring" not in obj.State \
-                and int(getattr(obj, "RoomWall", 0) or 0) > 0:
-            # at the wall (room step 4): place it again after the change
+                    "Depth", "Width", "BuildList", "AttachedTo", "AttachSide") \
+                and "Restoring" not in obj.State:
+            # at the wall (room step 4): place it again after the change; a
+            # change at an attached cabinet can move the whole row off the
+            # side wall (user 2026-12-15)
             import room_placement
-            room_placement.later(obj)
+            first = room_placement.root(obj)
+            if int(getattr(first, "RoomWall", 0) or 0) > 0:
+                room_placement.later(first)
 
         if prop in ("Width", "Height", "Depth", "Placement", "PlinthKind", "PlinthHeight", "FootHeight",
                     "WorktopOverhangFront", "WorktopOverhangBack", "WorktopOverhangLeft",
                     "WorktopOverhangRight", "WorktopThickness", "WorktopWith", "Worktop",
                     "WorktopRoundFront", "WorktopRoundCorners", "WorktopRadius",
                     # the worktop's front follows the visible fronts (A1)
-                    "DoorPosition", "DoorThickness", "DoorSetback", "InteriorData") \
+                    "DoorPosition", "DoorThickness", "DoorSetback", "InteriorData",
+                    # its ends follow filler and outer side (D464, worktop.side_outer;
+                    # user 2026-12-15: added afterwards, the worktop stayed short)
+                    "FillerKindLeft", "FillerKindRight", "FillerWidth", "FillerOverlap",
+                    "CoverPanelLeft", "CoverPanelRight", "CoverPanelThickness") \
                 and "Restoring" not in obj.State:
             # under the worktop of another cabinet: that one rebuilds it
             # (step 3, user 2026-11-21); around a corner also the other row
@@ -1411,6 +1424,8 @@ class CabinetFeature:
                     t.touch()
                 for n in worktop.corner_neighbours(obj):
                     n.touch()
+                # an outer side ends where the fronts of its row are (user 2026-12-16)
+                worktop.outer_sides_follow(obj)
             except Exception:
                 pass
 
@@ -1470,8 +1485,62 @@ class CabinetViewProvider:
     def updateData(self, fp, prop):
         pass
 
+    def _group(self):
+        obj = getattr(self, "Object", None)
+        doc = getattr(obj, "Document", None)
+        return doc.getObject(f"{obj.Name}_Group") if doc is not None else None
+
+    def claimChildren(self):
+        """The cabinet's group shows under the cabinet in the tree (user
+        2026-12-14: one line per cabinet at the top). Display only: the
+        group stays its own object at the top of the document, nothing in
+        the file changes; parts stay clickable."""
+        try:
+            group = self._group()
+        except Exception:
+            return []
+        return [group] if group is not None else []
+
+    def canDragObjects(self):
+        # the group stays under its cabinet
+        return False
+
+    def canDropObjects(self):
+        return False
+
     def onChanged(self, vp, prop):
-        pass
+        # the eye on the cabinet shows/hides its parts (the cabinet has no
+        # shape of its own); the parts keep their own eyes too
+        if prop == "Visibility":
+            try:
+                # not while a file loads: in older files the cabinet's eye
+                # did nothing, it may be off while its parts are shown
+                if getattr(getattr(self, "Object", None), "Document", None) is None or \
+                        self.Object.Document.Restoring:
+                    return
+                group = self._group()
+                if group is not None and bool(group.Visibility) != bool(vp.Visibility):
+                    group.Visibility = bool(vp.Visibility)
+            except Exception:
+                pass
+
+    def onDelete(self, vobj, subelements):
+        """FreeCAD's Delete (R2 point 2, user 2026-12-14): the cabinet takes
+        its parts with it, its neighbours are asked about once
+        (cabinet_delete). False = cancelled."""
+        try:
+            import cabinet_delete
+            return cabinet_delete.on_delete(vobj.Object)
+        except Exception:
+            import traceback
+            FreeCAD.Console.PrintError("SchrankDesigner delete: " + traceback.format_exc() + "\n")
+            return True
+
+    def canDelete(self, obj):
+        """A cabinet that this one hangs on may go: the delete above handles
+        the link (no "objects might break" question)."""
+        import cabinet_delete
+        return cabinet_delete.is_cabinet(obj)
 
     def doubleClicked(self, vobj):
         # Double click (tree or own shape) opens the edit dialog; replaces the

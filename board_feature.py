@@ -60,12 +60,19 @@ class BoardFeature:
             obj.Shape = Part.makeBox(l, b, d)
 
             # build list (one row)
-            obj.BuildList = json.dumps([{
-                "label":  obj.Label,
-                "width": round(l, 1),
-                "depth":  round(b, 1),
-                "height":  round(d, 1),
-            }], ensure_ascii=False)
+            # build list (one row): in the cut list under its "Type /
+            # material" group with that group's default material (user 2026-12-15)
+            part = {"label": obj.Label, "type": "board", "part_id": "board",
+                    "board_kind": str(obj.Kind),
+                    "l": round(l, 1), "b": round(b, 1), "d": round(d, 1)}
+            try:
+                import part_material
+                import project
+                doc = obj.Document
+                part_material.stamp([part], lambda p: project.get(doc, p, ""))
+            except Exception as e:
+                FreeCAD.Console.PrintWarning(f"[BoardFeature] material: {e}\n")
+            obj.BuildList = json.dumps([part], ensure_ascii=False)
 
             self._set_color(obj)
         except Exception as e:

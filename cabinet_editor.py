@@ -1267,6 +1267,7 @@ class CabinetEditor:
         self.doc = obj.Document
         self.new = new
         self._at_name = obj.Name        # for scribe.EDITED (obj may be gone)
+        self._at_input = {}             # scribe fields of the page (_scribe_field)
         # the editor's view of the cabinet (editor rebuild): inputs are bound
         # to the model, the model writes only what changed (update)
         import editor_panels
@@ -1392,6 +1393,7 @@ class CabinetEditor:
         self._lbl_kitchen.setTextFormat(QtCore.Qt.RichText)
         self._lbl_kitchen.setWordWrap(True)
         g.addWidget(self._lbl_kitchen, 8, 1, 1, 4)
+        self._hang_rows(g, bd, 9)
         self._height_state()
         g.setColumnStretch(4, 1)
 
@@ -1435,6 +1437,11 @@ class CabinetEditor:
         iv.setContentsMargins(8, 6, 8, 8)
         iv.setSpacing(6)
         iv.addWidget(dims)
+        self._lbl_wall = QtWidgets.QLabel("", content)
+        self._lbl_wall.setWordWrap(True)
+        self._lbl_wall.setStyleSheet("color: #b26a00;")
+        iv.addWidget(self._lbl_wall)
+        self._rule(self._wall_note)
         iv.addWidget(editor_style.section_frame(k_boards, boards))
         iv.addWidget(self._room_frame)
         self._head_reason = editor_style.Header(
@@ -1663,6 +1670,10 @@ class CabinetEditor:
         # flicker); all in the tooltip
         self._memo.setWordWrap(False)
         self._memo.setFixedHeight(self._memo.fontMetrics().height() + 8)
+        # its text never holds the panel wide: opened with a long note, the
+        # panel stayed 640 px wide and OK/Cancel lay outside (user 2026-12-16)
+        self._memo.setSizePolicy(QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Fixed)
+        self._memo.setMinimumWidth(1)
         self._memo_style = self._memo.styleSheet()
         self._memo.hide()
 
@@ -1747,17 +1758,45 @@ class CabinetEditor:
     #                       own short label before the next field,
     #                       (widget, text) = widget with a different text
 
-    def _kb_rows(self, part_id, edges):
+    def _kb_rows(self, part_id, edges, off=None):
         """Per edge only the choice; thickness and material in a second row below
         it, only for "Eigenes" (user 2026-11-08: the rows were much too wide
-        for little information)."""
+        for little information). off: {edge: tooltip}, grey because nothing
+        can be seen there (in a joint)."""
+        off = off or {}
         row_list = [(_tr("Edge band"), None)]
-        for (k1, t1), (k2, t2) in edges:       # one row per pair, each edge on its own
-            r1, r2 = self._kb_input(part_id, k1), self._kb_input(part_id, k2)
-            row_list.append((t1, [r1[0], t2, r2[0]]))
-            for (co, sp, ed), t in ((r1, t1), (r2, t2)):
+        for row in edges:       # one row per pair (or a single edge), each edge on its own
+            inputs = [(k, t, self._kb_input(part_id, k)) for k, t in row]
+            fields_ = [inputs[0][2][0]]
+            for _k, t, r in inputs[1:]:
+                fields_ += [t, r[0]]
+            row_list.append((inputs[0][1], fields_ if len(fields_) > 1 else fields_[0]))
+            for k, t, (co, sp, ed) in inputs:
+                if k in off:
+                    co.setEnabled(False)
+                    co.setToolTip(off[k])
+                    continue
                 row_list.append(("", lambda co=co, sp=sp, ed=ed, t=t: self._kb_own_row(co, sp, ed, t)))
         return row_list
+
+    def _kb_end_panel_rows(self, side):
+        """Edge band of an end panel (user 2026-12-17: only the worktop's could
+        be set). Top only where the end panel goes up to the top; the bottom
+        stands on the floor."""
+        import worktop
+        edges = [(("front", _tr("Front:")), ("back", _tr("Back:")))]
+        if worktop.end_panel(worktop.carrier(self.obj) or self.obj, side) == "butt_end_panel":
+            edges.append((("top", _tr("Top:")),))
+        return self._kb_rows("end_panel_" + side, edges)
+
+    def _kb_at_end_panel(self):
+        """{edge of the worktop: tooltip} for the ends hidden in the joint with
+        an end panel. With the worktop on top its end stays visible."""
+        import worktop
+        t = worktop.carrier(self.obj) or self.obj
+        return {edge: _tr("This edge is in the joint with the end panel. The end panel's edge band is on its own page.")
+                for edge, side in (("bottom", "left"), ("top", "right"))
+                if worktop.end_panel(t, side) in ("mitre", "butt_end_panel")}
 
     def _kb_input(self, part_id, edge):
         """Edge band of one part edge (entry of CabinetEdgeBands): mode
@@ -1777,6 +1816,10 @@ class CabinetEditor:
         sp.setSingleStep(0.1)                 # also 0.4 paper edge
         sp.setSpecialValueText(_tr("none", "thickness"))
         ed = edge_band_field.EdgeMaterial(doc=self.doc)
+        # without its own the front of an end panel is like the worktop's (user 2026-12-17)
+        like_worktop = edge == "front" and part_id.startswith("end_panel_")
+        if like_worktop:
+            co.setToolTip(_tr("Default: like the front of the worktop."))
 
         def entry():
             e = self.model.entry(prop, path)
@@ -1790,7 +1833,10 @@ class CabinetEditor:
             try:
                 if i == 0:
                     v = self._kb_default.get(edge) or {}
-                    if not v.get("thickness"):
+                    of_worktop = self.model.entry(prop, ("worktop", edge)) if like_worktop else None
+                    if isinstance(of_worktop, dict):
+                        v = of_worktop if of_worktop.get("active") else {}
+                    elif not v.get("thickness"):
                         # banded because the cabinet kind shows this edge
                         # (wall cabinet bottom, cabinet_kinds.visible_bands)
                         import cabinet_kinds
@@ -2342,7 +2388,8 @@ class CabinetEditor:
         bd = self.binder
         typ = bd.choice("PlinthKind")
         height = bd.length("PlinthHeight", 0, 300)
-        rs = bd.length("PlinthSetback", -100, 100)
+        # back as far as the depth allows (user 2026-12-16)
+        rs = bd.length("PlinthSetback", -100, 1500)
         rs.setToolTip(_tr("From the cabinet front edge. Negative: further forward."))
         flush = bd.check("PlinthFlushFronts", _tr("Flush with the fronts"))
         flush.setToolTip(_tr("The plinth panel lines up with the face of the fronts, also when the door "
@@ -2364,6 +2411,8 @@ class CabinetEditor:
             for w in (height, rs, flush):
                 w.setVisible(kind == "plinth_front")
             rs.setEnabled(not self.model.get("PlinthFlushFronts"))
+            # never below the value there: typing a new depth must not change it
+            rs.setMaximum(int(max(plinth_builder.setback_max(self.model.get), rs.value(), 0)))
             for s, cb, sb in sides:
                 cb.setVisible(kind == "plinth_front")
                 sb.setVisible(kind == "plinth_front")
@@ -2389,7 +2438,8 @@ class CabinetEditor:
         model shows its values (model.WORKTOP_SHARED)."""
         bd = self.binder
         at = bd.check("Worktop", _tr("Worktop"))
-        at.setToolTip(_tr("A board on top of the cabinet, e.g. a worktop. It adds to the height."))
+        at.setToolTip(_tr("A board on top of the cabinet, e.g. a worktop. It adds to the height.") + "\n"
+                      + _tr("Off: only this cabinet without it, the worktop left and right stays."))
         ceiling = QtWidgets.QLabel(_tr("Not with „Up to the ceiling“."))
         ceiling.setStyleSheet("color: gray;")
         ceiling._editor_own = True
@@ -2440,7 +2490,8 @@ class CabinetEditor:
             (_tr("End panel"), None),
             *self._ap_end_panel_rows(),
         ] + self._kb_rows("worktop", ((("front", _tr("Front:")), ("back", _tr("Back:"))),
-                                             (("bottom", _tr("Left:")), ("top", _tr("Right:"))))) \
+                                             (("bottom", _tr("Left:")), ("top", _tr("Right:")))),
+                              off=self._kb_at_end_panel()) \
             + self._ap_cut_out_rows()
 
     # short texts: the list stays narrow, the tooltip explains (user
@@ -2483,8 +2534,8 @@ class CabinetEditor:
         """Page of an end panel: kind, height, joint, scribe (as on the worktop
         page) and its cut-outs."""
         return [(_tr("End panel"), None), *self._ap_end_panel_rows(),
-                (_tr("Material (like the worktop):"), self._material_part("worktop"))] \
-            + self._cut_out_rows("end_panel_" + side)
+                *_if("material", lambda: [(_tr("Material (like the worktop):"), self._material_part("worktop"))])] \
+            + self._kb_end_panel_rows(side) + self._cut_out_rows("end_panel_" + side)
 
     def _ap_end_panel_rows(self):
         """End panel left/right: joint, down to the floor or its own height,
@@ -2548,7 +2599,10 @@ class CabinetEditor:
         # Scribe of the worktop at an end with an end panel: grey, there the end
         # panel fits against the wall (user 2026-11-29)
         for x in ("left", "right"):
-            f_ = self._at_input[("worktop", x)]
+            # only on the worktop page; the page of an end panel has no such fields
+            f_ = self._at_input.pop(("worktop", x), None)
+            if f_ is None:
+                continue
             f_.setEnabled(x not in sides)
             f_.setToolTip(_tr("There is an end panel at this end. Its scribe is under End panel.")
                           if x in sides else
@@ -2623,10 +2677,19 @@ class CabinetEditor:
         info.setObjectName("ap_group_info")
         vb.addWidget(info)
         hb = QtWidgets.QHBoxLayout()
-        b1 = QtWidgets.QPushButton(_tr("Over the whole row"))
-        b1.setObjectName("ap_row")
-        b1.setToolTip(_tr("One worktop over all cabinets that stand side by side here."))
-        b1.clicked.connect(self._ap_row)
+        # one button that switches (user 2026-12-15: of two, one never had
+        # anything to do): over the row, once it is there take it off again
+        if worktop.whole_row_pl(self.obj):
+            b1 = QtWidgets.QPushButton(_tr("Remove the whole worktop"))
+            b1.setObjectName("ap_remove")
+            b1.setToolTip(_tr("Takes the worktop off all its cabinets, also around the corner. The tick above only "
+                              "takes it off this cabinet."))
+            b1.clicked.connect(self._ap_remove)
+        else:
+            b1 = QtWidgets.QPushButton(_tr("Over the whole row"))
+            b1.setObjectName("ap_row")
+            b1.setToolTip(_tr("One worktop over all cabinets that stand side by side here."))
+            b1.clicked.connect(self._ap_row)
         b2 = QtWidgets.QPushButton(_tr("Only this cabinet"))
         b2.setObjectName("ap_alone")
         b2.setEnabled(len(g) > 1)
@@ -2720,6 +2783,14 @@ class CabinetEditor:
         worktop.cut_outs_take_along(old, worktop.board_box(t), worktop.group(t))
         self._ap_to_group()
 
+    def _ap_remove(self):
+        import worktop
+        self._before_direct()
+        self.doc.openTransaction(_tr("Remove the whole worktop"))
+        worktop.remove_pl(self.obj)
+        self.doc.commitTransaction()
+        self._ap_to_group()
+
     def _ap_alone(self):
         import worktop
         self._before_direct()
@@ -2777,8 +2848,6 @@ class CabinetEditor:
                           "part stays this size."
                           ))
         # the worktop greys its ends with a side panel (_ap_end_panel_rows)
-        if not hasattr(self, "_at_input"):
-            self._at_input = {}
         self._at_input[(part_id, edge)] = sb
         return sb
 
@@ -3111,6 +3180,18 @@ class CabinetEditor:
         self._room_show()
         self._height_state()
 
+    def _wall_note(self):
+        """Note under the sizes: the cabinet (or one of its row) goes through a
+        wall of the room. The size stays as typed (user 2026-12-16)."""
+        import room_placement
+        try:
+            mm, k = room_placement.through_wall(self.obj)
+            self._lbl_wall.setText(_tr("„{0}“ goes {1} mm through the wall of the room.").format(
+                k.Label, f"{mm:.0f}") if mm > 0 else "")
+            self._lbl_wall.setVisible(mm > 0)
+        except (RuntimeError, ReferenceError):
+            pass                            # editor or cabinet closed meanwhile
+
     def _room_rows(self, rv):
         """Room: wall + distance, island, slope (D245, D277, D292)."""
         import roof_slope
@@ -3141,6 +3222,9 @@ class CabinetEditor:
         wz.addWidget(distance)
         wz.addStretch(1)
         rv.addLayout(wz)
+        lbl_shift = QtWidgets.QLabel("")
+        lbl_shift.setWordWrap(True)
+        rv.addWidget(lbl_shift)
         # island (user 2026-11-19): away from the wall, also turned round
         iz = QtWidgets.QHBoxLayout()
         lbl_from_wall = QtWidgets.QLabel(_tr("Distance from the wall"))
@@ -3186,6 +3270,11 @@ class CabinetEditor:
             at = int(self.model.get("RoomWall") or 0) > 0 and not hangs
             for w in (lbl_distance, frm, distance, lbl_from_wall, from_wall, rotated):
                 w.setEnabled(at)
+            import room_placement
+            mm, end = room_placement.row_shift(obj) if at else (0.0, None)
+            lbl_shift.setVisible(mm > 0)
+            lbl_shift.setText(_tr("The row stands {0} mm further from the side wall, so that „{1}“ does not "
+                                  "go through it.").format(f"{mm:.0f}", end.Label) if mm > 0 else "")
             slope = self.model.ctx.slope_in_room()
             follows.setVisible(slope)
             bottom = slope and bool(self.model.get("FollowsRoofSlope")) \
@@ -4668,6 +4757,7 @@ class CabinetEditor:
             return
         texts = messages.for_(self.obj.Name)
         try:
+            self._memo_width = self.form.width() if self.form is not None else 0
             if texts:
                 row = texts[0] if len(texts) == 1 else \
                     _tr("{0} (+{1} more)").format(texts[0], len(texts) - 1)
@@ -4915,6 +5005,7 @@ class CabinetEditor:
         """After writing: the model reads the cabinet anew (the build can set
         values, e.g. the height from the ceiling)."""
         self._decors = None                  # decors of the new parts list
+        QtCore.QTimer.singleShot(150, self._wall_note)      # the row has moved by then
         self.model.load()
         self.binder.refresh()
         self._inner_state()
@@ -4933,6 +5024,80 @@ class CabinetEditor:
         btn = getattr(self, "_btn_follow", None)
         if btn is not None:
             btn.setEnabled(self.model.get(_model.HAND_SET) not in ("", "[]"))
+
+    def _hang_rows(self, g, bd, row):
+        """Hang height of a wall cabinet on a standing one (R2 point 1, user
+        2026-12-14): the choice of the attach dialog stays editable. Above:
+        underside above the floor or gap above the neighbour; beside:
+        underside above the floor or top edges level, plus. "Moved to the
+        front" next to it, grey at a corner (the corner decides, point 3 a)."""
+        import cabinet_run as KF
+        ref = getattr(self.obj, "AttachedTo", None)
+        if ref is None:
+            return
+        above = getattr(self.obj, "AttachSide", "") == "same"
+        # short texts side by side (user 2026-12-14), the full meaning as tooltip
+        rel_text = (_tr("Above „{0}“") if above else _tr("Level with „{0}“")).format(ref.Label)
+        lbl = QtWidgets.QLabel(_tr("Hang height"))
+        mode = compartment_page.Choice((("absolute", _tr("From the floor")), ("relative", rel_text)),
+                                       self._hang_mode, name="hang_mode")
+        mode.buttons["absolute"].setToolTip(_tr("Underside above the floor"))
+        mode.buttons["relative"].setToolTip(
+            (_tr("Gap above „{0}“") if above else _tr("Top edge level with „{0}“, plus")).format(ref.Label))
+        bd.custom("AttachZMode", mode, mode.set_)
+        sb_z = bd.length("AttachZOffset", -3000, 5000, decimals=1)
+        sb_z.setObjectName("hang_offset")
+        lbl_front = QtWidgets.QLabel(_tr("Moved to the front"))
+        sb_front = bd.length("AttachYOffset", -1000, 1000, decimals=1, sign=-1)
+        sb_front.setObjectName("hang_front")
+        g.addWidget(lbl, row, 0)
+        g.addWidget(mode, row, 1, 1, 4)
+        g.addWidget(sb_z, row + 1, 1)
+        g.addWidget(lbl_front, row + 2, 0)
+        g.addWidget(sb_front, row + 2, 1)
+
+        def state():
+            on = self.model.get("AttachMounting") == "wall" and \
+                getattr(ref, "AttachMounting", "floor") == "floor"
+            for w in (lbl, mode, sb_z, lbl_front, sb_front):
+                w.setVisible(on)
+            if not on:
+                return
+            kitchen = bool(self.model.get("KitchenFollows"))
+            mode.setEnabled(not kitchen)
+            sb_z.setEnabled(not kitchen)
+            tip = _tr("Comes from the kitchen. Switch off „Height from the kitchen“ to set it here.") \
+                if kitchen else ""
+            mode.setToolTip(tip)
+            sb_z.setToolTip(tip)
+            corner = False
+            if not above:
+                try:
+                    corner = bool(KF._corner_data(self.obj, ref, self.obj.AttachSide)[0])
+                except Exception:
+                    corner = False
+            sb_front.setEnabled(not corner)
+            sb_front.setToolTip(_tr("At a corner the corner decides the position.") if corner
+                                else _tr("From the back panel of the neighbour."))
+        self._rule(state)
+
+    def _hang_mode(self, key):
+        """Another way to give the hang height: the offset is converted so
+        the cabinet stays where it hangs now."""
+        import cabinet_run as KF
+        ref = getattr(self.obj, "AttachedTo", None)
+        if ref is None or key == self.model.get("AttachZMode"):
+            return
+        z = float(self.obj.Placement.Base.z)
+        if key == "absolute":
+            offset = z
+        else:
+            top = float(ref.Placement.Base.z) + KF._cabinet_total_height(ref)
+            offset = z - top if getattr(self.obj, "AttachSide", "") == "same" \
+                else z + KF._cabinet_total_height(self.obj) - top
+        self.binder.user("AttachZMode", key)
+        self.binder.user("AttachZOffset", round(offset, 1))
+        self.binder.refresh({"AttachZMode", "AttachZOffset", "KitchenFollows"})
 
     def _height_state(self):
         """If the cabinet follows the ceiling, the height comes from the ceiling
@@ -5046,6 +5211,10 @@ class CabinetEditor:
         if away or getattr(self, "_to", False):
             self._timer.stop()
             return
+        if self.gone():
+            # its cabinet went another way than Delete (e.g. undo)
+            self.close_deleted()
+            return
         now = self._state()
         if now != self._last:
             self._last = now
@@ -5134,7 +5303,7 @@ class CabinetEditor:
     def _switch(self, other, obj_name, sub):
         """Click on another cabinet (D463): close this one like OK, then open the
         other one's editor on the clicked part."""
-        if getattr(self, "_to", False):
+        if getattr(self, "_to", False) or getattr(self, "_closing", False):
             return
         try:
             other.Name
@@ -5179,14 +5348,32 @@ class CabinetEditor:
                 w.viewport().installEventFilter(self._size_filter)
             vp = self._outer_roles.viewport()
             top = self._roles.mapTo(vp, QtCore.QPoint(0, 0)).y() + self._outer_roles.verticalScrollBar().value()
+            if self._memo_width != self.form.width():
+                self._notes_show()              # shortened to the width of now
             bottom = (self._memo.height() + 12) if self._memo.isVisible() else 12
             self._roles.setFixedHeight(max(300, vp.height() - top - bottom))
         except RuntimeError:
             pass
 
     def accept(self):
-        if getattr(self, "_to", False):     # already closed (e.g. button and Esc)
-            return True
+        return self._once(self._accept)
+
+    def reject(self):
+        return self._once(self._reject)
+
+    def _once(self, end):
+        """OK / Cancel only once: the rebuild inside handles events, and a second
+        click waiting there (cabinet and group are selected one after the other)
+        closed the editor in the middle of the first OK (2026-12-15)."""
+        if getattr(self, "_to", False) or getattr(self, "_closing", False):
+            return True                     # already closed (e.g. button and Esc)
+        self._closing = True
+        try:
+            return end()
+        finally:
+            self._closing = False           # after an error it can be tried again
+
+    def _accept(self):
         self._timer.stop()
         self.panels.to_model()
         self._thickness_ask()
@@ -5205,9 +5392,7 @@ class CabinetEditor:
             QtCore.QTimer.singleShot(0, view3d.fit)
         return True
 
-    def reject(self):
-        if getattr(self, "_to", False):
-            return True
+    def _reject(self):
         self._timer.stop()
         self.doc.abortTransaction()
         import scribe
@@ -5216,8 +5401,36 @@ class CabinetEditor:
         self._close()
         return True
 
+    def gone(self):
+        """Is the cabinet no longer in the file?"""
+        try:
+            return not self.obj.Name or self.doc.getObject(self.obj.Name) is not self.obj
+        except (ReferenceError, RuntimeError):
+            return True
+
+    def close_deleted(self):
+        """The cabinet is being deleted or already gone: only close, write
+        nothing and leave the running undo step alone (user 2026-12-15: the
+        editor stayed open for it, every click ended in an error)."""
+        if getattr(self, "_to", False):
+            return
+        self._timer.stop()
+        import scribe
+        try:
+            scribe.edit_end(self.obj, self._at_name)
+        except Exception:                 # already gone: nothing to show again
+            pass
+        self._close()
+
     def _close(self):
         self._to = True
+        # the cabinet folds shut in the tree again (user 2026-12-14, c)
+        import tree_fold
+        try:
+            if self.obj.Name:             # None: deleted or undone
+                tree_fold.fold_later(self.doc, self.obj.Name)
+        except Exception:                 # a new cabinet that was cancelled is gone
+            pass
         FreeCADGui.Selection.removeObserver(self._selection)
         self._depth.resolve()
         self.show_part(None)
@@ -5257,6 +5470,13 @@ def open_editor():
     if ed is None or getattr(ed, "_to", False) or not FreeCADGui.Control.activeDialog():
         return None
     return ed
+
+
+def close_for(obj):
+    """obj is being deleted (cabinet_delete.on_delete): its editor goes first."""
+    ed = open_editor()
+    if ed is not None and ed.obj is obj:
+        ed.close_deleted()
 
 
 def open_(obj, new=False):

@@ -6,8 +6,8 @@ Construction:
   - height: always from z=0 (floor) to the cabinet top (the plinth is covered)
   - depth at the back: always to the back of the back panel (= obj.Depth)
   - depth at the front:
-      overlay door -> flush with the door front (y = -(setback + DoorThickness))
-      else         -> flush with the lipping front (y = 0)
+      flush with the frontmost visible front of the worktop's cabinets or the
+      row; no fronts -> flush with the cabinet (worktop.outer_side_front)
   - scribe: optional extra at the back, top and bottom (cut to size on site)
   - lipping on the front edge (if LippingThickness > 0)
 """
@@ -77,24 +77,10 @@ def build_cover_panels_shapes(obj):
     total_h  = z_end - z_start
 
     # ── Y: front edge ────────────────────────────────────────────────────────
-    # Check ONLY DoorPosition, no longer a door count != "none": the door count
-    # was never set by the real dialog (doors practically always come through
-    # the interior tab/InteriorData). With the old condition EVERY real cabinet
-    # always ended in the else branch whatever its DoorPosition - bug found
-    # 2026-08-22 while testing the new cover panel UI: the cover panel never
-    # followed the door front because the unused old mechanism never was !=
-    # "none". Like in interior_builder._read_door_params() DoorPosition is a
-    # global, cabinet-wide setting (meant for one continuous edge along a whole
-    # kitchen row) - so it applies on purpose whether or not THIS cabinet has a
-    # front at all.
-    door_location = str(obj.DoorPosition)
-
-    if door_location == "overlay":
-        rear   = float(obj.DoorSetback)
-        T       = float(obj.DoorThickness)
-        y_front = -(rear + T)          # flush with the door front
-    else:
-        y_front = 0.0                   # flush with the lipping front
+    # the fronts you see, like the worktop (user 2026-12-16; before that it stood
+    # in front by the door thickness on open cabinets too)
+    import worktop
+    y_front = worktop.outer_side_front(obj)
 
     y_start = y_front
 
