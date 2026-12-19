@@ -1926,31 +1926,45 @@ class InteriorWidget(QtWidgets.QWidget):
         self._rebuild_canvas()
         self._select_path(self._sel["path"])
 
+    def group_rest_at(self):
+        """Which part of the group is the remainder (from the bottom or the
+        left, 0..)? The dividers below it measure from below (lw_a), the ones
+        above it from above (lw_b, D143; user 2026-12-18: any part)."""
+        g = self.divider_group()
+        if g is None:
+            return 0
+        if g[3]:
+            return len(g[1])
+        for j, p in enumerate(g[1]):
+            d = self._get_node(p)["divider"]
+            on = d.get("lw_input") if divider.is_adjusted(d) else d
+            if on.get("lw_a") is None and on.get("lw_b") is not None:
+                return j
+        return len(g[1])
+
     def group_from_top(self):
         """Dimensions of the group entered from the top or from the right (D143)?
-        Then the dividers have lw_b instead of lw_a (the first part is the remainder)."""
+        (the first part is the remainder)"""
         g = self.divider_group()
-        if g is None or g[3]:
-            return False
-        d = self._get_node(g[1][0])["divider"]
-        on = d.get("lw_input") if divider.is_adjusted(d) else d
-        return on.get("lw_a") is None and on.get("lw_b") is not None
+        return g is not None and not g[3] and self.group_rest_at() == 0
 
-    def set_groups_dims(self, dims, from_top=False):
+    def set_groups_dims(self, dims, from_top=False, rest=None):
         """All dimensions of the group at once (order as divider_group: from
-        the bottom or the left). from_top (D143): the dividers measure from
-        the top or the right (lw_b), the first part is the remainder; otherwise
-        from the bottom (lw_a), the last one is the remainder. The group is
-        "Dimension" afterwards."""
+        the bottom or the left). rest: the part that is the remainder; the
+        dividers below it measure from below (lw_a), the ones above it from
+        above (lw_b). Without rest: from_top (D143) = the first part, else
+        the last one. The group is "Dimension" afterwards."""
         g = self.divider_group()
         if g is None:
             return
         paths = g[1]
+        if rest is None:
+            rest = 0 if from_top else len(paths)
         thicknesses = [float(self._get_node(p)["divider"].get("thickness", 19)) for p in paths]
         for j, p in enumerate(paths):
             d = self._get_node(p)["divider"]
             d.pop("equal", None)
-            if from_top:
+            if j >= rest:
                 # Space above divider j: the parts above and their dividers
                 divider.input_set(d, lw_b=round(sum(dims[j + 1:]) + sum(thicknesses[j + 1:]), 1))
             else:

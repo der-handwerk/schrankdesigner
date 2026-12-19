@@ -56,7 +56,11 @@ class RoomDialog(QtWidgets.QDialog):
         self.cut = set(self._cut_built)
         if self.draft:
             from cabinet_feature import STANDARD_DEPTH
-            self.r = R.room_around([DS.world_rect(k) for k in self.cabinets], STANDARD_DEPTH)
+            # to the outer edge: a filler at the end stays inside (user 2026-12-18)
+            import room_placement
+            self.r = R.room_around([room_placement.outer_world_rect(k) for k in self.cabinets],
+                                   STANDARD_DEPTH)
+        self._first = self.draft
         self.follow = {k.Name: bool(getattr(k, "FollowsRoofSlope", False)) for k in self.cabinets}
         self.selection = None
         # the wall shown large (zoom) or chosen last; without zoom the floor plan
@@ -1053,6 +1057,10 @@ class RoomDialog(QtWidgets.QDialog):
         # D294 (user 2026-11-17): Apply also creates the unchanged proposal (before
         # D266: only after an input)
         R.write(self.doc, self.r)
+        if self._first:
+            # first room: cabinets with their back at a wall stand at it (user 2026-12-18)
+            import room_placement
+            room_placement.at_wall_first(self.doc, self.r)
         for k in self.cabinets:
             if bool(k.FollowsRoofSlope) != self.follow.get(k.Name, False):
                 k.FollowsRoofSlope = self.follow.get(k.Name, False)

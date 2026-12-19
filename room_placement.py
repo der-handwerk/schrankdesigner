@@ -320,9 +320,10 @@ def narrow_to_wall(new, target, side):
     return True
 
 
-def distance_from_location(r, wall, obj):
+def distance_from_location(r, wall, obj, step=10.0):
     """Distance from the left at which the cabinet stands at wall `wall` (from
-    0) closest to its current position (for the click on a wall, 4c)."""
+    0) closest to its current position (for the click on a wall, 4c);
+    rounded to `step` mm (0: exact)."""
     import roof_slope as DS
     a, u, _n = room.wall_normal(r, wall)
     pts = DS.world_floor_plan(obj)
@@ -330,7 +331,56 @@ def distance_from_location(r, wall, obj):
     # from the corner at the wall start (not from the right) to the outer edge
     t = min((p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1] for p in pts) - _to_corner(obj, False)
     rest = room.wall_length(r, wall) - float(obj.Width) - left - right
-    return max(0.0, min(round(t / 10.0) * 10.0, max(rest, 0.0)))
+    if step:
+        t = round(t / step) * step
+    return max(0.0, min(t, max(rest, 0.0)))
+
+
+def outer_world_rect(obj):
+    """(xmin, xmax, ymin, ymax) of the floor plan in world with what is built
+    at the sides (filler, cover panel, worktop overhang, D446)."""
+    import FreeCAD
+    import roof_slope as DS
+    pl = DS._placement(obj)
+    left, right = sides_over(obj)
+    pts = [pl.multVec(FreeCAD.Vector(x, y, 0)) for x in (-left, float(obj.Width) + right)
+           for y in (0.0, float(obj.Depth))]
+    return (min(p.x for p in pts), max(p.x for p in pts), min(p.y for p in pts), max(p.y for p in pts))
+
+
+def at_wall_first(doc, r):
+    """First room (user 2026-12-18): every free cabinet whose back stands
+    against a wall is placed at that wall, so the room rules apply from now
+    on (a filler added later moves the row off the side wall). Cabinets
+    attached to a neighbour follow their chain. -> names placed."""
+    import FreeCAD
+    import roof_slope as DS
+    done = []
+    for o in list(getattr(doc, "Objects", [])):
+        if not hasattr(o, "RoomWall") or int(o.RoomWall or 0) > 0 or getattr(o, "AttachedTo", None) is not None:
+            continue
+        pl = DS._placement(o)
+        ex = pl.Rotation.multVec(FreeCAD.Vector(1, 0, 0))
+        back = [pl.multVec(FreeCAD.Vector(x, float(o.Depth), 0)) for x in (0.0, float(o.Width))]
+        for i in range(room.count(r)):
+            if room.is_open(r, i):
+                continue
+            a, u, n = room.wall_normal(r, i)
+            if ex.x * u[0] + ex.y * u[1] < 1.0 - 1e-4:
+                continue                # not along this wall (or turned)
+            if any(abs((p.x - a[0]) * n[0] + (p.y - a[1]) * n[1]) > 1.0 for p in back):
+                continue                # back not against it
+            left, right = sides_over(o)
+            t = min((p.x - a[0]) * u[0] + (p.y - a[1]) * u[1] for p in back) - left
+            if t < -0.5 or t + float(o.Width) + left + right > room.wall_length(r, i) + 0.5:
+                continue                # beyond the wall's ends
+            o.RoomWall = i + 1
+            o.RoomFromRight = False
+            o.RoomFromWall = 0.0
+            o.RoomDistance = round(max(0.0, t), 2)
+            done.append(o.Name)
+            break
+    return done
 
 
 def _into_the_room(doc, obj, r):

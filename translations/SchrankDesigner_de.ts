@@ -946,16 +946,12 @@
             <translation>Zu diesem Teil</translation>
         </message>
         <message>
-            <source>From the top of the cabinet to the underside of the board</source>
-            <translation>Ab Oberkante Korpus bis Unterkante Boden</translation>
+            <source>Clear between the boards, without plinth</source>
+            <translation>Lichtes Maß zwischen den Platten, ohne Sockel</translation>
         </message>
         <message>
-            <source>From the right outer edge to the left face of the partition</source>
-            <translation>Ab Außenkante rechts bis linke Seite Wand</translation>
-        </message>
-        <message>
-            <source>Rest: clear size of the other compartment</source>
-            <translation>Rest: lichtes Maß des anderen Fachs</translation>
+            <source>Clear between the boards</source>
+            <translation>Lichtes Maß zwischen den Platten</translation>
         </message>
         <message>
             <source>Parts:</source>
@@ -1282,36 +1278,8 @@
             <translation>Maß</translation>
         </message>
         <message>
-            <source>from below</source>
-            <translation>von unten</translation>
-        </message>
-        <message>
-            <source>from above</source>
-            <translation>von oben</translation>
-        </message>
-        <message>
-            <source>Only with Dimension</source>
-            <translation>Nur bei Maß</translation>
-        </message>
-        <message>
             <source>More: the new part as large as the last one, from the rest. Less: the last one goes away, its dimension goes to the rest.</source>
             <translation>Mehr: das neue Teil so groß wie das letzte, aus dem Rest. Weniger: das letzte fällt weg, sein Maß geht zum Rest.</translation>
-        </message>
-        <message>
-            <source>From the underside of the cabinet to the top of the board</source>
-            <translation>Ab Unterkante Korpus bis Oberkante Boden</translation>
-        </message>
-        <message>
-            <source>Clear between the boards, without plinth</source>
-            <translation>Lichtes Maß zwischen den Platten, ohne Sockel</translation>
-        </message>
-        <message>
-            <source>From the left outer edge to the right face of the partition</source>
-            <translation>Ab Außenkante links bis rechte Seite Wand</translation>
-        </message>
-        <message>
-            <source>Clear between the boards</source>
-            <translation>Lichtes Maß zwischen den Platten</translation>
         </message>
         <message>
             <source>Dimensions:</source>
@@ -1488,12 +1456,16 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>Anzeigen ({0})  ▾</translation>
         </message>
         <message>
+            <source>Rest</source>
+            <translation>Rest</translation>
+        </message>
+        <message>
             <source>adjusted: the input does not fit into the cabinet</source>
             <translation>angepasst: die Eingabe passt nicht in den Korpus</translation>
         </message>
         <message>
-            <source>Rest </source>
-            <translation>Rest </translation>
+            <source>Rest: shows the clear size of that compartment</source>
+            <translation>Rest: zeigt das lichte Maß dieses Fachs</translation>
         </message>
         <message>
             <source>Bottom edge of the bottom groove above the bottom edge of the box. Only for built-in drawers.</source>
@@ -1628,12 +1600,40 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>Die Reihe steht {0} mm weiter von der Seitenwand weg, damit „{1}“ nicht durch die Wand geht.</translation>
         </message>
         <message>
-            <source>Clear size of the remaining compartment</source>
-            <translation>Lichtes Maß des übrigen Fachs</translation>
-        </message>
-        <message>
             <source>adjusted, entered {0} mm</source>
             <translation>angepasst, eingegeben {0} mm</translation>
+        </message>
+        <message>
+            <source>Below the rest: from the underside of the cabinet to the top of the board</source>
+            <translation>Unter dem Rest: ab Unterkante Korpus bis Oberkante Boden</translation>
+        </message>
+        <message>
+            <source>From the underside of the cabinet to the top of the board</source>
+            <translation>Ab Unterkante Korpus bis Oberkante Boden</translation>
+        </message>
+        <message>
+            <source>Above the rest: from the top of the cabinet to the underside of the board</source>
+            <translation>Über dem Rest: ab Oberkante Korpus bis Unterkante Boden</translation>
+        </message>
+        <message>
+            <source>From the top of the cabinet to the underside of the board</source>
+            <translation>Ab Oberkante Korpus bis Unterkante Boden</translation>
+        </message>
+        <message>
+            <source>Left of the rest: from the left outer edge to the right face of the partition</source>
+            <translation>Links vom Rest: ab Außenkante links bis rechte Seite Wand</translation>
+        </message>
+        <message>
+            <source>From the left outer edge to the right face of the partition</source>
+            <translation>Ab Außenkante links bis rechte Seite Wand</translation>
+        </message>
+        <message>
+            <source>Right of the rest: from the right outer edge to the left face of the partition</source>
+            <translation>Rechts vom Rest: ab Außenkante rechts bis linke Seite Wand</translation>
+        </message>
+        <message>
+            <source>From the right outer edge to the left face of the partition</source>
+            <translation>Ab Außenkante rechts bis linke Seite Wand</translation>
         </message>
         <message>
             <source>Click a compartment, divider board, partition or front in the drawing.</source>
@@ -1678,6 +1678,14 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
         <message>
             <source>To floor:</source>
             <translation>Bis Boden:</translation>
+        </message>
+        <message>
+            <source>Rest: shows the clear size of this compartment. Type a position like in the other fields; then the part you entered first becomes the rest.</source>
+            <translation>Rest: zeigt das lichte Maß dieses Fachs. Gib eine Position ein, wie in den anderen Feldern. Dann wird das Fach, das du zuerst eingegeben hast, zum Rest.</translation>
+        </message>
+        <message>
+            <source>Rest: clear size of this compartment. Type a size and it stays; then the part you entered first becomes the rest.</source>
+            <translation>Rest: lichtes Maß dieses Fachs. Gibst du hier ein Maß ein, bleibt es. Dann wird das Fach, das du zuerst eingegeben hast, zum Rest.</translation>
         </message>
         <message>
             <source>Cabinet {0} = top edge {1} − bottom edge {2}</source>

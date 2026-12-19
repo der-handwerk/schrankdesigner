@@ -3686,19 +3686,29 @@ class CabinetEditor:
         """Parts and dimensions of a divided range for the whole group
         (G4, D31), directly below "Aufteilen" (navigation round, draft v7):
           Parts   N  equal | Size
-          Heights from bottom | from top (D143; divider sides left/right)
-                  all dimensions in one row, the last one is the remainder
+                  one field per part in cabinet order; one of them is the
+                  remainder (grey "Rest"). Every typed part stays; typing
+                  into the remainder makes the oldest input the remainder
+                  (user 2026-12-18, replaces the switch from below/above,
+                  D143). Parts below the remainder measure from below,
+                  above it from above.
         gleich: all grey and computed. "angepasst" (D109) is a dot at the
-        field with a tooltip. Thickness, setback, edge band: the board's page."""
+        field with a tooltip. Thickness, setback, edge band: the board's page.
+        A field never overwrites what is being typed into it; it shows the
+        corrected value when it is left (user 2026-12-18)."""
         import interior_dialog as ID
         ia = self.panels.interior
         div = ((sel.get("_div") or {}).get("div")) or {}
         typ = div.get("type", "ZS")
         g = ia.divider_group()
-        _top, _paths, dims, n = g
+        top_path, _paths, dims, n = g
         equal = bool(n)
-        remember = getattr(self, "_direction_remember", {})
-        from_top = ia.group_from_top() if not equal else remember.get(typ, False)
+        n_fields = len(dims)
+        rest = [n_fields - 1 if equal else ia.group_rest_at()]
+        rest_built = rest[0]
+        # input order per group, for "the oldest input becomes the rest"
+        orders = self.__dict__.setdefault("_input_orders", {})
+        order = orders.setdefault((tuple(top_path), typ, n_fields), [])
 
         sb_n = QtWidgets.QSpinBox()
         sb_n.setRange(2, 20)
@@ -3708,67 +3718,77 @@ class CabinetEditor:
         kind = compartment_page.Choice(((("equal", _tr("equal")), ("dim", _tr("Dimension")))),
                              lambda s: kind_click(s), name="divider")
         kind.set_("equal" if equal else "dim")
-        if typ == "ZS":
-            directions = (("bottom", _tr("from the left")), ("top", _tr("from the right")))
-        else:
-            directions = (("bottom", _tr("from below")), ("top", _tr("from above")))
-        direction = compartment_page.Choice(directions, lambda s: direction_click(s), name="direction")
-        direction.set_("top" if from_top else "bottom")
-        if equal:
-            for s_ in direction.buttons:
-                direction.lock(s_, _tr("Only with Dimension"))
         side = getattr(self, "compartment_side", None)
         if side is not None:                    # for the checks
             side.tiles["divider"] = kind
-            side.tiles["direction"] = direction
 
-        # Fields in display order (from the top: the topmost first); the last
-        # one is the remainder. From the cabinet edge (user 2026-12-14): one
-        # field per board, its position; no remainder
+        # Fields in cabinet order (left to right, bottom to top; user
+        # 2026-12-14 3a). From the cabinet edge (user 2026-12-14): a field per
+        # board, its position, and the rest as a clear size
         carcass = self._measure_carcass()
         off = self._inner_offsets() if carcass else {}
-        # always as many fields as parts, in the order they sit in the cabinet
-        # (left to right, bottom to top; user 2026-12-14 3a); the remainder
-        # grey at the far side (from the top/right: the first field, 2a)
-        n_fields = len(dims)
-        field_widgets, points = [], []
+        field_widgets, points, tags = [], [], []
         for i in range(n_fields):
+            # "Rest" as a small label above the field, not in it (user 2026-12-18)
+            tag = QtWidgets.QLabel("")
+            tag.setObjectName(f"divider_rest_{i + 1}")
+            tag.setStyleSheet("color: grey; font-size: 8pt;")
+            tag._editor_own = True
+            tags.append(tag)
             sb = ID._mm_spin(1, 9999, 1)
             sb.setObjectName(f"divider_part_{i + 1}")
             sb._equal_wide = True
             field_widgets.append(sb)
-            p = QtWidgets.QLabel("\u25cf")
+            p = QtWidgets.QLabel("●")
             p.setObjectName("adjusted_note")
             p.setStyleSheet("color: #d08020;")
             p._editor_own = True
             points.append(p)
 
-        rest_at = 0 if from_top else n_fields - 1
-
         def kind_of(i):
-            """Field i -> ("rest", part) | ("part", part) | ("board", board)."""
-            if i == rest_at:
-                return "rest", i
+            """Field i -> (kind, index, from above): ("rest", part) |
+            ("part", part) | ("board", board)."""
+            r = rest[0]
+            if i == r:
+                return "rest", i, False
             if carcass:
-                return "board", i - 1 if from_top else i
-            return "part", i
+                return ("board", i, False) if i < r else ("board", i - 1, True)
+            return "part", i, i > r
 
         def entries(gg):
             return [next(d for d in ia._dividers if d["path"] == p) for p in gg[1]]
 
-        def outside(e):
+        def outside(e, top):
             """Board e measured from the cabinet edge to its far face (top edge
             when from below, user 2026-12-14 3a)."""
             t = float(e["div"].get("thickness", 19))
             if typ == "ZB":
-                return off["top"] + ia._inner_h - e["pos"] if from_top else off["bottom"] + e["pos"] + t
-            return off["right"] + ia._inner_w - e["pos"] if from_top else off["left"] + e["pos"] + t
+                return off["top"] + ia._inner_h - e["pos"] if top else off["bottom"] + e["pos"] + t
+            return off["right"] + ia._inner_w - e["pos"] if top else off["left"] + e["pos"] + t
 
-        def inside(value, t):
+        def inside(value, t, top):
             """Inverse of outside: the board's position in the inner space."""
             if typ == "ZB":
-                return ia._inner_h - (value - off["top"]) if from_top else value - off["bottom"] - t
-            return ia._inner_w - (value - off["right"]) if from_top else value - off["left"] - t
+                return ia._inner_h - (value - off["top"]) if top else value - off["bottom"] - t
+            return ia._inner_w - (value - off["right"]) if top else value - off["left"] - t
+
+        def show(sb, value):
+            # never overwrite what is being typed (user 2026-12-18: typing 3
+            # in "ab Korpuskante" turned into 38 and the next digits came after it)
+            if sb.hasFocus():
+                return
+            sb.blockSignals(True)
+            sb.setValue(int(round(value)))
+            sb.blockSignals(False)
+
+        def dot(i, text):
+            points[i].setToolTip(text)
+            field_widgets[i].setToolTip(text)
+            # only show once the dot stands in the page: without a parent it becomes
+            # a window of its own (user 2026-11-24: a window with only an orange dot)
+            points[i]._at = bool(text)
+            if points[i].parentWidget() is not None:
+                points[i].setVisible(bool(text))
 
         def state():
             """Fields from the data (e.g. the remainder after a change)."""
@@ -3776,49 +3796,36 @@ class CabinetEditor:
             if gg is None:
                 return
             gl = bool(gg[3])
-            if carcass:
-                es = entries(gg)
-                for i, sb in enumerate(field_widgets):
-                    kind, j = kind_of(i)
-                    if kind == "rest":
-                        sb.blockSignals(True)
-                        if j < len(gg[2]):
-                            sb.setValue(int(round(gg[2][j])))
-                        sb.blockSignals(False)
-                        sb.setPrefix(_tr("Rest ") if not gl else "")
-                        sb.setEnabled(False)
-                        sb.setToolTip(_tr("Clear size of the remaining compartment"))
-                        points[i]._at = False
-                        if points[i].parentWidget() is not None:
-                            points[i].setVisible(False)
-                        continue
+            rest[0] = n_fields - 1 if gl else ia.group_rest_at()
+            es = entries(gg)
+            for i, sb in enumerate(field_widgets):
+                kind_, j, top = kind_of(i)
+                is_rest = kind_ == "rest" and not gl
+                tags[i].setText(_tr("Rest") if is_rest else "")
+                sb.setStyleSheet("QSpinBox { background-color: palette(window); }" if is_rest else "")
+                sb.setEnabled(not gl)
+                if kind_ == "rest":
+                    if j < len(gg[2]):
+                        show(sb, gg[2][j])
+                    if not gl:
+                        dot(i, "")
+                        sb.setToolTip(_tr("Rest: shows the clear size of this compartment. Type a position "
+                                          "like in the other fields; then the part you entered first "
+                                          "becomes the rest.") if carcass else
+                                      _tr("Rest: clear size of this compartment. Type a size and it "
+                                          "stays; then the part you entered first becomes the rest."))
+                    continue
+                if carcass:
                     if j < len(es):
-                        sb.blockSignals(True)
-                        sb.setValue(int(round(outside(es[j]))))
-                        sb.blockSignals(False)
-                    sb.setPrefix("")
-                    sb.setEnabled(not gl)
+                        show(sb, outside(es[j], top))
                     d = es[j]["div"] if j < len(es) else {}
                     on = d.get("lw_input") if divider.is_adjusted(d) else None
-                    text = _tr("adjusted: the input does not fit into the cabinet") if on else ""
-                    points[i].setToolTip(text)
-                    sb.setToolTip(text)
-                    points[i]._at = bool(on)
-                    if points[i].parentWidget() is not None:
-                        points[i].setVisible(bool(on))
-                return
-            for i, sb in enumerate(field_widgets):
-                kind, j = kind_of(i)
+                    dot(i, _tr("adjusted: the input does not fit into the cabinet") if on else "")
+                    continue
                 if j < len(gg[2]):
-                    sb.blockSignals(True)
-                    sb.setValue(int(round(gg[2][j])))
-                    sb.blockSignals(False)
-                rest = kind == "rest"
-                sb.setPrefix(_tr("Rest ") if rest and not gl else "")
-                sb.setEnabled(not gl and not rest)
-                # adjusted (D109): divider j (from the bottom) or j-1 (from the top)
-                # belongs to part j
-                t = j if not from_top else j - 1
+                    show(sb, gg[2][j])
+                # adjusted (D109): the divider above (below the rest) or below the part
+                t = j if not top else j - 1
                 d = ia._get_node(gg[1][t])["divider"] if 0 <= t < len(gg[1]) else {}
                 on = d.get("lw_input") if divider.is_adjusted(d) else None
                 text = ""
@@ -3826,13 +3833,7 @@ class CabinetEditor:
                     text = _tr("adjusted, entered {0} mm").format(int(round(float(on["lw_a"]))))
                 elif on:
                     text = _tr("adjusted: the input does not fit into the cabinet")
-                points[i].setToolTip(text)
-                sb.setToolTip(text)
-                # only show once the dot stands in the page: without a parent it becomes
-                # a window of its own (user 2026-11-24: a window with only an orange dot)
-                points[i]._at = bool(on)
-                if points[i].parentWidget() is not None:
-                    points[i].setVisible(bool(on))
+                dot(i, text)
             # Count also with Size (D370, user 2026-11-24)
             sb_n.setToolTip("" if gl else _tr("More: the new part as large as the last one, from the rest. "
                                               "Less: the last one goes away, its dimension goes to the rest."
@@ -3849,47 +3850,58 @@ class CabinetEditor:
                 ia.set_equal(sb_n.value())
             else:
                 ia.set_equal(0)
-                if remember.get(typ, False):
-                    ia.set_groups_dims(ia.divider_group()[2], True)
-            # direction grey/free: page anew (same rows, nothing jumps)
             QtCore.QTimer.singleShot(0, self._side_new)
 
-        def direction_click(s):
-            top = s == "top"
-            self._direction_remember = dict(remember, **{typ: top})
-            gg = ia.divider_group()
-            if gg is not None and not gg[3]:
-                ia.set_groups_dims(gg[2], top)
-            QtCore.QTimer.singleShot(0, self._side_new)
+        def remember(i):
+            if i in order:
+                order.remove(i)
+            order.append(i)
+
+        def next_rest(i):
+            """The rest after typing into the rest field i: a part never
+            entered (the nearest, above first), else the oldest input."""
+            others = [k for k in range(n_fields) if k != i]
+            never = [k for k in others if k not in order]
+            if never:
+                return min(never, key=lambda k: (abs(k - i), -k))
+            return min(others, key=order.index)
 
         def field_click(i, value):
             gg = ia.divider_group()
-            if gg is None:
+            if gg is None or gg[3]:
                 return
+            kind_, j, top = kind_of(i)
+            if kind_ == "rest":
+                # the rest goes elsewhere; the field means what it shows
+                # afterwards: a clear size, or in "ab Korpuskante" the position
+                # of its board (user 2026-12-18: no jump after leaving it)
+                rest[0] = next_rest(i)
+                kind_, j, top = kind_of(i)
+            remember(i)
             if carcass:
                 # board j to its new place, the others stay where they are
                 es = entries(gg)
-                kind, j = kind_of(i)
-                if kind == "rest":
-                    return
                 ts = [float(e["div"].get("thickness", 19)) for e in es]
                 pos = [e["pos"] for e in es]
-                pos[j] = inside(float(value), ts[j])
+                pos[j] = inside(float(value), ts[j], top)
                 start, m = es[0]["b0"], []
                 for p_, t_ in zip(pos, ts):
                     m.append(round(p_ - start, 1))
                     start = p_ + t_
-                m.append(round(gg[2][-1] + sum(gg[2][:-1]) - sum(m), 1))
-                ia.set_groups_dims(m, from_top)
-                state()
-                return
-            kind, j = kind_of(i)
-            if kind == "rest":
-                return
-            m = list(gg[2])
-            m[j] = float(value)
-            ia.set_groups_dims(m, from_top)
+                end = es[0]["b0"] + sum(gg[2]) + sum(ts)
+                m.append(round(end - start, 1))
+            else:
+                m = list(gg[2])
+                m[j] = float(value)
+            ia.set_groups_dims(m, rest=rest[0])
             state()
+
+        def field_done():
+            if rest[0] != rest_built:
+                # the rest moved: the grey line and the fields anew
+                QtCore.QTimer.singleShot(0, self._side_new)
+            else:
+                state()
 
         def parts_new(v):
             # fewer parts: the upper boards are dropped; if they have cut-outs,
@@ -3911,38 +3923,41 @@ class CabinetEditor:
             new_if_different()
 
         def dim_count(gg, v):
-            """Count with Size (D370): entered dimensions stay. More: the new part as
-            big as the last entered one, from the remainder; if that is not
-            enough, it halves. Fewer: the last entered one is dropped, its
-            dimension (with its board) goes to the remainder."""
+            """Count with Size (D370): entered dimensions stay. More: the new part
+            next to the rest, as big as its neighbour there; if that is not
+            enough, it halves. Fewer: the part next to the rest is dropped, its
+            dimension (with its board) goes to the rest."""
             m = list(gg[2])
-            top = ia.group_from_top()
+            r = ia.group_rest_at()
             thickness = float(ia._get_node(gg[1][0])["divider"].get("thickness", 19))
-            # entered in input order, the remainder separately
-            if top:
-                rest, on = m[0], list(reversed(m[1:]))
-            else:
-                rest, on = m[-1], m[:-1]
-            while len(on) + 1 < v:
-                latest = on[-1] if on else rest / 2.0
-                if rest - latest - thickness >= 1:
-                    on.append(latest)
-                    rest -= latest + thickness
+            rest_v, below, above = m[r], m[:r], m[r + 1:]
+
+            def add(size):
+                if below or not above:
+                    below.append(size)
                 else:
-                    half = round((rest - thickness) / 2.0, 1)
+                    above.insert(0, size)
+            while len(below) + len(above) + 1 < v:
+                latest = below[-1] if below else (above[0] if above else rest_v / 2.0)
+                if rest_v - latest - thickness >= 1:
+                    add(latest)
+                    rest_v -= latest + thickness
+                else:
+                    half = round((rest_v - thickness) / 2.0, 1)
                     if half < 1:                 # nothing fits any more
-                        v = len(on) + 1
+                        v = len(below) + len(above) + 1
                         break
-                    on.append(half)
-                    rest = round(rest - thickness - half, 1)
-            while len(on) + 1 > v and on:
-                rest += on.pop() + thickness
+                    add(half)
+                    rest_v = round(rest_v - thickness - half, 1)
+            while len(below) + len(above) + 1 > v and (below or above):
+                rest_v += (below.pop() if below else above.pop(0)) + thickness
             ia.set_equal(v)                   # create or remove dividers
-            ia.set_groups_dims([rest] + list(reversed(on)) if top else on + [rest], top)
+            ia.set_groups_dims(below + [rest_v] + above, rest=len(below))
 
         sb_n.valueChanged.connect(parts_new)
         for i, sb in enumerate(field_widgets):
             sb.valueChanged.connect(lambda w, i=i: field_click(i, w))
+            sb.editingFinished.connect(field_done)
         state()
 
         def parts_row():
@@ -3958,11 +3973,8 @@ class CabinetEditor:
         def dims_row():
             w = QtWidgets.QWidget()
             w._editor_own = True
-            vb = QtWidgets.QVBoxLayout(w)
-            vb.setContentsMargins(0, 0, 0, 0)
-            vb.setSpacing(2)
-            vb.addWidget(direction)
-            raster = QtWidgets.QGridLayout()
+            raster = QtWidgets.QGridLayout(w)
+            raster.setContentsMargins(0, 0, 0, 0)
             raster.setHorizontalSpacing(2)
             raster.setVerticalSpacing(2)
             for i, sb in enumerate(field_widgets):
@@ -3974,26 +3986,40 @@ class CabinetEditor:
                 hb.addWidget(sb)
                 hb.addWidget(points[i])
                 points[i].setVisible(getattr(points[i], "_at", False))
-                raster.addWidget(cell, i // 3, i % 3)
+                raster.addWidget(tags[i], (i // 3) * 2, i % 3)
+                raster.addWidget(cell, (i // 3) * 2 + 1, i % 3)
             raster.setColumnStretch(3, 1)
-            vb.addLayout(raster)
             return w
 
         title = _tr("Widths:") if typ == "ZS" else _tr("Heights:")
         if carcass:
             title = _tr("Positions:")
-        if typ == "ZB":
-            note = (_tr("From the top of the cabinet to the underside of the board") if from_top and carcass
-                    else _tr("From the underside of the cabinet to the top of the board") if carcass
-                    else _tr("Clear between the boards, without plinth"))
-        else:
-            note = (_tr("From the right outer edge to the left face of the partition") if from_top and carcass
-                    else _tr("From the left outer edge to the right face of the partition") if carcass
+        r = rest[0]
+        if not carcass:
+            note = (_tr("Clear between the boards, without plinth") if typ == "ZB"
                     else _tr("Clear between the boards"))
-
-        if carcass:
+        else:
+            lines = []
+            if typ == "ZB":
+                if r > 0:
+                    lines.append(_tr("Below the rest: from the underside of the cabinet to the top of the board")
+                                 if r < n_fields - 1 else
+                                 _tr("From the underside of the cabinet to the top of the board"))
+                if r < n_fields - 1:
+                    lines.append(_tr("Above the rest: from the top of the cabinet to the underside of the board")
+                                 if r > 0 else
+                                 _tr("From the top of the cabinet to the underside of the board"))
+            else:
+                if r > 0:
+                    lines.append(_tr("Left of the rest: from the left outer edge to the right face of the partition")
+                                 if r < n_fields - 1 else
+                                 _tr("From the left outer edge to the right face of the partition"))
+                if r < n_fields - 1:
+                    lines.append(_tr("Right of the rest: from the right outer edge to the left face of the partition")
+                                 if r > 0 else
+                                 _tr("From the right outer edge to the left face of the partition"))
             # the grey Rest field is the clear size (user 2026-12-14: unclear)
-            note += "\n" + _tr("Rest: clear size of the other compartment")
+            note = "\n".join(lines + [_tr("Rest: shows the clear size of that compartment")])
 
         def note_row():
             lbl = QtWidgets.QLabel(note)
