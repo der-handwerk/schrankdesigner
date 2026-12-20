@@ -51,14 +51,65 @@ def form(r):
             except Exception:
                 pass
         faces.append(f)
+    # steps (user 2026-12-20): part of the floor, not a block: the floor of the
+    # step at its height and its edges; where the ceiling follows, the
+    # ceiling there too
+    dh = float(r["ceiling_height"])
+    follow = []
+    for poly, h, up in steps_floor(r):
+        def ring(z):
+            return [FreeCAD.Vector(x, y, z) for x, y in poly]
+        try:
+            vs = ring(h)
+            faces.append(Part.Face(Part.makePolygon(vs + [vs[0]])))
+            lo, hi = ring(0.0), ring(h)
+            for k in range(len(poly)):
+                k2 = (k + 1) % len(poly)
+                q = [lo[k], lo[k2], hi[k2], hi[k]]
+                faces.append(Part.Face(Part.makePolygon(q + [q[0]])))
+            if up:
+                vs = ring(dh + h)
+                faces.append(Part.Face(Part.makePolygon(vs + [vs[0]])))
+                lo, hi = ring(dh), ring(dh + h)
+                for k in range(len(poly)):
+                    k2 = (k + 1) % len(poly)
+                    q = [lo[k], lo[k2], hi[k2], hi[k]]
+                    faces.append(Part.Face(Part.makePolygon(q + [q[0]])))
+                vs = ring(dh)
+                follow.append(Part.Face(Part.makePolygon(vs + [vs[0]])))
+        except Exception:
+            continue
     for pts in room.ceilings_faces(r):
         vs = [FreeCAD.Vector(*p) for p in pts]
         try:
-            faces.append(Part.Face(Part.makePolygon(vs + [vs[0]])))
+            f = Part.Face(Part.makePolygon(vs + [vs[0]]))
+            # the flat ceiling: open where a step takes it along
+            if follow and all(abs(p[2] - dh) < 0.5 for p in pts):
+                for c in follow:
+                    f = f.cut(c)
+            faces.append(f)
         except Exception:
             # a degenerate piece (too narrow) doesn't make the room fail
             continue
     return Part.makeCompound(faces) if faces else None
+
+
+def steps_floor(r):
+    """[(floor plan, height, ceiling follows)] of the steps (world xy)."""
+    import wall_items
+    out = []
+    for i, parts in wall_items.all_(r).items():
+        if i >= room.count(r):
+            continue
+        for t in parts:
+            if t.get("kind") != "step":
+                continue
+            h = float(t.get("height") or 0.0)
+            if abs(h) < 1.0:
+                continue
+            for poly in wall_items.floor_plan(r, i, t):
+                out.append((poly, h, t.get("ceiling", "stays") == "follows"))
+    return out
 
 
 PARTS_NAME = "SchrankDesigner_WallItems"
@@ -96,6 +147,9 @@ def parts_shapes(r):
         for t in parts:
             s0, s1, z0, z1 = wall_items.range_(t, r)
             kind = t.get("kind")
+            start = len(out)
+            if kind == "step":
+                continue              # part of the room's floor (form)
             try:
                 if kind == "window":
                     lai = max(0.0, float(t.get("reveal", 0) or 0))
@@ -113,6 +167,19 @@ def parts_shapes(r):
                             out.append((k_, _COLORS["reveal"]))
                 elif kind == "door":
                     out.append((box(s0, s1 - s0, z0, z1 - z0, -40.0, 40.0), _COLORS["door"]))
+                    # swing on the floor (user 2026-12-20): hinge side seen from
+                    # inside (s0 = left), inwards into the room, outwards behind
+                    import math
+                    w_ = s1 - s0
+                    left = t.get("hinge_side", "left") == "left"
+                    piv = s0 if left else s1
+                    sgn = 1.0 if left else -1.0
+                    dd = 1.0 if t.get("opens") != "out" else -1.0
+                    ps = [V(*wall_items.world(r, i, piv + sgn * w_ * math.cos(math.radians(g)), 1.0,
+                                              dd * (w_ * math.sin(math.radians(g)) + (0.0 if dd > 0 else 40.0))))
+                          for g in range(0, 91, 6)]
+                    hinge = V(*wall_items.world(r, i, piv, 1.0, 0.0 if dd > 0 else -40.0))
+                    out.append((Part.makePolygon(ps + [hinge]), _COLORS["door"]))
                 elif kind in ("socket", "switch"):
                     out.append((box(s0, s1 - s0, z0, z1 - z0, 0.0, wall_items.SOCKET_DEPTH), _COLORS[kind]))
                 elif kind == "water":
@@ -189,7 +256,17 @@ def parts_shapes(r):
                         for a_, b_ in wall_items.pieces(r, i, t):
                             if z1 - z0 > 0.1 and b_ - a_ > 0.1:
                                 out.append((box(a_, b_ - a_, z0, z1 - z0, d0, d1 - d0), color))
+                if kind in ("pillar", "pipe_vertical") and room.has_slope(r):
+                    # a slope cuts what goes up to the ceiling (user 2026-12-20)
+                    import roof_slope
+                    for k_o in range(start, len(out)):
+                        sh, c_ = out[k_o]
+                        for k_, sw in room.slopes(r):
+                            h0, kx, ky = room.plane_world(r, k_, sw)
+                            sh = roof_slope._half_space_away(sh, (0.0, 0.0, h0), (-kx, -ky, 1.0))
+                        out[k_o] = (sh, c_)
             except Exception:
+                del out[start:]
                 continue
     return out
 

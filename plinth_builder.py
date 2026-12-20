@@ -77,6 +77,27 @@ def sideways(obj, side):
     return side_length.extension(obj, side)[0] <= 0
 
 
+CORNER_ALLOWANCE_PROP = {"left": "PlinthCornerAllowanceLeft", "right": "PlinthCornerAllowanceRight"}
+
+
+def width_outer(obj, pos):
+    """How far the plinth front goes beyond the side at pos for the filler
+    or front filler there (each side its own kind, D21)."""
+    t = fillers.typ(obj, pos)
+    if t == "filler":
+        return float(obj.FillerWidth)
+    if t == "front_filler":
+        return float(obj.FillerWidth) - float(obj.FillerOverlap)
+    return 0.0
+
+
+def corner_allowance(obj, pos):
+    try:
+        return max(0.0, float(getattr(obj, CORNER_ALLOWANCE_PROP[pos], 0.0) or 0.0))
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def build_plinth_shapes(obj):
     """
     Returns (shapes, parts_list).
@@ -99,18 +120,12 @@ def build_plinth_shapes(obj):
         rs  = front_y(obj)
 
         # widen by filler/front filler if needed - each side its own kind (D21)
-        pb       = float(obj.FillerWidth)
-        overlap = float(obj.FillerOverlap)
-
-        def _width_outer(pos):
-            t = fillers.typ(obj, pos)
-            if t == "filler":
-                return pb
-            if t == "front_filler":
-                return pb - overlap
-            return 0.0
-        x_start = -_width_outer("left")
-        x_end   = b + _width_outer("right")
+        x_start = -width_outer(obj, "left")
+        x_end   = b + width_outer(obj, "right")
+        # around an attached corner: up to the other plinth (user 2026-12-20,
+        # the attached cabinet runs through), see cabinet_run
+        x_start -= corner_allowance(obj, "left")
+        x_end += corner_allowance(obj, "right")
 
         # sides "down to the floor" / with a scribe at the bottom: the front sits
         # between them

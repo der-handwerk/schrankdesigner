@@ -2670,12 +2670,8 @@ class CabinetEditor:
         row._editor_own = True
         vb = QtWidgets.QVBoxLayout(row)
         vb.setContentsMargins(0, 0, 0, 0)
+        # no info text (user 2026-12-20: nobody reads it)
         g = worktop.group(self.obj) if worktop.covered(self.obj) else [self.obj]
-        info = QtWidgets.QLabel(_tr("Over {0} cabinets: {1}").format(len(g), ", ".join(m.Label for m in g))
-                                if len(g) > 1 else _tr("Only on this cabinet."))
-        info.setWordWrap(True)
-        info.setObjectName("ap_group_info")
-        vb.addWidget(info)
         hb = QtWidgets.QHBoxLayout()
         # one button that switches (user 2026-12-15: of two, one never had
         # anything to do): over the row, once it is there take it off again
@@ -2712,11 +2708,6 @@ class CabinetEditor:
         e = worktop.corner_pl(t) if worktop.active(t) else None
         if e is None:
             return
-        other = worktop.group(e["partner"])
-        info = QtWidgets.QLabel(_tr("Over the corner with: {0}").format(", ".join(m.Label for m in other)))
-        info.setWordWrap(True)
-        info.setObjectName("ap_corner_info")
-        vb.addWidget(info)
         hb = QtWidgets.QHBoxLayout()
         hb.addWidget(QtWidgets.QLabel(_tr("Joint:")))
         cb = QtWidgets.QComboBox()
@@ -2769,7 +2760,7 @@ class CabinetEditor:
         if error:
             QtWidgets.QMessageBox.information(self.form, _tr("Worktop"), _tr(error))
             return
-        if len(row) < 2:
+        if len(row) < 2 and not worktop.corner_row_pl(row):
             QtWidgets.QMessageBox.information(self.form, _tr("Worktop"),
                                               _tr("No cabinet with the same height stands next to this cabinet."))
             return
@@ -2777,7 +2768,7 @@ class CabinetEditor:
         t_old = worktop.carrier(self.obj) or self.obj
         old = worktop.board_box(t_old)
         # Values (also the end panels) from the worktop of this cabinet
-        worktop.group_set_pl(row, source=t_old if worktop.active(t_old) else None)
+        worktop.row_set_pl(self.obj, source=t_old if worktop.active(t_old) else None)
         self.doc.recompute()
         t = worktop.carrier(self.obj) or self.obj
         worktop.cut_outs_take_along(old, worktop.board_box(t), worktop.group(t))

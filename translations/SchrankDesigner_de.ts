@@ -5776,10 +5776,253 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
         </message>
     </context>
     <context>
+        <name>room_details_3d</name>
+        <message>
+            <source>Room details in 3D</source>
+            <translation>Raumdetails in 3D</translation>
+        </message>
+        <message>
+            <source>Height of the flat ceiling above the floor.</source>
+            <translation>Höhe der flachen Decke über dem Boden.</translation>
+        </message>
+        <message>
+            <source>Slope</source>
+            <translation>Schräge</translation>
+        </message>
+        <message>
+            <source>Then click on the wall where the slope starts. A click on a slope in 3D chooses it.</source>
+            <translation>Dann auf die Wand klicken, an der die Schräge beginnt. Ein Klick auf eine Schräge in 3D wählt sie aus.</translation>
+        </message>
+        <message>
+            <source>From the left</source>
+            <translation>Von links</translation>
+        </message>
+        <message>
+            <source>Width</source>
+            <translation>Breite</translation>
+        </message>
+        <message>
+            <source>From the right</source>
+            <translation>Von rechts</translation>
+        </message>
+        <message>
+            <source>From the floor</source>
+            <translation>Vom Boden</translation>
+        </message>
+        <message>
+            <source>Height</source>
+            <translation>Höhe</translation>
+        </message>
+        <message>
+            <source>To the ceiling</source>
+            <translation>Bis zur Decke</translation>
+        </message>
+        <message>
+            <source>Whole wall</source>
+            <translation>Ganze Wand</translation>
+        </message>
+        <message>
+            <source>From the start to the end of the wall. Stays so when the wall changes.</source>
+            <translation>Vom Anfang bis zum Ende der Wand. Bleibt so, wenn sich die Wand ändert.</translation>
+        </message>
+        <message>
+            <source>Done</source>
+            <translation>Fertig</translation>
+        </message>
+        <message>
+            <source>The chosen item is finished (Esc).</source>
+            <translation>Das gewählte Teil ist fertig (Esc).</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Entfernen</translation>
+        </message>
+        <message>
+            <source>Removes the chosen item.</source>
+            <translation>Entfernt das gewählte Teil.</translation>
+        </message>
+        <message>
+            <source>Back to the floor plan</source>
+            <translation>Zurück zum Grundriss</translation>
+        </message>
+        <message>
+            <source>Click a number in 3D or type in the fields. Esc: done.</source>
+            <translation>Klick in 3D auf eine Zahl oder tipp in die Felder. Esc: fertig.</translation>
+        </message>
+        <message>
+            <source>Where</source>
+            <translation>Wo</translation>
+        </message>
+        <message>
+            <source>On the wall: click on the wall</source>
+            <translation>An der Wand: auf die Wand klicken</translation>
+        </message>
+        <message>
+            <source>In the room: click on the floor</source>
+            <translation>Im Raum: auf den Boden klicken</translation>
+        </message>
+        <message>
+            <source>Room height</source>
+            <translation>Raumhöhe</translation>
+        </message>
+        <message>
+            <source>Size</source>
+            <translation>Größe</translation>
+        </message>
+        <message>
+            <source>Position</source>
+            <translation>Lage</translation>
+        </message>
+        <message>
+            <source>Slope: click on the wall where it starts (the low side). Esc: done.</source>
+            <translation>Schräge: Klick auf die Wand, an der sie beginnt (die niedrige Seite). Esc: fertig.</translation>
+        </message>
+        <message>
+            <source>Behind {0}: notch the cabinet ({1} × {2} mm).</source>
+            <translation>Hinter {0}: Schrank ausklinken ({1} × {2} mm).</translation>
+        </message>
+        <message>
+            <source>Up to the opposite wall (two ceiling heights)</source>
+            <translation>Bis zur gegenüberliegenden Wand (zwei Deckenhöhen)</translation>
+        </message>
+        <message>
+            <source>The whole ceiling slopes: low at this wall, high at the opposite wall.</source>
+            <translation>Die ganze Decke ist schräg: niedrig an dieser Wand, hoch an der gegenüberliegenden Wand.</translation>
+        </message>
+        <message>
+            <source>Ceiling: room height, slope on a wall</source>
+            <translation>Decke: Raumhöhe, Schräge an einer Wand</translation>
+        </message>
+        <message>
+            <source>{0}: the dashed outline on the floor shows where it goes, the cross is its middle. Click: placed. Esc: done.</source>
+            <translation>{0}: der gestrichelte Umriss auf dem Boden zeigt, wo es hinkommt, das Kreuz ist die Mitte. Klick: gesetzt. Esc: fertig.</translation>
+        </message>
+        <message>
+            <source>Pick a kind, then click on a wall or the floor in 3D. A click on an item chooses it.</source>
+            <translation>Wähle eine Art, dann klick in 3D auf eine Wand oder den Boden. Ein Klick auf ein Teil wählt es aus.</translation>
+        </message>
+        <message>
+            <source>Does not fit: it reaches beyond the wall, the floor or the ceiling (e.g. into the slope). Change a value until the red outline is gone.</source>
+            <translation>Passt nicht: Es ragt über die Wand, den Boden oder die Decke hinaus (z. B. in die Schräge). Ändere einen Wert, bis der rote Rahmen weg ist.</translation>
+        </message>
+        <message>
+            <source>Slope at wall {0}</source>
+            <translation>Schräge an Wand {0}</translation>
+        </message>
+        <message>
+            <source>Measured from</source>
+            <translation>Gemessen von</translation>
+        </message>
+        <message>
+            <source> pieces</source>
+            <translation> Stück</translation>
+        </message>
+        <message>
+            <source>Middle to middle, to the right.</source>
+            <translation>Mitte zu Mitte, nach rechts.</translation>
+        </message>
+        <message>
+            <source>Repeat</source>
+            <translation>Wiederholen</translation>
+        </message>
+        <message>
+            <source>In a row</source>
+            <translation>In einer Reihe</translation>
+        </message>
+        <message>
+            <source>in the floor</source>
+            <translation>im Boden</translation>
+        </message>
+        <message>
+            <source>in the wall</source>
+            <translation>in der Wand</translation>
+        </message>
+        <message>
+            <source>{0}: the dashed outline on the wall shows where it goes, the cross is its middle. Click: placed. Esc: done.</source>
+            <translation>{0}: der gestrichelte Umriss an der Wand zeigt, wo es hinkommt, das Kreuz ist die Mitte. Klick: gesetzt. Esc: fertig.</translation>
+        </message>
+        <message>
+            <source>{0} on wall {1}</source>
+            <translation>{0} an Wand {1}</translation>
+        </message>
+        <message>
+            <source>Knee wall</source>
+            <translation>Kniestock</translation>
+        </message>
+        <message>
+            <source>Height of the wall up to where the slope starts.</source>
+            <translation>Höhe der Wand bis dort, wo die Schräge beginnt.</translation>
+        </message>
+        <message>
+            <source>High side</source>
+            <translation>Hohe Seite</translation>
+        </message>
+        <message>
+            <source>Ceiling height at the opposite wall.</source>
+            <translation>Deckenhöhe an der gegenüberliegenden Wand.</translation>
+        </message>
+        <message>
+            <source>Angle</source>
+            <translation>Winkel</translation>
+        </message>
+        <message>
+            <source>Pitch of the slope in degrees.</source>
+            <translation>Neigung der Schräge in Grad.</translation>
+        </message>
+        <message>
+            <source>Into the room</source>
+            <translation>In den Raum</translation>
+        </message>
+        <message>
+            <source>How far the slope goes into the room before it meets the flat ceiling.</source>
+            <translation>So weit reicht die Schräge in den Raum, bis sie auf die flache Decke trifft.</translation>
+        </message>
+        <message>
+            <source>The three values give {0} mm, it should be {1} mm.</source>
+            <translation>Die drei Werte ergeben {0} mm, es müssten {1} mm sein.</translation>
+        </message>
+        <message>
+            <source>Overlaps with: {0}.</source>
+            <translation>Überschneidet sich mit: {0}.</translation>
+        </message>
+    </context>
+    <context>
         <name>room_dialog</name>
         <message>
             <source>Room</source>
             <translation>Raum</translation>
+        </message>
+        <message>
+            <source>Rectangle</source>
+            <translation>Rechteck</translation>
+        </message>
+        <message>
+            <source>L-shaped room</source>
+            <translation>L-Raum</translation>
+        </message>
+        <message>
+            <source>Corner</source>
+            <translation>Ecke</translation>
+        </message>
+        <message>
+            <source>Single wall</source>
+            <translation>Eine Wand</translation>
+        </message>
+        <message>
+            <source>Own shape</source>
+            <translation>Eigene Form</translation>
+        </message>
+        <message>
+            <source>Draw the room wall by wall: click the corners, type exact lengths.</source>
+            <translation>Zeichne den Raum Wand für Wand: Ecken klicken, genaue Längen eintippen.</translation>
+        </message>
+        <message>
+            <source>In 3D: windows, doors, sockets</source>
+            <translation>In 3D: Fenster, Türen, Steckdosen</translation>
+        </message>
+        <message>
+            <source>Applies the room. Then you place windows, doors and sockets by clicking on the wall in 3D.</source>
+            <translation>Übernimmt den Raum. Dann setzt du Fenster, Türen und Steckdosen mit einem Klick auf die Wand in 3D.</translation>
         </message>
         <message>
             <source>Up to the ceiling</source>
@@ -5886,8 +6129,8 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
             <translation>Hängt an einem Nachbarn: die Kette bestimmt die Lage.</translation>
         </message>
         <message>
-            <source>No room yet. Click a number, type the value, Enter. Apply creates the room.</source>
-            <translation>Noch kein Raum. Eine Zahl anklicken, Wert tippen, Enter. Anwenden legt den Raum an.</translation>
+            <source>No room yet. Pick a shape, then click a number, type the value, Enter. Apply creates the room.</source>
+            <translation>Noch kein Raum. Wähle eine Form, dann klick auf eine Zahl, gib den Wert ein, Enter. Übernehmen legt den Raum an.</translation>
         </message>
         <message>
             <source>An open wall has no windows, doors or sockets.</source>
@@ -5906,8 +6149,8 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
             <translation>Den Raum mit Wänden und Schrägen löschen? Die Schränke behalten ihre Höhe.</translation>
         </message>
         <message>
-            <source>Window, door, socket: click a picture below or drag it onto the wall. The small floor plan at the top left: click a wall to see it, click into the middle to go back.</source>
-            <translation>Fenster, Tür, Dose: unten ein Bild anklicken oder auf die Wand ziehen. Der kleine Grundriss oben links: eine Wand anklicken zeigt sie, ein Klick in die Mitte führt zurück.</translation>
+            <source>Only to look at. Windows, doors, slopes and the room height are changed „In 3D“. Click beside the wall: back to the floor plan.</source>
+            <translation>Nur zum Ansehen. Fenster, Türen, Schrägen und die Raumhöhe änderst du „In 3D“. Klick neben die Wand: zurück zum Grundriss.</translation>
         </message>
         <message>
             <source>Click a wall: its buttons appear next to it. Drag a wall: it moves into the room or outwards. Click a number, type the value, Enter. Click a cabinet, then a wall: it stands with its back against it.</source>
@@ -5964,6 +6207,57 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
         <message>
             <source>Cabinet</source>
             <translation>Schrank</translation>
+        </message>
+    </context>
+    <context>
+        <name>room_draw_view</name>
+        <message>
+            <source>Angle between the last wall and the next one, inside the room. 90 = square. Back to 90 after each wall.</source>
+            <translation>Winkel zwischen der letzten und der nächsten Wand, innen im Raum. 90 = rechtwinklig. Nach jeder Wand wieder 90.</translation>
+        </message>
+        <message>
+            <source>Wall open</source>
+            <translation>Wand offen</translation>
+        </message>
+        <message>
+            <source>The wall you draw now is open: no wall there, e.g. an open kitchen.</source>
+            <translation>Die Wand, die du jetzt zeichnest, ist offen: dort steht keine Wand, z. B. bei einer offenen Küche.</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Zurück</translation>
+        </message>
+        <message>
+            <source>Takes the last wall away (Backspace).</source>
+            <translation>Nimmt die letzte Wand weg (Rücktaste).</translation>
+        </message>
+        <message>
+            <source>Done</source>
+            <translation>Fertig</translation>
+        </message>
+        <message>
+            <source>Closes the room with a straight wall back to the first corner.</source>
+            <translation>Schließt den Raum mit einer geraden Wand zurück zur ersten Ecke.</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Abbrechen</translation>
+        </message>
+        <message>
+            <source>Angle</source>
+            <translation>Winkel</translation>
+        </message>
+        <message>
+            <source>Click where the first corner goes.</source>
+            <translation>Klick dahin, wo die erste Ecke hinkommt.</translation>
+        </message>
+        <message>
+            <source>Move the mouse: the wall follows at 90°. Click: corner. Type a length, Enter: exact. Esc: cancel.</source>
+            <translation>Bewege die Maus: Die Wand folgt im rechten Winkel. Klick: Ecke. Länge eintippen, Enter: genau. Esc: abbrechen.</translation>
+        </message>
+        <message>
+            <source>Click on the first corner or "Done": the room closes. Backspace: last wall away. Esc: cancel.</source>
+            <translation>Klick auf die erste Ecke oder „Fertig“: Der Raum wird geschlossen. Rücktaste: letzte Wand weg. Esc: abbrechen.</translation>
         </message>
     </context>
     <context>
@@ -6140,10 +6434,6 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
             <translation>Wand:</translation>
         </message>
         <message>
-            <source>Floor, room:</source>
-            <translation>Boden, Raum:</translation>
-        </message>
-        <message>
             <source>Floor plan</source>
             <translation>Grundriss</translation>
         </message>
@@ -6176,16 +6466,20 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
             <translation>Oben</translation>
         </message>
         <message>
+            <source>Heights on the wall</source>
+            <translation>Höhen an der Wand</translation>
+        </message>
+        <message>
+            <source>Ceiling</source>
+            <translation>Decke</translation>
+        </message>
+        <message>
             <source>Click a wall or an item: its values are shown here.
 
-New item: click a picture below or drag it into the drawing.
-
-Windows, doors and sockets: double click on the wall.</source>
+Windows, doors, sockets, pillars, drains ...: "In 3D" at the bottom right of the floor plan.</source>
             <translation>Eine Wand oder ein Teil anklicken: die Werte stehen hier.
 
-Neues Teil: unten ein Bild anklicken oder in die Zeichnung ziehen.
-
-Fenster, Türen und Dosen: Doppelklick auf die Wand.</translation>
+Fenster, Türen, Steckdosen, Pfeiler, Abflüsse ...: „In 3D“ unten rechts im Grundriss.</translation>
         </message>
         <message>
             <source>Knee wall</source>
@@ -6226,10 +6520,6 @@ Fenster, Türen und Dosen: Doppelklick auf die Wand.</translation>
         <message>
             <source>Floor</source>
             <translation>Boden</translation>
-        </message>
-        <message>
-            <source>Ceiling</source>
-            <translation>Decke</translation>
         </message>
         <message>
             <source>Two of the three values count, the third follows (grey). What you type counts with the one typed last before it.</source>
@@ -6300,6 +6590,22 @@ Fenster, Türen und Dosen: Doppelklick auf die Wand.</translation>
             <translation>waagerecht</translation>
         </message>
         <message>
+            <source>from the step</source>
+            <translation>ab der Stufe</translation>
+        </message>
+        <message>
+            <source>from the main floor</source>
+            <translation>ab dem Hauptboden</translation>
+        </message>
+        <message>
+            <source>stays</source>
+            <translation>bleibt</translation>
+        </message>
+        <message>
+            <source>goes along</source>
+            <translation>geht mit</translation>
+        </message>
+        <message>
             <source>Create a row of {0}</source>
             <translation>Reihe mit {0} anlegen</translation>
         </message>
@@ -6357,6 +6663,14 @@ Fenster, Türen und Dosen: Doppelklick auf die Wand.</translation>
         <message>
             <source>Remove corner</source>
             <translation>Ecke entfernen</translation>
+        </message>
+        <message>
+            <source>In 3D</source>
+            <translation>In 3D</translation>
+        </message>
+        <message>
+            <source>Applies the room and shows this wall in 3D. There you place windows, doors and sockets with a click.</source>
+            <translation>Übernimmt den Raum und zeigt diese Wand in 3D. Dort setzt du Fenster, Türen und Steckdosen mit einem Klick.</translation>
         </message>
         <message>
             <source>Inwards</source>
@@ -7425,8 +7739,20 @@ Fenster, Türen und Dosen: Doppelklick auf die Wand.</translation>
             <translation>{0} steht vor der Tür an Wand {1}.</translation>
         </message>
         <message>
+            <source>Skirting board behind {0}: notch the cabinets ({1} × {2} mm).</source>
+            <translation>Sockelleiste hinter {0}: Schränke ausklinken ({1} × {2} mm).</translation>
+        </message>
+        <message>
             <source>{0} touches: {1} on wall {2}.</source>
             <translation>{0} stößt an: {1} an Wand {2}.</translation>
+        </message>
+        <message>
+            <source>{0} stands only partly on the step.</source>
+            <translation>{0} steht nur teilweise auf der Stufe.</translation>
+        </message>
+        <message>
+            <source>{0} and {1} on wall {2} overlap.</source>
+            <translation>{0} und {1} auf Wand {2} überschneiden sich.</translation>
         </message>
     </context>
     <context>

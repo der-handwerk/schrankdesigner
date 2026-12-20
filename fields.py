@@ -343,6 +343,14 @@ CABINET = (
     Field('FillerCornerAllowanceRight', 'Length', "3c - Run",
           "Automatic: extra width of the right filler to close the corner gap (0 = no corner)",
           read_only=True),
+    Field('PlinthCornerAllowanceLeft', 'Length', "3c - Run",
+          "Automatic: the plinth front goes this much further on the left, up to the plinth around the "
+          "corner (0 = no corner)",
+          read_only=True),
+    Field('PlinthCornerAllowanceRight', 'Length', "3c - Run",
+          "Automatic: the plinth front goes this much further on the right, up to the plinth around the "
+          "corner (0 = no corner)",
+          read_only=True),
 
     # 3d - roof slope
     Field('RoofSlopeLid', 'Enumeration', "3d - Roof slope",

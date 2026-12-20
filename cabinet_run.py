@@ -61,7 +61,9 @@ _CHAINS_RELEVANT_PROPS = {"Width", "Height", "Depth", "PlinthKind", "PlinthHeigh
                             "FillerWidth", "FillerOverlap",
                             "FillerKindLeft", "FillerKindRight",
                             "DoorSetback", "DoorThickness", "AttachMounting",
-                            "AttachZMode", "AttachZOffset", "AttachYOffset"}
+                            "AttachZMode", "AttachZOffset", "AttachYOffset",
+                            # plinth around a corner (user 2026-12-20)
+                            "PlinthSetback", "PlinthFlushFronts", "CabinetThickness"}
 _LOCATION_EPS = 0.05  # mm, input in the dialog has 1 decimal place
 _sync_active = {"value": False}
 _planned = set()
@@ -428,6 +430,13 @@ def apply_attach_at(doc, new):
     target = FreeCAD.Placement(
         FreeCAD.Vector(new_base[0], new_base[1], z_new),
         FreeCAD.Rotation(FreeCAD.Vector(0, 0, 1), new_theta))
+    # plinths around the corner (user 2026-12-20): the predecessor's ends at
+    # the front face of new's plinth, new's runs through to the back face of
+    # the predecessor's; before placing new (ordering trap above)
+    v_pl, n_pl = _plinth_corner_values(predecessor, new, target, side) if corner else (0.0, 0.0)
+    set_plinth_corner(new, _opposite_side(side), n_pl)
+    if set_plinth_corner(predecessor, side, v_pl):
+        KO.place_cabinet_complete(doc, predecessor, FreeCAD.Placement(predecessor.Placement))
     KO.place_cabinet_complete(doc, new, target)
 
 
@@ -705,6 +714,49 @@ def _corner_allowance_value(predecessor, new, v_typ, n_typ):
         if abs(depth_v - depth_n) < 1e-6:
             return depth_n
     return 0.0
+
+
+# more than this is no real corner of two plinths (sanity limit)
+_PLINTH_CORNER_MAX = 300.0
+
+
+def _plinth_corner_values(predecessor, new, new_pl, side):
+    """(predecessor, new): how much further each plinth front goes at the
+    corner. Only if both have a plinth front."""
+    import plinth_builder as PB
+    if str(getattr(predecessor, "PlinthKind", "")) != "plinth_front" \
+            or str(getattr(new, "PlinthKind", "")) != "plinth_front":
+        return 0.0, 0.0
+    own = _opposite_side(side)
+    # predecessor: up to the front face of new's plinth
+    p = new_pl.multVec(FreeCAD.Vector(0, PB.front_y(new), 0))
+    x = predecessor.Placement.inverse().multVec(p).x
+    if side == "right":
+        v = x - (float(predecessor.Width) + PB.width_outer(predecessor, "right"))
+    else:
+        v = -PB.width_outer(predecessor, "left") - x
+    # new: through to the back face of the predecessor's plinth
+    back = PB.front_y(predecessor) + float(predecessor.CabinetThickness)
+    q = predecessor.Placement.multVec(FreeCAD.Vector(0, back, 0))
+    x = new_pl.inverse().multVec(q).x
+    if own == "left":
+        n = -PB.width_outer(new, "left") - x
+    else:
+        n = x - (float(new.Width) + PB.width_outer(new, "right"))
+    ok = lambda w: round(w, 1) if 0.0 < w <= _PLINTH_CORNER_MAX else 0.0
+    return ok(v), ok(n)
+
+
+def set_plinth_corner(obj, own_side, value):
+    """Sets the plinth corner allowance of obj at own_side. True if it changed."""
+    import plinth_builder as PB
+    prop = PB.CORNER_ALLOWANCE_PROP.get(own_side)
+    if prop is None or not hasattr(obj, prop):
+        return False
+    if abs(float(getattr(obj, prop)) - float(value)) > 1e-6:
+        setattr(obj, prop, float(value))
+        return True
+    return False
 
 
 def _set_corner_allowance(new, side, corner, value):

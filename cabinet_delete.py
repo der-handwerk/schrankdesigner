@@ -186,6 +186,10 @@ def prepare(doc, obj, answer):
     others = [s for s in successors if s not in run]
     KF._sync_active["value"] = True
     try:
+        # its predecessor's plinth no longer goes around the corner to it
+        predecessor = getattr(obj, "AttachedTo", None)
+        if predecessor is not None and getattr(obj, "AttachSide", "") in ("left", "right"):
+            KF.set_plinth_corner(predecessor, obj.AttachSide, 0.0)
         for s in others:
             _detach(s)
         if answer == CLOSE and run:
@@ -211,6 +215,7 @@ def _detach(s):
     side = getattr(s, "AttachSide", "right")
     if side in ("left", "right"):
         KF._set_corner_allowance(s, side, False, 0.0)
+        KF.set_plinth_corner(s, KF._opposite_side(side), 0.0)
     s.AttachedTo = None
 
 

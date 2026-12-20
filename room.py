@@ -233,6 +233,40 @@ def error(r):
     return ""
 
 
+# ── Start shapes (user 2026-12-19) ────────────────────────────────────────
+# Only while there is no room yet. Walls: 0 back, 1 right, 2 front, 3 left.
+SHAPES = ("rectangle", "l_room", "corner", "single_wall")
+SHAPE_OPEN = {"rectangle": [], "l_room": [], "corner": [1, 2], "single_wall": [1, 2, 3]}
+L_CUT = (1500.0, 1200.0)          # front right corner cut out: along wall 1, deep
+
+
+def shape_of(r):
+    """Which start shape r is (None if none of them)."""
+    n, op = count(r), sorted(int(j) for j in (r.get("open") or []))
+    if n == 6:
+        return "l_room" if not op else None
+    if n == 4 and rectangular(r):
+        return next((k for k in ("rectangle", "corner", "single_wall") if SHAPE_OPEN[k] == op), None)
+    return None
+
+
+def start_shape(r, kind):
+    """r as start shape kind, with its outer size (bounding box) and the
+    back left corner where they are."""
+    pts = corners(r)
+    x0, x1 = min(p[0] for p in pts), max(p[0] for p in pts)
+    y0, y1 = min(p[1] for p in pts), max(p[1] for p in pts)
+    w, d = x1 - x0, y1 - y0
+    new_r = dict(r, origin=[round(x0, 3), round(y1, 3)], rotation=0.0, open=list(SHAPE_OPEN[kind]),
+                 slopes={}, wall_items={})
+    if kind == "l_room":
+        cw = min(L_CUT[0], w - MIN_WALL)
+        cd = min(L_CUT[1], d - MIN_WALL)
+        return from_corners(new_r, [(x0, y1), (x1, y1), (x1, y1 - (d - cd)), (x1 - cw, y1 - (d - cd)),
+                                    (x1 - cw, y0), (x0, y0)])
+    return dict(new_r, lengths=[round(w, 3), round(d, 3), round(w, 3)], angle=[90.0, 90.0])
+
+
 def rectangular(r):
     return count(r) == 4 and all(abs(float(a) - 90.0) < 1e-6 for a in r["angle"])
 
@@ -511,7 +545,9 @@ def ceiling_at(r, x, y):
     for i, s in slopes(r):
         h0, kx, ky = plane_world(r, i, s)
         z = min(z, h0 + kx * x + ky * y)
-    return z
+    # over a step whose ceiling follows it (user 2026-12-20)
+    import wall_items
+    return z + wall_items.ceiling_up(r, x, y)
 
 
 def strip_depth(r, i):

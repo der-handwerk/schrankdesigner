@@ -42,3 +42,26 @@ def at_once(*commands):
 
 def fit():
     at_once("ViewFit")
+
+
+def look(rotation):
+    """Camera turned to the rotation, then everything in the picture, both
+    without animation."""
+    try:
+        import FreeCAD
+        import FreeCADGui
+    except ImportError:
+        return
+    if not FreeCAD.GuiUp or not FreeCADGui.ActiveDocument:
+        return
+    p = FreeCAD.ParamGet(_PARAM)
+    old = p.GetBool("UseNavigationAnimations", True)
+    try:
+        if old:
+            p.SetBool("UseNavigationAnimations", False)
+        v = FreeCADGui.ActiveDocument.ActiveView
+        v.setCameraOrientation(rotation)
+        v.fitAll()
+    finally:
+        if old:
+            p.SetBool("UseNavigationAnimations", True)

@@ -38,7 +38,8 @@ FUNCTIONS = {
     "appliance_space":    (_tr("Appliance space"), ["SchrankDesigner_ApplianceSpaceNew", "SchrankDesigner_ApplianceSpaceEdit"], False),
     "board":      (_tr("Single board"), ["SchrankDesigner_BoardNew", "SchrankDesigner_BoardEdit"], False),
     "attach":   (_tr("Cabinets side by side"), ["SchrankDesigner_CabinetAttach", "SchrankDesigner_CabinetMove"], True),
-    "worktop": (_tr("Worktop over several cabinets"), ["SchrankDesigner_Worktop"], True),
+    # no own command: 'Over the whole row' in the editor does it, also around a corner (user 2026-12-20)
+    "worktop": (_tr("Worktop over several cabinets"), [], True),
     "room":        (_tr("Room and roof slopes"), ["SchrankDesigner_RoofSlope"], False),
     "cutting":   (_tr("Cut list"), ["SchrankDesigner_CutList"], True),
     "drawings":   (_tr("Drawings"), ["SchrankDesigner_Svg", "SchrankDesigner_OverallSvg"], False),

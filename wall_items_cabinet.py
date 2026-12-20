@@ -53,6 +53,36 @@ def warnings(doc, r=None):
     # box, radiator, pipe, drain, pillar, beam: report only (D488)
     for name, wall, t in W.in_away(r, [x[:4] for x in s]):
         out.append(_tr("{0} touches: {1} on wall {2}.").format(name, W.text(t), R.wall_name(r, wall)))
+    import room_floor
+    for name in room_floor.partly(doc, r):
+        out.append(_tr("{0} stands only partly on the step.").format(name))
+    return out
+
+
+def notes(doc, r=None):
+    """Texts for planning only (no warning): skirting boards behind cabinets
+    get a notch (user 2026-12-20, 3 a)."""
+    r = r or R.read(doc)
+    if not R.present(r):
+        return []
+    per = {}
+    for name, _wall, t in W.skirting_behind(r, [x[:4] for x in cabinets(doc)]):
+        size = (int(round(W._f(t, "height"))), int(round(W._f(t, "depth"))))
+        if name not in per.setdefault(size, []):
+            per[size].append(name)
+    return [_tr("Skirting board behind {0}: notch the cabinets ({1} × {2} mm).").format(", ".join(n), h, d)
+            for (h, d), n in sorted(per.items())]
+
+
+def overlap_texts(r):
+    """Texts: two things on the same wall overlap (each pair once)."""
+    out, seen = [], set()
+    for i, t, o in W.overlaps(r):
+        pair = frozenset((t.get("id"), o.get("id")))
+        if pair in seen:
+            continue
+        seen.add(pair)
+        out.append(_tr("{0} and {1} on wall {2} overlap.").format(W.text(t), W.text(o), R.wall_name(r, i)))
     return out
 
 

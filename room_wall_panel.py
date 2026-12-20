@@ -64,7 +64,11 @@ class WallBar(QtWidgets.QFrame):
                             _tr("Shows this wall large, for windows, doors and sockets. Double click on the wall "
                                 "does the same."))
         self.corner = _button(_tr("Remove corner"), "room_corner_away")
-        for b in (self.split, self.offset, self.slope, self.is_open, self.view, self.corner):
+        # into 3D, looking at this wall (user 2026-12-19)
+        self.in_3d = _button(_tr("In 3D"), "room_wall_3d",
+                             _tr("Applies the room and shows this wall in 3D. There you place windows, "
+                                 "doors and sockets with a click."))
+        for b in (self.split, self.offset, self.slope, self.is_open, self.view, self.in_3d, self.corner):
             self.row.addWidget(b)
         # distance and direction, only after "Offset"
         from widgets import MmSpinBox
@@ -111,13 +115,14 @@ class WallBar(QtWidgets.QFrame):
             lay.setDirection(QtWidgets.QBoxLayout.TopToBottom if vertical else QtWidgets.QBoxLayout.LeftToRight)
         for b in (self.split, self.offset, self.is_open, self.view):
             b.show()
+        self.in_3d.setVisible(not is_open)
         self.slope.setVisible(not is_open)
         self.corner.hide()
         self.is_open.setChecked(is_open)
         self._fit()
 
     def for_corner(self, can_go):
-        for b in (self.split, self.offset, self.slope, self.is_open, self.view):
+        for b in (self.split, self.offset, self.slope, self.is_open, self.view, self.in_3d):
             b.hide()
         self.ask_distance(False)
         self.corner.show()

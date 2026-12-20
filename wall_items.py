@@ -87,8 +87,8 @@ ROOM_IMAGES = ("drain", "pipe", "pillar", "beam_down", "step")
 ALSO_IS_OPEN = ("drain", "pipe_vertical", "pillar", "beam_down", "step")
 IMAGES = WALL_IMAGES + ROOM_IMAGES
 PIPES = {"vertical": "pipe_vertical", "horizontal": "pipe_horizontal"}
-IN_AWAY = ("box", "radiator", "pipe_horizontal", "drain", "pipe_vertical", "pillar", "beam_down",
-          "step")
+# (a step is part of the floor: cabinets stand on it, user 2026-12-20)
+IN_AWAY = ("box", "radiator", "pipe_horizontal", "drain", "pipe_vertical", "pillar", "beam_down")
 
 STANDARD = {
     "window": {"distance": 500.0, "width": 1000.0, "height": 1200.0, "sill": 900.0,
@@ -109,6 +109,8 @@ STANDARD = {
     # slope cuts it off; "slope": it follows the slope
     "beam_down": {"distance": 0.0, "width": 150.0, "from_wall": 0.0, "depth": 1000.0, "height": 150.0,
                  "direction": "across", "top": "ceiling"},
+    # options "heights" (step | floor) and "ceiling" (stays | follows): not here,
+    # the survey catalog is made from this; missing = the first choice
     "step": {"distance": 0.0, "width": 1000.0, "from_wall": 0.0, "depth": 1000.0, "height": 150.0},
 }
 
@@ -183,7 +185,86 @@ def _f(t, k):
 
 def range_(t, r=None):
     """(s0, s1, z0, z1) along the wall and in height (r: for the
-    ceiling with pillar, vertical pipe, beam; without r 2500)."""
+    ceiling with pillar, vertical pipe, beam; without r 2500). With r the
+    heights of a wall item above a step count from the step floor
+    (user 2026-12-20): z here is world height."""
+    out = _range(t, r)
+    if r is None or t.get("kind") in ROOM_KINDS or not _has_steps(r):
+        return out
+    i = _wall_of(r, t)
+    if i is None:
+        return out
+    up = lift(r, i, t)
+    return (out[0], out[1], out[2] + up, out[3] + up) if up else out
+
+
+def _has_steps(r):
+    return any(t.get("kind") == "step" for parts in all_(r).values() for t in parts)
+
+
+def _wall_of(r, t):
+    tid = t.get("id")
+    if tid is None:
+        return None
+    for i, parts in all_(r).items():
+        if any(x.get("id") == tid for x in parts):
+            return i
+    return None
+
+
+# ── Steps as floor levels (user 2026-12-20) ──────────────────────────────
+# A step raises (+) or lowers (-) the floor in its area. Options on the step:
+#   "ceiling": "stays" (measured from the main floor) | "follows" (moves with)
+#   "heights": "step" (wall items above it count from the step floor) | "floor"
+
+def _in_poly(poly, x, y):
+    inside = False
+    n = len(poly)
+    for k in range(n):
+        (x1, y1), (x2, y2) = poly[k], poly[(k + 1) % n]
+        if (y1 > y) != (y2 > y):
+            xc = x1 + (y - y1) * (x2 - x1) / (y2 - y1)
+            if xc > x:
+                inside = not inside
+    return inside
+
+
+def step_at(r, x, y):
+    """The step whose area holds (x, y), or None."""
+    for i, parts in all_(r).items():
+        for t in parts:
+            if t.get("kind") == "step" and any(_in_poly(p, x, y) for p in floor_plan(r, i, t)):
+                return t
+    return None
+
+
+def floor_at(r, x, y):
+    """Floor height at (x, y): 0 or the height of the step there."""
+    t = step_at(r, x, y)
+    return _f(t, "height") if t is not None else 0.0
+
+
+def ceiling_up(r, x, y):
+    """How much the ceiling moves at (x, y): the step height where the
+    ceiling follows the step, else 0."""
+    t = step_at(r, x, y)
+    return _f(t, "height") if t is not None and t.get("ceiling", "stays") == "follows" else 0.0
+
+
+def lift(r, i, t):
+    """How high the floor is under wall item t at wall i: the step height
+    if a step lies there and counts the heights (default), else 0."""
+    if r is None or t.get("kind") in ROOM_KINDS:
+        return 0.0
+    s0, s1, _z0, _z1 = _range(t, r)
+    x, y, _z = world(r, i, (s0 + s1) / 2.0, 0.0, 5.0)
+    st = step_at(r, x, y)
+    if st is None or st.get("heights", "step") != "step":
+        return 0.0
+    return _f(st, "height")
+
+
+def _range(t, r=None):
     a = float(t.get("distance", 0))
     kind = t.get("kind")
     ceiling = float(r["ceiling_height"]) if r else 2500.0
@@ -413,15 +494,96 @@ def pieces(r, i, t):
 
 
 def direction_switch(t, direction):
-    """Pipe vertical <-> horizontal (same id, distance and diameter)."""
+    """Pipe vertical <-> horizontal (same id, wall, middle along the wall and
+    diameter; user 2026-12-20: one pipe button, turned in the panel). The
+    vertical pipe stands where the horizontal one lay against the wall."""
     kind = PIPES.get(direction)
     if kind is None or t.get("kind") == kind or t.get("kind") not in PIPES.values():
         return t
     new_t = dict(STANDARD[kind], kind=kind, id=t.get("id"))
-    for k in ("distance", "diameter"):
-        if k in t:
-            new_t[k] = t[k]
+    d = _f(t, "diameter")
+    new_t["diameter"] = d
+    s0, s1, _z0, _z1 = _range(t)
+    sm = (s0 + s1) / 2.0
+    if kind == "pipe_vertical":
+        new_t["distance"] = round(sm, 1)
+        new_t["from_wall"] = round(_f(t, "from_wall") + d / 2.0, 1)
+    else:
+        w = _f(new_t, "width")
+        new_t["distance"] = round(max(0.0, sm - w / 2.0), 1)
+        new_t["from_wall"] = round(max(0.0, _f(t, "from_wall") - d / 2.0), 1)
     return new_t
+
+
+def is_drain(t):
+    """A drain: in the floor (kind drain) or in the wall (water, outflow)."""
+    return t.get("kind") == "drain" or (t.get("kind") == "water" and t.get("water") == "outflow")
+
+
+def drain_switch(t, where):
+    """Drain in the floor <-> in the wall (user 2026-12-20, 2 a). In the wall
+    it is the water connection with kind outflow; id, wall and middle stay."""
+    if not is_drain(t) or where not in ("floor", "wall"):
+        return t
+    if (where == "wall") == (t.get("kind") == "water"):
+        return t
+    if where == "wall":
+        new_t = dict(STANDARD["water"], kind="water", water="outflow", id=t.get("id"))
+    else:
+        new_t = dict(STANDARD["drain"], kind="drain", id=t.get("id"))
+    new_t["distance"] = t.get("distance", new_t["distance"])
+    return new_t
+
+
+# not checked for overlaps: the skirting is interrupted at doors and lies
+# under everything; things in the room are measured differently
+NO_OVERLAP = ("skirting",)
+
+
+def overlaps(r):
+    """[(wall, item, other)]: two things on the same wall overlap (e.g. a
+    door and a window; user 2026-12-20). Each pair twice (both ways)."""
+    import room
+    out = []
+    for i, parts in sorted(all_(r).items()):
+        if i >= room.count(r):
+            continue
+        ps = [t for t in parts if t.get("kind") in WALL_KINDS and t.get("kind") not in NO_OVERLAP]
+        rs = [range_(t, r) for t in ps]
+        for a, t in enumerate(ps):
+            for b, o in enumerate(ps):
+                if a == b:
+                    continue
+                s0, s1, z0, z1 = rs[a]
+                o0, o1, y0, y1 = rs[b]
+                if min(s1, o1) - max(s0, o0) > 1.0 and min(z1, y1) - max(z0, y0) > 1.0:
+                    out.append((i, t, o))
+    return out
+
+
+def skirting_behind(r, cabinets):
+    """Skirting boards behind cabinets that stand at the wall: [(name, wall,
+    skirting)]. Only for planning: the cabinet gets a notch, nothing moves
+    and no warning (user 2026-12-20, 3 a). cabinets as in before_openings."""
+    import room
+    out = []
+    for i, parts in sorted(all_(r).items()):
+        if i >= room.count(r):
+            continue
+        for t in parts:
+            if t.get("kind") != "skirting":
+                continue
+            _s0, _s1, z0, z1 = range_(t, r)
+            d1 = _f(t, "depth")
+            for name, gr, kz0, kz1 in cabinets:
+                a, b, k0, _k1 = _cabinet_at(r, i, gr)
+                if k0 >= d1 - 0.5 or k0 < -AT_THE_WALL:
+                    continue
+                if kz0 >= z1 - 0.5 or kz1 <= z0 + 0.5:
+                    continue
+                if any(min(b, p1) - max(a, p0) > 1.0 for p0, p1 in pieces(r, i, t)):
+                    out.append((name, i, t))
+    return out
 
 
 def frame(t):
@@ -449,7 +611,8 @@ def outside(r):
         l = room.wall_length(r, i)
         for t in parts:
             s0, s1, z0, z1 = range_(t, r)
-            if s0 < -0.5 or s1 > l + 0.5 or z0 < -0.5:
+            # a step down lies below the floor on purpose (user 2026-12-20)
+            if s0 < -0.5 or s1 > l + 0.5 or (z0 < -0.5 and t.get("kind") != "step"):
                 out.append((i, t))
                 continue
             if t.get("kind") in ROOM_KINDS:
@@ -469,7 +632,7 @@ def text(t):
     if kind in POINTS and kind != "water" and count(t) > 1:
         n = _tr("{0} {1}-fold").format(n, count(t))
     if kind == "water":
-        n = (_tr("{0} (outflow)") if t.get("water") == "drain" else _tr("{0} (supply)")).format(n)
+        n = (_tr("{0} (outflow)") if t.get("water") == "outflow" else _tr("{0} (supply)")).format(n)
     return n
 
 
@@ -489,7 +652,7 @@ def world(r, i, s, z=0.0, d=0.0):
 def corners_world(r, i, t):
     """Four corners of the item on the wall face (bottom left, bottom right,
     top right, top left)."""
-    s0, s1, z0, z1 = range_(t)
+    s0, s1, z0, z1 = range_(t, r)
     return [world(r, i, s0, z0), world(r, i, s1, z0), world(r, i, s1, z1), world(r, i, s0, z1)]
 
 
@@ -658,7 +821,7 @@ def before_openings(r, cabinets):
         for t in parts:
             if t.get("kind") not in OPENINGS:
                 continue
-            s0, s1, z0, z1 = range_(t)
+            s0, s1, z0, z1 = range_(t, r)
             for name, gr, kz0, kz1 in cabinets:
                 a, b, d0, d1 = _cabinet_at(r, i, gr)
                 if t["kind"] == "window":
@@ -687,7 +850,7 @@ def behind_cabinets(r, cabinets):
         for t in parts:
             if t.get("kind") not in ("socket", "water"):
                 continue
-            s0, s1, z0, z1 = range_(t)
+            s0, s1, z0, z1 = range_(t, r)
             sm, zm = (s0 + s1) / 2.0, (z0 + z1) / 2.0
             for name, gr, kz0, kz1 in cabinets:
                 a, b, d0, _d1 = _cabinet_at(r, i, gr)
@@ -761,9 +924,12 @@ def _ceiling_over(r, i, t):
     """Ceiling above the middle of the item (under a slope the
     slope, D522)."""
     import room
-    s0, s1, _z0, _z1 = range_(t, r)
+    s0, s1, _z0, _z1 = _range(t, r)
     x, y, _z = world(r, i, (s0 + s1) / 2.0, 0.0, 0.0)
-    return room.ceiling_at(r, x, y)
+    # the step (ceiling following it) a little into the room: at the wall
+    # itself the edge of its area lies
+    x5, y5, _z = world(r, i, (s0 + s1) / 2.0, 0.0, 5.0)
+    return room.ceiling_at(r, x, y) - ceiling_up(r, x, y) + ceiling_up(r, x5, y5)
 
 
 def sum_(r, i, t, axis):
@@ -778,7 +944,10 @@ def three(r, i, t, axis):
     s0, s1, z0, z1 = range_(t, r)
     if axis == "x":
         return {"left": s0, "width": s1 - s0, "right": g - s1}
-    return {"floor": z0, "height": z1 - z0, "ceiling": g - z1}
+    # floor: from the step floor if the item stands above a step (world z0
+    # minus the step); ceiling: what is left up to the real ceiling
+    up = lift(r, i, t)
+    return {"floor": z0 - up, "height": z1 - z0, "ceiling": g - z1}
 
 
 def measured(t, axis):
@@ -888,6 +1057,16 @@ def follow(r, i, t):
     return dict(t, size=new_m)
 
 
+# the size is a product size (user 2026-12-20): a typed position moves the
+# item, the size only changes when it is typed itself
+FIXED_SIZE = {"socket": ("x", "z"), "switch": ("x", "z"), "water": ("x", "z"), "exhaust": ("x", "z"),
+              "drain": ("x",), "pipe_vertical": ("x",), "pipe_horizontal": ("z",)}
+
+
+def size_fixed(t, axis):
+    return axis in FIXED_SIZE.get(t.get("kind"), ())
+
+
 def dim_set(r, i, t, axis, key, value):
     """One value of the direction typed (D525): it and the one typed
     just before count. -> (new item, warning) with warning None or
@@ -901,6 +1080,13 @@ def dim_set(r, i, t, axis, key, value):
         return t, None
     value = float(value)
     now = three(r, i, t, axis)
+    size_key = "width" if axis == "x" else "height"
+    if size_fixed(t, axis) and key != size_key:
+        typed = [e[0] for e in ((t.get("size") or {}).get(axis) or []) if len(e) < 3 or e[2]]
+        m = dict(t.get("size") or {})
+        m[axis] = [[size_key, round(now[size_key], 1)] + ([] if size_key in typed else [0]),
+                   [key, round(value, 1)]]
+        return match_part(r, i, dict(t, size=m)), None
     old = measured(t, axis)
     warning = None
     # only if the other two were really typed: default values are

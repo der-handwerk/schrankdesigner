@@ -219,12 +219,31 @@ class RoomDrawing(QtWidgets.QWidget):
         self._cut = None
         self._wall_pull = None
         self.place_bar()
+        self.place_3d_button()
         self.update()
 
     def resizeEvent(self, ev):
         self._plan = None
         super().resizeEvent(ev)
         self.place_bar()
+        self.place_3d_button()
+
+    def place_3d_button(self):
+        """'In 3D' bottom right in the floor plan, on the line of the pictures
+        (user 2026-12-19)."""
+        b = getattr(self.dlg, "btn_3d", None)
+        if b is None or b.parent() is not self:     # not in the small wall preview
+            return
+        if self.dlg.zoom:
+            b.hide()
+            return
+        b.adjustSize()
+        w, h = b.sizeHint().width() + 24, max(b.sizeHint().height(), 40)
+        imgs = self._location()["images"]
+        y = (imgs[0][0].center().y() - h / 2.0) if imgs else self.height() - h - 12
+        b.setGeometry(int(self.width() - w - 16), int(y), int(w), int(h))
+        b.show()
+        b.raise_()
 
     # ── Layout: the floor plan or one wall ───────────────────────────────
     def row(self):
@@ -256,8 +275,9 @@ class RoomDrawing(QtWidgets.QWidget):
         # belongs into this drawing
         block = th + 10
         y_b = Hh - _MARGIN - (th + 6)
-        group, title = (wall_items.WALL_IMAGES + ("pipe",), _tr("Wall:")) if zoom else \
-            (wall_items.ROOM_IMAGES, _tr("Floor, room:"))
+        # the floor plan has none any more: things in the room are placed in 3D
+        # (user 2026-12-19)
+        group, title = (wall_items.WALL_IMAGES + ("pipe",), _tr("Wall:")) if zoom else ((), "")
         bw = [fm.horizontalAdvance(_tr(wall_items.NAMES[a])) + 36 for a in group]
         tw = fm.horizontalAdvance(title) + 8
         x_b = (W - sum(bw) - 4 * (len(bw) - 1) - tw) / 2.0 + tw
@@ -425,6 +445,11 @@ class RoomDrawing(QtWidgets.QWidget):
             if L["map"] is not None:
                 self._map_plan(plan, L, th, button)
             self._views_plan(plan, L, fm, th, box, number, button, dim)
+            # only to look at (user 2026-12-20): changes are made in 3D; left are
+            # the buttons to the other walls and back to the floor plan
+            plan["numbers"] = []
+            plan["buttons"] = [e for e in plan["buttons"] if e[1] in ("middle", "zoom")]
+            plan["images"] = []
         else:
             self._floor_plan_plan(plan, L, fm, th, box, number, dim)
         self._free_push(plan, th)
@@ -1106,7 +1131,9 @@ class RoomDrawing(QtWidgets.QWidget):
                     p.setPen(st)
                     p.drawLine(a, b)
                 else:
-                    m = ob(*wall_items.world(r, i, (s0 + s1) / 2.0, 0.0, 120.0)[:2])
+                    # on the wall line (user 2026-12-19: inside the room they looked
+                    # like something on the floor)
+                    m = ob(*wall_items.world(r, i, (s0 + s1) / 2.0, 0.0, 0.0)[:2])
                     p.setPen(QtGui.QPen(QtGui.QColor(60, 60, 60), 1))
                     p.setBrush(color if t["kind"] in ("water", "exhaust") else QtGui.QColor(250, 250, 250))
                     p.drawEllipse(m, 4, 4)
@@ -1506,6 +1533,15 @@ class RoomDrawing(QtWidgets.QWidget):
                 return      # too far from a wall: keep asking
             self.dlg.split_cancel()
         t = self.hits(pos, before[1] if before else None)
+        if self.dlg.zoom and not isinstance(self, WallPreview):
+            # the wall view is only to look at (user 2026-12-20)
+            if not t:
+                self.dlg.zoom_toggle()
+            elif t[0] == "button" and t[1] == "middle":
+                self.dlg.show_large(t[2])
+            elif t[0] == "button" and t[1] == "zoom":
+                self.dlg.zoom_toggle()
+            return
         if t and t[0] == "number" and before:
             t = next((("number", e[1], e[2], e[0]) for e in self.plan()["numbers"] if e[1] == t[1] and e[4]), None)
             if t is None:
@@ -1819,6 +1855,11 @@ def _choice(t):
                                   ("slope_only", _tr("only under the slope"))))]
     if kind in ("pipe_vertical", "pipe_horizontal"):
         return [("direction", _tr("Direction"), (("vertical", _tr("vertical")), ("horizontal", _tr("horizontal"))))]
+    if kind == "step":
+        # the step is part of the floor (user 2026-12-20)
+        return [("heights", _tr("Heights on the wall"), (("step", _tr("from the step")),
+                                                       ("floor", _tr("from the main floor")))),
+                ("ceiling", _tr("Ceiling"), (("stays", _tr("stays")), ("follows", _tr("goes along"))))]
     return []
 
 
@@ -1870,9 +1911,9 @@ class PartFields(QtWidgets.QFrame):
         self._fields = {}
         self._lay.addWidget(self._content)
         if t is None:
-            forth = QtWidgets.QLabel(_tr("Click a wall or an item: its values are shown here.\n\nNew item: click a "
-                                         "picture below or drag it into the drawing.\n\nWindows, doors and "
-                                         "sockets: double click on the wall."))
+            forth = QtWidgets.QLabel(_tr("Click a wall or an item: its values are shown here.\n\nWindows, doors, "
+                                         "sockets, pillars, drains ...: \"In 3D\" at the bottom right of the "
+                                         "floor plan."))
             forth.setObjectName("room_part_note")
             forth.setWordWrap(True)
             vb.addWidget(forth)

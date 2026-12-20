@@ -476,6 +476,10 @@ def later(obj):
         try:
             if places(doc, obj):
                 doc.recompute()
+            # onto a step or down from it (user 2026-12-20)
+            import room_floor
+            if room_floor.follow(doc):
+                doc.recompute()
         except Exception as e:      # noqa: BLE001 - never disturb the GUI
             FreeCAD.Console.PrintWarning(_tr("[Room] {0} not placed at the wall: {1}").format(name, e) + "\n")
     QtCore.QTimer.singleShot(0, go)

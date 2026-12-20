@@ -30,6 +30,48 @@ import i18n
 
 _tr = i18n.translator("room_dialog")
 
+def _shape_icon(key, pal):
+    """Small floor plan of a start shape: walls solid, open walls dashed."""
+    pm = QtGui.QPixmap(64, 48)
+    pm.fill(QtCore.Qt.transparent)
+    r = R.start_shape(dict(R.new(), origin=[0.0, 3000.0]), key)
+    pts = R.corners(r)
+    s_ = 40.0 / 4200.0
+    q = [QtCore.QPointF(10 + x * s_, 6 + (3000.0 - y) * s_ * 1.2) for x, y in pts]
+    p = QtGui.QPainter(pm)
+    p.setRenderHint(QtGui.QPainter.Antialiasing)
+    for i in range(len(q)):
+        is_open = R.is_open(r, i)
+        pen = QtGui.QPen(pal.color(QtGui.QPalette.Mid) if is_open else pal.color(QtGui.QPalette.WindowText),
+                         1.0 if is_open else 3.0)
+        if is_open:
+            pen.setStyle(QtCore.Qt.DashLine)
+        p.setPen(pen)
+        p.drawLine(q[i], q[(i + 1) % len(q)])
+    p.end()
+    return QtGui.QIcon(pm)
+
+
+def _free_icon(pal):
+    """An unfinished room with a corner dot: drawing it yourself."""
+    pm = QtGui.QPixmap(64, 48)
+    pm.fill(QtCore.Qt.transparent)
+    p = QtGui.QPainter(pm)
+    p.setRenderHint(QtGui.QPainter.Antialiasing)
+    p.setPen(QtGui.QPen(pal.color(QtGui.QPalette.WindowText), 3.0))
+    q = [QtCore.QPointF(x, y) for x, y in ((12, 40), (12, 8), (40, 8), (40, 22), (54, 22))]
+    for a, b in zip(q, q[1:]):
+        p.drawLine(a, b)
+    pen = QtGui.QPen(QtGui.QColor(230, 110, 20), 2.0, QtCore.Qt.DashLine)
+    p.setPen(pen)
+    p.drawLine(q[-1], QtCore.QPointF(54, 40))
+    p.setPen(QtCore.Qt.NoPen)
+    p.setBrush(QtGui.QColor(40, 120, 220))
+    p.drawEllipse(QtCore.QPointF(54, 40), 4, 4)
+    p.end()
+    return QtGui.QIcon(pm)
+
+
 def _from_front():
     """3D view from the front, everything in the picture."""
     import view3d
@@ -70,6 +112,7 @@ class RoomDialog(QtWidgets.QDialog):
         self._plan_dir = None
         self.zoom = False
         self._at_wall = {}
+        self.free_draw = None            # drawing layer "Own shape"
         self.setWindowTitle(_tr("Room"))
         # wider: the values of the chosen item stand on the right (D493)
         self.resize(1580, 880)
@@ -84,6 +127,40 @@ class RoomDialog(QtWidgets.QDialog):
         # 2026-11-28)
         self.lbl_help.setFixedHeight(2 * self.lbl_help.fontMetrics().lineSpacing() + 4)
         vb.addWidget(self.lbl_help)
+        # start shapes as pictures, only while there is no room yet (user 2026-12-19)
+        self.shape_row = QtWidgets.QWidget()
+        self.shape_row.setObjectName("room_shapes")
+        sr = QtWidgets.QHBoxLayout(self.shape_row)
+        sr.setContentsMargins(0, 0, 0, 0)
+        self.shape_buttons = {}
+        names = {"rectangle": _tr("Rectangle"), "l_room": _tr("L-shaped room"),
+                 "corner": _tr("Corner"), "single_wall": _tr("Single wall")}
+        for key in R.SHAPES:
+            tb = QtWidgets.QToolButton()
+            tb.setObjectName(f"room_shape_{key}")
+            tb.setText(names[key])
+            tb.setIcon(_shape_icon(key, tb.palette()))
+            tb.setIconSize(QtCore.QSize(64, 48))
+            tb.setToolButtonStyle(QtCore.Qt.ToolButtonTextUnderIcon)
+            tb.setCheckable(True)
+            tb.setAutoRaise(True)
+            tb.clicked.connect(lambda _c=False, k=key: self.shape_set(k))
+            self.shape_buttons[key] = tb
+            sr.addWidget(tb)
+        # own shape: draw it wall by wall (user 2026-12-19)
+        tb = QtWidgets.QToolButton()
+        tb.setObjectName("room_shape_free")
+        tb.setText(_tr("Own shape"))
+        tb.setToolTip(_tr("Draw the room wall by wall: click the corners, type exact lengths."))
+        tb.setIcon(_free_icon(tb.palette()))
+        tb.setIconSize(QtCore.QSize(64, 48))
+        tb.setToolButtonStyle(QtCore.Qt.ToolButtonTextUnderIcon)
+        tb.setAutoRaise(True)
+        tb.clicked.connect(self.draw_start)
+        self.btn_free = tb
+        sr.addWidget(tb)
+        sr.addStretch(1)
+        vb.addWidget(self.shape_row)
         self.ask = True                  # questions (checks: off)
         self.last_dim_warning = None     # D528
         self.drawing = RoomDrawing(self)
@@ -97,6 +174,18 @@ class RoomDialog(QtWidgets.QDialog):
         self.right = QtWidgets.QWidget()
         rl = QtWidgets.QVBoxLayout(self.right)
         rl.setContentsMargins(0, 0, 0, 0)
+        # in the floor plan, bottom right beside the pictures: on into 3D for
+        # windows, doors, sockets (user 2026-12-19: at the bottom, at the top and
+        # beside the plan it was out of sight); placed by RoomDrawing
+        self.btn_3d = QtWidgets.QPushButton(_tr("In 3D: windows, doors, sockets"), self.drawing)
+        self.btn_3d.setObjectName("room_details_3d")
+        f3 = self.btn_3d.font()
+        f3.setBold(True)
+        f3.setPointSizeF(f3.pointSizeF() * 1.15)
+        self.btn_3d.setFont(f3)
+        self.btn_3d.setMinimumHeight(44)
+        self.btn_3d.setToolTip(_tr("Applies the room. Then you place windows, doors and sockets "
+                                   "by clicking on the wall in 3D."))
         self.lbl_preview = QtWidgets.QLabel("")
         self.lbl_preview.setObjectName("room_preview_title")
         self.preview_small = WallPreview(self)
@@ -116,6 +205,7 @@ class RoomDialog(QtWidgets.QDialog):
         b.slope.clicked.connect(lambda: self.slope_enter())
         b.is_open.clicked.connect(self._is_open)
         b.view.clicked.connect(lambda: self.show_large(self.wall_selected()))
+        b.in_3d.clicked.connect(lambda: self._apply_3d(self.wall_selected()))
         b.corner.clicked.connect(self._corner_away)
         b.inwards.clicked.connect(lambda: self._offset_by(-1.0))
         b.outwards.clicked.connect(lambda: self._offset_by(1.0))
@@ -244,7 +334,11 @@ class RoomDialog(QtWidgets.QDialog):
         self.btn_apply = QtWidgets.QPushButton(_tr("Apply"))
         self.btn_apply.setObjectName("room_apply")
         self.btn_apply.clicked.connect(self.apply)
-        for b in (self.btn_survey, self.btn_delete, self.btn_cancel, self.btn_apply):
+        # test (user 2026-12-19): windows, sockets ... by clicking on the wall in 3D
+        self.open_3d = False
+        self.open_3d_wall = None
+        self.btn_3d.clicked.connect(lambda: self._apply_3d())
+        for b in (self.btn_survey, self.btn_delete, self.btn_cancel, self.btn_3d, self.btn_apply):
             b.setAutoDefault(False)
             b.setDefault(False)
         # beside a wall instead of Cancel/Apply: only back (user
@@ -827,10 +921,44 @@ class RoomDialog(QtWidgets.QDialog):
             self._old[k.Name] = (k.Placement.copy(), int(k.RoomWall), float(k.RoomDistance),
                                  bool(k.RoomFromRight), float(k.RoomFromWall), bool(k.RoomTurned))
 
+    def shape_set(self, key):
+        """Start shape (user 2026-12-19): the draft becomes that shape, its
+        outer size and the back left corner stay."""
+        self.r = R.start_shape(self.r, key)
+        self.selection = None
+        self._at_wall = {}
+        self.middle = 0
+        self._state()
+
+    def draw_start(self):
+        """Own shape (user 2026-12-19): a drawing layer over the floor plan."""
+        import room_draw_view
+        self.free_draw = room_draw_view.FreeDraw(self)
+        self.shape_row.setEnabled(False)
+
+    def draw_done(self, r):
+        """From the drawing layer: the drawn room, or None (cancelled)."""
+        self.free_draw = None
+        self.shape_row.setEnabled(True)
+        if r is None:
+            return
+        import wall_items
+        self.r = wall_items.match(r)
+        self.selection = None
+        self._at_wall = {}
+        self.middle = 0
+        self._state()
+
     def _state(self):
+        no_room = not R.present(R.read(self.doc))
+        self.shape_row.setVisible(no_room and not self.zoom)
+        now = R.shape_of(self.r)
+        for k_, tb in self.shape_buttons.items():
+            tb.setChecked(k_ == now)
         f = R.error(self.r)
         self.lbl_error.setText(_tr(f) if f else "")
         self.btn_apply.setEnabled(not f)
+        self.btn_3d.setEnabled(not f)
         self.btn_split.setChecked(False)
         self.wall_bar.ask_distance(False)
         self.btn_delete.setEnabled(R.present(R.read(self.doc)))
@@ -844,6 +972,7 @@ class RoomDialog(QtWidgets.QDialog):
         self.btn_back.setVisible(large)
         for b in (self.btn_survey, self.btn_delete, self.btn_cancel, self.btn_apply):
             b.setVisible(not large)
+        self.drawing.place_3d_button()
         t_ = None
         if self.selection and self.selection[0] == "wall_item":
             t_ = self.wall_item(self.selection[1], self.selection[2])
@@ -853,12 +982,11 @@ class RoomDialog(QtWidgets.QDialog):
         self.wall_fields.show_wall(self.wall_selected())
         self.side.setCurrentWidget(self.part_fields if self.wall_selected() is None else self.wall_fields)
         if self.draft:
-            self.lbl_help.setText(_tr("No room yet. Click a number, type the value, Enter. Apply creates the room."
-                                       ))
+            self.lbl_help.setText(_tr("No room yet. Pick a shape, then click a number, type the value, Enter. "
+                                      "Apply creates the room."))
         else:
-            self.lbl_help.setText(_tr("Window, door, socket: click a picture below or drag it onto the wall. The small "
-                                      "floor plan at the top left: click a wall to see it, click into the middle "
-                                      "to go back.") if self.zoom else
+            self.lbl_help.setText(_tr("Only to look at. Windows, doors, slopes and the room height are changed "
+                                      "\u201eIn 3D\u201c. Click beside the wall: back to the floor plan.") if self.zoom else
                                   _tr("Click a wall: its buttons appear next to it. Drag a wall: it moves into the "
                                       "room or outwards. Click a number, type the value, Enter. Click a cabinet, "
                                       "then a wall: it stands with its back against it."))
@@ -1065,8 +1193,21 @@ class RoomDialog(QtWidgets.QDialog):
             if bool(k.FollowsRoofSlope) != self.follow.get(k.Name, False):
                 k.FollowsRoofSlope = self.follow.get(k.Name, False)
         self._all_new()
+        # cabinets onto a step or down from it (user 2026-12-20)
+        import room_floor
+        if room_floor.follow(self.doc, self.r):
+            self.doc.recompute()
         self._wall_items_check()
         self.accept()
+
+    def _apply_3d(self, wall=None):
+        """Apply, then the 3D panel opens (commands.CmdRoofSlope), looking at
+        the wall if one is given."""
+        self.open_3d = True
+        self.open_3d_wall = wall
+        self.apply()
+        if self.result() != QtWidgets.QDialog.Accepted:
+            self.open_3d = False
 
     def _wall_items_check(self, ask=True):
         """After Apply (D472): sockets/water behind cabinets -> offer a cut-out in
@@ -1094,7 +1235,9 @@ class RoomDialog(QtWidgets.QDialog):
             import wall_items
             warn = [_tr("{0} on wall {1} does not lie fully on the wall.").format(
                 _tr(wall_items.text(t)), R.wall_name(self.r, i, _tr)) for i, t in wall_items.outside(self.r)]
+            warn += WK.overlap_texts(self.r)
             warn += WK.warnings(self.doc, self.r)
+            warn += WK.notes(self.doc, self.r)
         except Exception as e:
             FreeCAD.Console.PrintWarning(_tr("[Room] Check windows/doors: {0}").format(e) + "\n")
         for w in warn:

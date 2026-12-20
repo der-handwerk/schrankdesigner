@@ -614,63 +614,6 @@ class CmdCabinetEdit:
         return None
 
 
-class CmdWorktop:
-    """One worktop over several cabinets (step 3, D308 a/b, user
-    2026-11-21): the selected cabinets, with only one its whole row.
-    Only over cabinets of the same height (D310 b)."""
-
-    def GetResources(self):
-        return {
-            "Pixmap":   os.path.join(_ICON_DIR, "board.svg"),
-            "MenuText": _tr("Worktop over selection"),
-            "ToolTip":  _tr("A worktop over the selected cabinets. If only one is selected: over its whole row. "
-                            "Cabinets of two rows over a corner: one worktop over the corner.")
-                        ,
-        }
-
-    @staticmethod
-    def _selected():
-        return [o for o in _only_with_proxy(FreeCADGui.Selection.getSelection())
-                if type(o.Proxy).__name__ == "CabinetFeature"]
-
-    def IsActive(self):
-        return bool(self._selected())
-
-    def Activated(self):
-        import worktop
-        try:
-            from PySide2 import QtWidgets
-        except ImportError:
-            from PySide6 import QtWidgets
-        list_ = self._selected()
-        if len(list_) == 1:
-            list_ = worktop.row_pl(list_[0])
-        # around a corner (L worktop, D453): cabinets of two rows selected
-        rows = worktop.rows_to_rotation(list_)
-        if len(rows) == 2 and worktop.vertical(rows[0][0], rows[1][0]):
-            error = worktop.corner_check_pl(rows)
-            if error:
-                QtWidgets.QMessageBox.information(FreeCADGui.getMainWindow(), _tr("Worktop"), error)
-                return
-            doc = list_[0].Document
-            doc.openTransaction(_tr("Worktop over the corner"))
-            worktop.corner_set_pl(rows)
-            doc.commitTransaction()
-            doc.recompute()
-            return
-        error = worktop.check_pl(list_)
-        if error is None and len(list_) < 2:
-            error = _tr("No cabinet with the same height stands next to this cabinet. Please select several.")
-        if error:
-            QtWidgets.QMessageBox.information(FreeCADGui.getMainWindow(), _tr("Worktop"), error)
-            return
-        doc = list_[0].Document
-        doc.openTransaction(_tr("Worktop"))
-        worktop.group_set_pl(list_)
-        doc.commitTransaction()
-        doc.recompute()
-
-
 def _all_cabinet(doc):
     """Returns all cabinet objects in the document."""
     return [o for o in doc.Objects
@@ -1327,7 +1270,11 @@ class CmdRoofSlope:
         from room_dialog import RoomDialog
         new = FreeCAD.activeDocument() is None
         doc = FreeCAD.activeDocument() or FreeCAD.newDocument("Cabinet")
-        RoomDialog(FreeCADGui.getMainWindow(), doc=doc).exec_()
+        dlg = RoomDialog(FreeCADGui.getMainWindow(), doc=doc)
+        dlg.exec_()
+        if dlg.open_3d:
+            import room_details_3d
+            room_details_3d.open_(doc, wall=dlg.open_3d_wall)
         # cancelled and nothing in it: close the empty new file again
         if new and not doc.Objects and FreeCAD.getDocument(doc.Name) is not None:
             FreeCAD.closeDocument(doc.Name)
@@ -1359,7 +1306,6 @@ FreeCADGui.addCommand("SchrankDesigner_CabinetNew",               CmdCabinetNew(
 FreeCADGui.addCommand("SchrankDesigner_CabinetEdit",         CmdCabinetEdit())
 FreeCADGui.addCommand("SchrankDesigner_CabinetMove",        CmdCabinetMove())
 FreeCADGui.addCommand("SchrankDesigner_TreeFold",           CmdTreeFold())
-FreeCADGui.addCommand("SchrankDesigner_Worktop",       CmdWorktop())
 FreeCADGui.addCommand("SchrankDesigner_CabinetAttach",          CmdCabinetAttach())
 FreeCADGui.addCommand("SchrankDesigner_ApplianceSpaceNew",              CmdApplianceSpaceNew())
 FreeCADGui.addCommand("SchrankDesigner_ApplianceSpaceEdit",       CmdApplianceSpaceEdit())

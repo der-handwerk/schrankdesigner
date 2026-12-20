@@ -701,20 +701,88 @@ def corner_check_pl(rows):
     return None
 
 
-def corner_set_pl(rows):
+def corner_set_pl(rows, source=None, joint=""):
     """Two rows around a corner: one panel each, same thickness and overhang
-    front/back (L11), the carriers point at each other. -> (t1, t2)"""
-    t1 = group_set_pl(rows[0])
+    front/back (L11), the carriers point at each other. joint: of the panel
+    of rows[0] ("" = automatic). -> (t1, t2)"""
+    t1 = group_set_pl(rows[0], source=source)
     t2 = group_set_pl(rows[1])
     for m in rows[1]:
         for n in ("WorktopThickness", "WorktopOverhangFront", "WorktopOverhangBack", "WorktopMaxLength"):
             setattr(m, n, getattr(t1, n))
     t1.WorktopCorner = t2
     t2.WorktopCorner = t1
-    t1.WorktopCornerJoint = t2.WorktopCornerJoint = ""
+    joint = joint if joint in SEAMS else ""
+    t1.WorktopCornerJoint = joint
+    t2.WorktopCornerJoint = against(joint) if joint else ""
     t1.touch()
     t2.touch()
     return t1, t2
+
+
+# How far a row may end before the corner (filler, blind corner) and still
+# count as a corner with the row standing across (user 2026-12-20, a)
+CORNER_GAP = 150.0
+
+
+def _footprint(ref, m):
+    """(x0, x1, y0, y1) of cabinet m in the system of ref (front y=0)."""
+    import FreeCAD
+    rel = ref.Placement.inverse().multiply(m.Placement)
+    pts = [rel.multVec(FreeCAD.Vector(x, y, 0.0))
+           for x in (0.0, float(m.Width)) for y in (0.0, float(m.Depth))]
+    return (min(p.x for p in pts), max(p.x for p in pts),
+            min(p.y for p in pts), max(p.y for p in pts))
+
+
+def corner_row_pl(row):
+    """The row standing across at an end of row (L kitchen), or None: turned
+    by 90 degrees, same top edge, its back towards the outside of the corner,
+    coming out of the front of row and both ends at most CORNER_GAP before
+    the square where the two worktops meet. With corners at both ends (U)
+    only the first one: a worktop has one corner."""
+    import FreeCAD
+    ref = row[0]
+    boxes = [_footprint(ref, m) for m in row]
+    X0, X1 = min(b[0] for b in boxes), max(b[1] for b in boxes)
+    Y0, Y1 = min(b[2] for b in boxes), max(b[3] for b in boxes)
+    for o in ref.Document.Objects:
+        if o in row or type(getattr(o, "Proxy", None)).__name__ != "CabinetFeature":
+            continue
+        if not possible(o) or not vertical(ref, o) or abs(top_edge(o) - top_edge(ref)) > 0.5:
+            continue
+        ox0, ox1, oy0, oy1 = _footprint(ref, o)
+        # its end towards the row lies in front of the row, at most CORNER_GAP away
+        if not (Y0 - CORNER_GAP <= oy1 <= Y1 + 1.0) or oy0 > Y0:
+            continue
+        back = ref.Placement.inverse().multiply(o.Placement).Rotation.multVec(FreeCAD.Vector(0, 1, 0))
+        right = back.x > 0.5 and ox0 - CORNER_GAP <= X1 <= ox1 + 1.0
+        left = back.x < -0.5 and ox0 - 1.0 <= X0 <= ox1 + CORNER_GAP
+        if not (right or left):
+            continue
+        return [m for m in row_pl(o) if possible(m)]
+    return None
+
+
+def row_set_pl(obj, source=None):
+    """'Over the whole row' (user 2026-12-20, 1 + 3a): one worktop over obj's
+    row; a row standing across at its end gets its own and both meet at the
+    corner. An existing corner stays, with its joint."""
+    row = [m for m in row_pl(obj) if possible(m)]
+    # an existing corner of any worktop in this row
+    p_old, joint = None, ""
+    for m in row:
+        t_old = carrier(m) or m
+        p = partner(t_old) if active(t_old) else None
+        if p is not None:
+            p_old, joint = p, str(getattr(t_old, "WorktopCornerJoint", "") or "")
+            break
+    other = corner_row_pl(row)
+    if other is None and p_old is not None and not any(m in row for m in group(p_old)):
+        other = group(p_old)
+    if other:
+        return corner_set_pl([row, other], source=source, joint=joint)[0]
+    return group_set_pl(row, source=source)
 
 
 def seam_set(t, kind):
@@ -945,9 +1013,15 @@ def whole_row_pl(obj):
     if not covered(obj):
         return False
     g = group(obj)
-    if len(g) < 2 and partner(g[0]) is None:
+    p = partner(g[0])
+    if len(g) < 2 and p is None:
         return False
-    return all(m in g for m in row_pl(obj) if possible(m))
+    row = [m for m in row_pl(obj) if possible(m)]
+    if not all(m in g for m in row):
+        return False
+    # a row standing across: only whole once it is part of the corner too
+    other = corner_row_pl(row)
+    return not other or (p is not None and all(m in group(p) for m in other))
 
 
 def remove_pl(obj):
