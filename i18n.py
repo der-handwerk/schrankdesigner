@@ -49,10 +49,26 @@ def language():
         try:
             import FreeCAD
             name = FreeCAD.ParamGet("User parameter:BaseApp/Preferences/General").GetString("Language", "")
-            _param_code = _CODES.get(name, name[:2].lower() if len(name) == 2 else "en") or "en"
+            if not name:
+                # nothing saved: FreeCAD follows the PC's language without
+                # writing it down (26.3, German PC: FreeCAD German, add-on
+                # was English). Ask FreeCAD which language it really uses.
+                import FreeCADGui
+                name = FreeCADGui.getLocale()
+            _param_code = _code(name)
         except Exception:
             pass
     return _param_code
+
+
+def _code(name):
+    """Two letter code of a FreeCAD language name ("German", or "de")."""
+    name = (name or "").strip()
+    if name in _CODES:
+        return _CODES[name]
+    if len(name) == 2 and name.isalpha():
+        return name.lower()
+    return "en"
 
 
 def ts_file(lang):
