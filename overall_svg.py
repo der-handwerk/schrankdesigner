@@ -27,7 +27,7 @@ SIDE_W, SIDE_H = 420.0, 297.0           # A3 landscape
 # user 2026-11-26: the views were small -> more steps in between
 _SCALES = [0.2, 0.1, 1 / 15, 0.05, 0.04, 1 / 30, 0.025, 0.02, 0.01, 0.005]
 # child objects that belong into the views (boards and fronts)
-_WITH = ("_Part_", "_Front_", "_IAFront_")
+_WITH = ("_Part_", "_Front_", "_IAFront_", "_GripInsert_")
 
 
 def _is_cabinet(o):

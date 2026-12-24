@@ -28,7 +28,7 @@ def _lies(doc):
 
 def boards_decor_suggestions(doc=None):
     """Board decors from all open files and the material defaults (D184),
-    with the Egger list."""
+    with the shown catalogs."""
     import part_material
     listen = []
     try:
@@ -41,8 +41,9 @@ def boards_decor_suggestions(doc=None):
     except Exception:
         pass
     lies = _lies(doc)
-    more = [lies(f"materials.{k}.decor") or "" for k, _t in part_material.CATEGORIES]
-    return part_material.decors(listen, more, egger=True)
+    more = [lies(f"materials.{k}.decor") or "" for k, _t in part_material.CATEGORIES
+            if not part_material.has_wood(lies(f"materials.{k}.board") or "")]
+    return part_material.decors(listen, more, catalogs=True)
 
 
 def suggestions_set(field, suggestions):
@@ -73,14 +74,16 @@ def decor_suggestions(doc=None):
     for path in ([f"materials.{k}.decor" for k in
                   ("cabinet", "back_panels", "fronts", "fillers",
                    "drawers", "drawer_bottom")]
-                 + [f"edge_band.{k}.decor" for k in
-                    ("front", "back", "top", "bottom", "fronts")]):
+                 + ["edge_band.fronts.decor", "materials.cabinet.edge_front"]):
         more.append(lies(path) or "")
-    return part_material.decors(listen, more, egger=True)
+    return part_material.decors(listen, more, catalogs=True)
 
 
 class EdgeMaterial(QtWidgets.QWidget):
-    """Kind choice + decor field in one row."""
+    """Material choice + decor (or wood) field in one row (edge model, user
+    2026-12-24): the list has only materials; without its own material the
+    edge shows the board's start value in grey (edge_band.from_board); the
+    field is "decor" for ABS/Melamin/Papier, "wood" for Furnier/Massivholz."""
 
     editingFinished = QtCore.Signal()
 
@@ -92,37 +95,48 @@ class EdgeMaterial(QtWidgets.QWidget):
         self.kind = QtWidgets.QComboBox()
         self.kind.setObjectName("edge_kind")
         self.kind.setMinimumWidth(95)
-        self.kind.setPlaceholderText(_tr("Kind"))
         self.decor = QtWidgets.QLineEdit()
         self.decor.setObjectName("edge_decor")
-        self.decor.setPlaceholderText(_tr("Decor"))
         self.decor.setMinimumWidth(80)
         self.decor.setMaximumWidth(140)
         hb.addWidget(self.kind)
         hb.addWidget(self.decor)
         self._doc = doc
+        self._board = ""
+        self._own = ""
         self._kinds = edge_band.kinds(_lies(doc))
+        self._completer = QtWidgets.QCompleter(decor_suggestions(doc), self.decor)
+        self._completer.setCaseSensitivity(QtCore.Qt.CaseInsensitive)
+        self._completer.setFilterMode(QtCore.Qt.MatchContains)
         self._fill("")
-        c = QtWidgets.QCompleter(decor_suggestions(doc), self.decor)
-        c.setCaseSensitivity(QtCore.Qt.CaseInsensitive)
-        c.setFilterMode(QtCore.Qt.MatchContains)
-        self.decor.setCompleter(c)
-        self.kind.activated.connect(lambda *_: self.editingFinished.emit())
+        self.kind.activated.connect(self._picked)
         self.decor.editingFinished.connect(self.editingFinished.emit)
 
+    def set_board(self, board_kind):
+        """The board's kind: the start value of an edge without its own."""
+        self._board = str(board_kind or "")
+        self._fill(self._own)
+
+    def _picked(self, *_):
+        self._own = (self.kind.currentData() or "").strip()
+        self._fill(self._own)
+        self.editingFinished.emit()
+
     def _fill(self, kind):
-        """Empty + edge kinds; a stored kind that is no longer in the list stays
-        as its own entry."""
+        """The materials; a stored one no longer in the list stays as its own
+        entry. Without its own: the start value from the board, grey."""
+        self._own = str(kind or "")
+        shown = edge_band.kind_of(self._own, self._board)
         self.kind.blockSignals(True)
         self.kind.clear()
-        self.kind.addItem("", "")
-        for a in self._kinds:
+        for a in self._kinds + [x for x in (shown,) if x not in self._kinds]:
             self.kind.addItem(edge_band.kind_name(a), a)
-        if kind and kind not in self._kinds:
-            self.kind.addItem(edge_band.kind_name(kind), kind)
-        # no kind: choice empty, grey "Art" (the empty entry stays for resetting)
-        self.kind.setCurrentIndex(max(0, self.kind.findData(kind)) if kind else -1)
+        self.kind.setCurrentIndex(max(0, self.kind.findData(shown)))
+        self.kind.setStyleSheet("" if self._own else "color: #888;")
         self.kind.blockSignals(False)
+        wood = edge_band.is_wood(shown)
+        self.decor.setPlaceholderText(_tr("wood like the board") if wood else _tr("decor like the board"))
+        self.decor.setCompleter(None if wood else self._completer)
 
     def set_(self, kind="", decor=""):
         self._fill(str(kind or ""))
@@ -134,8 +148,7 @@ class EdgeMaterial(QtWidgets.QWidget):
         self.set_(e.get("kind", ""), e.get("decor", ""))
 
     def value(self):
-        return {"kind": (self.kind.currentData() or "").strip(),
-                "decor": self.decor.text().strip()}
+        return {"kind": self._own, "decor": self.decor.text().strip()}
 
     def text(self):
         w = self.value()

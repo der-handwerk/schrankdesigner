@@ -1292,7 +1292,8 @@ class CompartmentPage:
         if top is not None:
             return rows
         if front in DOOR:
-            rows += [*([(_tr("Material:"), self._material_front(front))]
+            rows += [*([(_tr("Material:"), self._material_front(front)),
+                        (_tr("Grain:"), self._grain_front(front))]
                        if feature_switches.at("material") else []),
                      (_tr("Stacked:"), self._count_row()),
                      (SPAN_, ia._sk_rows_w),
@@ -1306,6 +1307,7 @@ class CompartmentPage:
             if front == "drawer" and feature_switches.at("material"):
                 # inner drawer: the front piece is part of the box (material drawers)
                 rows.append((_tr("Material:"), self._material_front(front)))
+                rows.append((_tr("Grain:"), self._grain_front(front)))
             if front == "inner_drawer":
                 # D38: gap + box height per drawer, no rest
                 rows += [(lambda: DrawerRows(self), None),
@@ -1324,6 +1326,13 @@ class CompartmentPage:
     def _material_front(self, front):
         """Material of this compartment's front (node["front_material"])."""
         return self.ed._material_field(
+            self.node.get("front_material"), "drawer_front" if front in SK else "door",
+            lambda m: self._material_set(self.node, "front_material", m))
+
+    def _grain_front(self, front):
+        """Own grain of this compartment's front, stored with its material
+        (node["front_material"], user 2026-12-21)."""
+        return self.ed._grain_field(
             self.node.get("front_material"), "drawer_front" if front in SK else "door",
             lambda m: self._material_set(self.node, "front_material", m))
 
@@ -1442,6 +1451,9 @@ class CompartmentPage:
             rows.append((SPAN_, ia._fb_section_w))
             if feature_switches.at("material"):
                 rows.append((_tr("Material:"), self.ed._material_field(
+                    b.get("material"), "loose_shelf",
+                    lambda m: self._material_set(b, "material", m))))
+                rows.append((_tr("Grain:"), self.ed._grain_field(
                     b.get("material"), "loose_shelf",
                     lambda m: self._material_set(b, "material", m))))
         if isk:

@@ -45,6 +45,26 @@ class CabinetKindsTest(unittest.TestCase):
         self.assertEqual(seen, {("side_left", "bottom"): "bottom", ("bottom", "top"): "bottom"})
         self.assertEqual(K.visible_bands(dict(wall, AttachMounting="floor"), _get), {})
 
+    def test_cabinet_edges_own_then_settings_then_kind(self):
+        """Hinten / Oben / Unten of a cabinet (user 2026-12-23): its own
+        picture wins, else the settings; the kind adds Oben / Unten."""
+        import edge_band as EB
+        st = lambda p: {"edge_band.back.active": False, "edge_band.back.thickness": 1.0,
+                        "edge_band.top.thickness": 1.0, "edge_band.bottom.thickness": 1.0,
+                        "edge_band.back.kind": "abs"}.get(p, _get(p))
+        on = lambda v: [k for k in EB.CABINET_SIDES if v[k]["active"]]
+        self.assertEqual(on(EB.cabinet_setting(st)), [])
+        self.assertEqual(on(EB.cabinet_setting(st, None, {"bottom": True})), ["bottom"])
+        # each edge its own values (user 2026-12-24)
+        own = {"cabinet": {"kind": "", "decor": "", "edges": {
+            "back": {"active": True, "thickness": 2.0}, "top": {"active": True, "thickness": 2.0},
+            "bottom": {"active": False}}}}
+        v = EB.cabinet_setting(st, own, {"bottom": True})
+        self.assertEqual((on(v), v["top"]["thickness"], v["back"]["kind"]), (["back", "top"], 2.0, "abs"))
+        # Oben on a cabinet whose top runs through: the top's two ends
+        cab = {"TopKind": "board", "CornerJointTopLeft": "top_through", "CornerJointTopRight": "top_through"}
+        self.assertEqual(K.outer_bands(cab, True, False), {("top", "top"): "top", ("top", "bottom"): "top"})
+
     def test_the_sketch_shows_what_a_new_cabinet_gets(self):
         own = {"kitchen.follows": True, "plinth.type": "plinth_front", "plinth.height": 100.0}
         v = lambda p: own[p] if p in own else _get(p)

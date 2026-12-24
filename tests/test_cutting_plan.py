@@ -112,5 +112,112 @@ class TestReal(unittest.TestCase):
         self.assertEqual(SP.percent(0.8234), "82 %")
 
 
-if __name__ == "__main__":
-    unittest.main()
+
+
+class TestPlanSheets(unittest.TestCase):
+    """Strips with leftovers first, parts already cut, rests (user 2026-12-21)."""
+
+    def _section(self, rows):
+        import cut_list as ZL
+        out = []
+        for name, l, b, n, grain in rows:
+            out.append({"designation": name, "normalized": "side", "category": "cabinet",
+                        "positions": [("K1", name)], "count": n, "length": l, "width": b, "d": 19.0,
+                        "cut_length": l, "cut_width": b, "material": "Spanplatte", "material_kind": "chipboard",
+                        "decor": "", "grain": "along" if grain else "", "edges_lw": {"L": [], "B": []}})
+        return ZL.sections(out)[0]
+
+    def test_without_leftovers_like_strips(self):
+        a = self._section([("Seite", 720, 560, 4, True), ("Boden", 562, 560, 2, False)])
+        p = SP.plan_sheets(a, 0, (2800, 2070), 4, 10)
+        q = SP.strips(a, 0, (2800, 2070), 4, 10)
+        self.assertEqual(len(p["boards"]), len(q["boards"]))
+        self.assertEqual(sorted((t["x"], t["y"]) for t in p["boards"][0]["parts"]),
+                         sorted((t["x"], t["y"]) for t in q["boards"][0]["parts"]))
+        self.assertEqual(p["boards"][0]["source"], "full")
+
+    def test_sheet_across(self):
+        """A sheet whose Maserung runs across (M4, plywood 2500 x 1250 the
+        other way): a grain part longer than the sheet width does not fit,
+        without grain it may turn."""
+        long_ = self._section([("Seite", 2000, 500, 1, True)])
+        self.assertEqual(len(SP.plan_sheets(long_, 0, (2500, 1250), 4, 10, sheet_across=True)["too_large"]), 1)
+        self.assertEqual(SP.plan_sheets(long_, 0, (2500, 1250), 4, 10)["too_large"], [])
+        free = self._section([("Seite", 2000, 500, 1, False)])
+        self.assertEqual(SP.plan_sheets(free, 0, (2500, 1250), 4, 10, sheet_across=True)["too_large"], [])
+        short = SP.plan_sheets(self._section([("Seite", 1000, 500, 1, True)]), 0, (2500, 1250), 4, 10,
+                               sheet_across=True)
+        self.assertTrue(short["boards"][0]["grain_across"])
+
+    def test_leftover_first(self):
+        a = self._section([("Seite", 720, 560, 4, True), ("Boden", 562, 560, 2, False)])
+        lo = [{"id": "r1", "l": 1500, "b": 600, "count": 1, "grain_along_l": True}]
+        p = SP.plan_sheets(a, 0, (2800, 2070), 4, 10, leftovers=lo)
+        self.assertEqual(p["boards"][0]["source"], "leftover")
+        self.assertEqual(p["boards"][0]["leftover_id"], "r1")
+        self.assertEqual(sum(len(b["parts"]) for b in p["boards"]), 6)
+        self.assertEqual(SP.overlaps(dict(p, board=p["boards"][0]["board"], trim=0,
+                                          boards=p["boards"][:1])), [])
+
+    def test_leftover_grain_across_keeps_grain(self):
+        # grain along the short side: a side (grain along 720) fits only standing
+        a = self._section([("Seite", 720, 300, 1, True)])
+        lo = [{"id": "r1", "l": 800, "b": 750, "count": 1, "grain_along_l": False}]
+        p = SP.plan_sheets(a, 0, (2800, 2070), 4, 10, leftovers=lo)
+        t = p["boards"][0]["parts"][0]
+        self.assertEqual(p["boards"][0]["source"], "leftover")
+        self.assertEqual((t["l"], t["b"]), (300, 720))      # drawn: 720 across the board
+
+    def test_too_small_leftover_skipped(self):
+        a = self._section([("Seite", 720, 560, 1, True)])
+        lo = [{"id": "r1", "l": 500, "b": 400, "count": 3, "grain_along_l": True}]
+        p = SP.plan_sheets(a, 0, (2800, 2070), 4, 10, leftovers=lo)
+        self.assertEqual([b["source"] for b in p["boards"]], ["full"])
+
+    def test_already_cut_left_out(self):
+        a = self._section([("Seite", 720, 560, 4, True)])
+        z = a["rows"][0]
+        z["pieces"] = ["1/side_left/0", "1/side_right/0", "2/side_left/0", "2/side_right/0"]
+        sig = SP.row_sig(z)
+        # cabinet 1 cut: its two pieces stay out, cabinet 2 is planned
+        p = SP.plan_sheets(a, 0, (2800, 2070), 4, 10, cut={"1/side_left/0": sig, "1/side_right/0": sig})
+        self.assertEqual(sum(len(b["parts"]) for b in p["boards"]), 2)
+        self.assertEqual(p["already_cut"], 2)
+        ids = sorted(t["piece_id"] for b in p["boards"] for t in b["parts"])
+        self.assertEqual(ids, ["2/side_left/0", "2/side_right/0"])
+        # a new cabinet (other ID) with equal parts: nothing counts as cut
+        p = SP.plan_sheets(a, 0, (2800, 2070), 4, 10, cut={"5/side_left/0": sig})
+        self.assertEqual(p["already_cut"], 0)
+        # the piece changed since the cut (other size, material ...): cut again
+        p = SP.plan_sheets(a, 0, (2800, 2070), 4, 10, cut={"1/side_left/0": "other"})
+        self.assertEqual(p["already_cut"], 0)
+
+    def test_longer_board_only_for_long_parts(self):
+        a = self._section([("Seite", 720, 560, 4, True), ("Wange", 3200, 600, 1, True)])
+        p = SP.plan_sheets(a, 0, (2800, 2070), 4, 10, longer=[(4100, 2070), (5610, 2070)])
+        src = [(b["source"], b["board"]) for b in p["boards"]]
+        self.assertIn(("longer", (4100.0, 2070.0)), src)
+        self.assertNotIn((5610.0, 2070.0), [b for _s, b in src])
+        longer = [b for b in p["boards"] if b["source"] == "longer"]
+        self.assertEqual(len(longer), 1)
+        wange = next(z for z in a["rows"] if z["designation"] == "Wange")
+        self.assertEqual(longer[0]["oversize"], [wange["key"]])
+        self.assertEqual(p["too_large"], [])
+        # without longer sizes the long part is too large, as before
+        self.assertEqual(len(SP.plan_sheets(a, 0, (2800, 2070), 4, 10)["too_large"]), 1)
+
+    def test_rests_big_enough(self):
+        a = self._section([("Seite", 720, 560, 2, True)])
+        p = SP.plan_sheets(a, 0, (2800, 2070), 4, 10, minimum=(300, 100))
+        rests = p["boards"][0]["offcuts"]
+        self.assertTrue(rests)
+        self.assertTrue(all(r["l"] >= 300 and r["b"] >= 100 for r in rests))
+        # two sides: one standing strip 720 wide; the rest beside it is the
+        # whole usable width, the end of the strip keeps its grain across
+        self.assertIn({"l": 2056.0, "b": 2050.0, "grain_along_l": True}, rests)
+        self.assertIn({"l": 922.0, "b": 720.0, "grain_along_l": False}, rests)
+
+    def test_fast(self):
+        a = self._section([("Seite", 720, 560, 6, True), ("Boden", 562, 560, 4, False)])
+        p = SP.plan_sheets(a, 0, (2800, 2070), 4, 10, fast=True)
+        self.assertEqual(sum(len(b["parts"]) for b in p["boards"]), 10)

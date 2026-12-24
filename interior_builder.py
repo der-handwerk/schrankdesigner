@@ -52,6 +52,7 @@ import side_length
 import actro_calc
 import shelf_supports
 import hettich_systems as HS
+import grips
 import i18n
 
 _tr = i18n.translator("interior_builder")
@@ -334,9 +335,43 @@ def _read_door_params(obj):
         "full_on": gf("DoorFullOverlay"),
         "position":     str(obj.DoorPosition or "overlay"),
         # Edge band of the fronts: kind + decor (D186), thickness = DoorLipping
-        "edge_kind": str(project.get(getattr(obj, "Document", None), "edge_band.fronts.kind") or ""),
-        "edge_decor": str(project.get(getattr(obj, "Document", None), "edge_band.fronts.decor") or ""),
+        # the cabinet's own (CabinetMaterials.fronts.edges.all), else the settings
+        "edge_kind": _fronts_edge(obj, "kind"),
+        "edge_decor": _fronts_edge(obj, "decor"),
+        "material_get": (lambda path, _d=getattr(obj, "Document", None): project.get(_d, path)),
+        "cabinet_materials": str(getattr(obj, "CabinetMaterials", "") or ""),
+        # grips (grips.py): only with the feature switch on
+        "grips": _grips_settings(obj),
+        "grip_inserts": _grip_inserts(obj),
+        "cab_kind": _cab_kind(obj),
+        "z_floor": float(getattr(getattr(obj, "Placement", None), "Base", FreeCAD.Vector()).z),
+        "front_grain": str(getattr(obj, "FrontGrain", "vertical") or "vertical"),
     }
+
+
+def _grips_settings(obj):
+    import feature_switches
+    if not feature_switches.at("grips"):
+        return None
+    doc = getattr(obj, "Document", None)
+    return grips.settings(lambda path: project.get(doc, path))
+
+
+def _grip_inserts(obj):
+    """Switch "Show grip inserts" (file): the solid inserts as own bodies."""
+    import feature_switches
+    if not feature_switches.at("grips"):
+        return False
+    import grip3d
+    return grip3d.in_3d(getattr(obj, "Document", None))
+
+
+def _cab_kind(obj):
+    import cabinet_kinds
+    try:
+        return cabinet_kinds.kind_of(obj)
+    except Exception:
+        return "base"
 
 
 def _hettich_box(system, h, nl, x0, lb, y0, z0, kd):
@@ -807,6 +842,28 @@ def _front_z(z0, z1, p, az0, az1):
     return fz, fz_e - fz
 
 
+def _grip_note(g):
+    """Grip info on the front's build list row (cut list name, Planer later)."""
+    if not g:
+        return {}
+    if g["kind"] == "edge":
+        what = _tr("Grip {0}, edge {1}").format(g["bit_name"], choices.label(choices.GRIP_EDGE, g["edge"]))
+    else:
+        what = _tr("Grip {0}, round Ø {1:.0f}").format(g["bit_name"], g["diameter"])
+    if g.get("through"):
+        what += ", " + _tr("through")
+    return {"note": what, "grip": {k: v for k, v in g.items() if k not in ("path", "bit_values")}}
+
+
+def _front_solid(p, node):
+    """Is this front's board solid wood (its own material, else the
+    cabinet's / settings' fronts)?"""
+    import part_material
+    m = part_material.resolve("door", None, p.get("material_get") or (lambda _p: ""),
+                              p.get("cabinet_materials", ""), "", (node or {}).get("front_material"))
+    return m.get("board") == "solid"
+
+
 def _make_front(front_typ, bounds, p, shapes, parts, ax0, ax1, az0, az1,
                   skp=None, node=None, doors_info=None, sk_box_height=0,
                   front_id=None, z_final=False, structure_z0=None, structure_z1=None,
@@ -880,7 +937,9 @@ def _make_front(front_typ, bounds, p, shapes, parts, ax0, ax1, az0, az1,
     # Edge band of this front: default = DoorLipping all round (all fronts)
     # with kind/decor of the setting; per compartment own edges in
     # node["front_edges"] (door page, D362/D363, user 2026-11-24)
-    _front_default = {k: {"thickness": lip, "kind": p.get("edge_kind", ""),
+    # a solid wood front has no edge band unless it sets one (E1, user 2026-12-24)
+    lip_band = 0.0 if _front_solid(p, node) else lip
+    _front_default = {k: {"thickness": lip_band, "kind": p.get("edge_kind", ""),
                           "decor": p.get("edge_decor", ""), "material": ""}
                       for k in edge_band.EDGES_NAMES}
     def _front_edges_from(key):
@@ -896,13 +955,81 @@ def _make_front(front_typ, bounds, p, shapes, parts, ax0, ax1, az0, az1,
             edges = edge_band.from_dict(raw, _IA_GEOM_MAP)
         else:
             edges = edge_band.build_edges(
-                geometry_map=_IA_GEOM_MAP, front=lip, back=lip, top=lip, bottom=lip,
+                geometry_map=_IA_GEOM_MAP, front=lip_band, back=lip_band, top=lip_band, bottom=lip_band,
                 kind=p.get("edge_kind", ""), decor=p.get("edge_decor", ""))
         return edges, {k: (float(e.get("thickness") or 0.0) if e.get("active", True) else 0.0)
                         for k, e in edges.items()}
 
+    def _grip_of(z, w, h, front_d, edges_key, piece):
+        """The resolved grip of this front (grips.py) or None: only with the
+        feature switch on (p["grips"]); the right door of a pair takes its
+        own entry or the left one mirrored (Q4 a)."""
+        cfg = p.get("grips")
+        if not cfg or not node:
+            return None
+        right = edges_key == "front_edges_r"
+        raw = node.get("front_grip_r" if right else "front_grip")
+        if right and not raw:
+            raw = grips.mirrored(node.get("front_grip"), p.get("cab_kind")) if node.get("front_grip") else None
+        if not isinstance(raw, dict) or raw.get("kind") not in grips.KINDS:
+            return None
+        if piece == "drawer_front":
+            kind = "drawer"
+        elif front_typ == "door_pair":
+            kind = "pair_right" if right else "pair_left"
+        else:
+            kind = front_typ
+        ctx = {"cab_kind": p.get("cab_kind"), "front": kind, "w": w, "h": h, "t": thickness,
+               "z_floor": float(p.get("z_floor") or 0.0) + z,
+               "grain": p.get("front_grain"),
+               "edges": {"left": front_d["front"], "right": front_d["back"],
+                         "top": front_d["top"], "bottom": front_d["bottom"]}}
+        g, warn = grips.resolve(raw, ctx, cfg)
+        for text in warn:
+            _report_once(text + "\n")
+        return g
+
+    def _grip_cut(g, x, z, core, strips):
+        """Cuts the grip into the board and its lippings (grip3d, front
+        frame = world moved by the front's corner). (core, strips, built,
+        insert body or None); the old bodies and False if a body failed."""
+        import grip3d
+        off = FreeCAD.Vector(x, fy, z)
+        moved = []
+        for sh in [core] + strips:
+            c = sh.copy()
+            c.translate(-off)
+            moved.append(c)
+        try:
+            res = grip3d.apply(g, thickness, moved[0], moved[1:], bool(p.get("grip_inserts")))
+        except Exception as e:
+            res = None
+            _report_once(_tr("Grip: could not be built ({0})").format(e) + "\n")
+        if res is None:
+            _report_once(_tr("Grip: could not be built, the front stays whole") + "\n")
+            return core, strips, False, None
+        out = []
+        for sh in [res[0]] + list(res[1]):
+            sh.translate(off)
+            out.append(sh)
+        if res[2] is not None:
+            res[2].translate(off)
+        return out[0], out[1:], True, res[2]
+
+    def _grip_part(g, fid):
+        """Cut list row of the solid insert (G8): solid wood of the front's
+        wood (part_material.stamp, solid_like_front), own grain, the
+        workshop order as note (G9, Q1)."""
+        ins = g["insert"]
+        return {"label": _tr("Grip insert"), "type": "grip_insert", "piece": "grip_insert",
+                "front_id": fid, "material_own": (node or {}).get("front_material"),
+                "solid_like_front": True,
+                "l": ins["l"], "b": ins["b"], "d": round(thickness, 1),
+                "grain": ins["grain"], "note": grips.note(), "shape": "board"}
+
     def _add_front_with_lipping(x, z, w, h, lbl, fid=front_id, edges_key="front_edges", piece="door"):
         _front_edges, _front_d = _front_edges_from(edges_key)
+        grip = _grip_of(z, w, h, _front_d, edges_key, piece)
         if (any(v > 0 for v in _front_d.values())
                 and w > _front_d["front"] + _front_d["back"]
                 and h > _front_d["top"] + _front_d["bottom"]):
@@ -918,17 +1045,23 @@ def _make_front(front_typ, bounds, p, shapes, parts, ax0, ax1, az0, az1,
                  "bottom": ("z", True), "top": ("z", False)},
                 edges)
             kx, ky, kz, kw, kd, kh = core_box
+            strip_boxes = sorted(strip_boxes, key=lambda t: _DOOR_EDGES_ORD[t[1]["edge"]])
             shape = _box(kx, ky, kz, kw, kd, kh)
+            strip_shapes = [_box(*sb) for sb, _i in strip_boxes]
+            built, insert = False, None
+            if grip and shape:
+                keep = [i for i, sh in enumerate(strip_shapes) if sh]
+                shape, cut_strips, built, insert = _grip_cut(grip, x, z, shape, [strip_shapes[i] for i in keep])
+                for i, sh in zip(keep, cut_strips):
+                    strip_shapes[i] = sh
             if shape:
                 shapes.append(shape)
-            parts.append({"label": lbl, "type": "door", "piece": piece, "front_id": fid,
+            parts.append(dict({"label": lbl, "type": "door", "piece": piece, "front_id": fid,
                           "material_own": (node or {}).get("front_material"),
                           "l": round(kh, 1), "b": round(kw, 1), "d": round(thickness, 1),
                           "bounds": edge_band.axis_parallel_frame(kx, ky, kz, kw, kd, kh),
-                          "shape": "bounds", "edges": edges})
-            for s_box, s_info in sorted(
-                    strip_boxes, key=lambda t: _DOOR_EDGES_ORD[t[1]["edge"]]):
-                s = _box(*s_box)
+                          "shape": "bounds", "edges": edges}, **_grip_note(grip)))
+            for (s_box, s_info), s in zip(strip_boxes, strip_shapes):
                 if s:
                     shapes.append(s)
                 lbl_s = (_tr("Door lipping side") if s_info["edge"] in ("front", "back")
@@ -942,13 +1075,21 @@ def _make_front(front_typ, bounds, p, shapes, parts, ax0, ax1, az0, az1,
                               **edge_band.stamp(s_info)})
         else:
             shape = _box(x, fy, z, w, thickness, h)
+            built, insert = False, None
+            if grip and shape:
+                shape, _s, built, insert = _grip_cut(grip, x, z, shape, [])
             if shape:
                 shapes.append(shape)
-            parts.append({"label": lbl, "type": "door", "piece": piece, "front_id": fid,
+            parts.append(dict({"label": lbl, "type": "door", "piece": piece, "front_id": fid,
                           "material_own": (node or {}).get("front_material"),
                           "l": round(h, 1), "b": round(w, 1), "d": round(thickness, 1),
                           "bounds": edge_band.axis_parallel_frame(x, fy, z, w, thickness, h),
-                          "shape": "board"})
+                          "shape": "board"}, **_grip_note(grip)))
+        if built and grip["insert"]:
+            # None = cut list row only, the veneer covers it (user 2026-12-21);
+            # a body only while "Show grip inserts" is on
+            shapes.append(insert)
+            parts.append(_grip_part(grip, fid))
 
     def _build_sk_inner(distance_sides=()):
         """Builds real drawer geometry behind this front (drawer front OR door
@@ -2045,3 +2186,15 @@ def get_interior_used_hole_positions(obj):
 
     _collect(root, bounds["z0"], bounds["z1"])
     return used
+
+
+def _fronts_edge(obj, key):
+    """Kind / decor of the fronts' edge band: the cabinet's own
+    (CabinetMaterials.fronts.edges.all, user 2026-12-24), else the settings
+    (edge_band.fronts.*)."""
+    import part_material
+    own = (part_material.from_text(getattr(obj, "CabinetMaterials", "") or "").get("fronts") or {})
+    e = ((own.get("edges") or {}).get("all") or {}) if isinstance(own.get("edges"), dict) else {}
+    if isinstance(e, dict) and key in e:
+        return str(e.get(key) or "")
+    return str(project.get(getattr(obj, "Document", None), f"edge_band.fronts.{key}") or "")

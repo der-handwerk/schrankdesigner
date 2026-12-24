@@ -354,13 +354,14 @@ class TestKindDecor(unittest.TestCase):
                                              "material_kind": "ABS", "decor": "U999"})
 
     def test_default_read_and_values(self):
+        # no decor setting per edge (edge model, user 2026-12-24): like the board
         values = {"edge_band.front.kind": "solid_wood", "edge_band.front.decor": "Eiche",
                  "edge_band.back.active": True, "edge_band.back.thickness": 1.0,
                  "edge_band.back.kind": "ABS", "edge_band.back.decor": ""}
         kb_def = kb.default_read(values.get)
         vg = kb.default_values(3.0, kb_def)
-        self.assertEqual(vg["front"], {"thickness": 3.0, "kind": "solid_wood", "decor": "Eiche",
-                                       "material": "Solid wood Eiche"})
+        self.assertEqual(vg["front"], {"thickness": 3.0, "kind": "solid_wood", "decor": "",
+                                       "material": "Solid wood"})
         self.assertEqual(vg["back"]["thickness"], 1.0)
         self.assertEqual(vg["back"]["material"], "ABS")
         self.assertEqual(vg["top"]["thickness"], 0.0)
@@ -377,9 +378,19 @@ class TestKindDecor(unittest.TestCase):
         self.assertEqual((k["front"]["kind"], k["front"]["decor"], k["front"]["material"]),
                          ("", "", ""))
 
+    def test_edge_model(self):
+        # user 2026-12-24: start value from the Plattenart (E6), wood edges take a wood
+        self.assertEqual(kb.from_board("veneer"), "veneer")
+        self.assertEqual(kb.from_board("decor"), "abs")
+        self.assertEqual(kb.from_board(""), "abs")
+        self.assertEqual(kb.kind_of("paper", "veneer"), "paper")
+        self.assertEqual(kb.kind_of("", "veneer"), "veneer")
+        self.assertTrue(kb.is_wood("veneer") and kb.is_wood("solid_wood"))
+        self.assertFalse(kb.is_wood("abs") or kb.is_wood("paper") or kb.is_wood("PVC"))
+
     def test_kinds(self):
         self.assertEqual(kb.kinds(lambda p: None), [])
-        self.assertEqual(kb.kinds(_standard), ["abs", "veneer", "solid_wood", "melamine"])
+        self.assertEqual(kb.kinds(_standard), ["abs", "paper", "veneer", "solid_wood"])
         self.assertEqual(kb.kinds(lambda p: ["PVC", " ", "ABS"]), ["PVC", "ABS"])
 
 

@@ -102,6 +102,17 @@ def visible_bands(values, getter=None):
     if not isinstance(values, dict):
         values = {p: getattr(values, p, None) for p in _VALUE_PROPS}
     vis = visible_edges(kind_of(values), getter)
+    return outer_bands(values, vis["top"], vis["bottom"])
+
+
+def outer_bands(values, top, bottom):
+    """{(part, edge): "top" | "bottom"}: the panel edges on the outside of
+    the cabinet's top / bottom corners (user 2026-12-23, "Oben" / "Unten"):
+    a panel that runs through bands its two ends, sides that run through
+    band their end. Only the faces asked for (top, bottom: bool)."""
+    if not isinstance(values, dict):
+        values = {p: getattr(values, p, None) for p in _VALUE_PROPS}
+    vis = {"top": bool(top), "bottom": bool(bottom)}
     v = lambda p: str(values.get(p) or "")
     out = {}
     for where, panel in (("bottom", "Bottom"), ("top", "Top")):

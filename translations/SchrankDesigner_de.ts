@@ -322,6 +322,14 @@
             <translation>Zeigt den Anschnitt an Passleisten und Sockelblenden dieser Datei rot im 3D.</translation>
         </message>
         <message>
+            <source>Show grip inserts</source>
+            <translation>Griffeinleimer zeigen</translation>
+        </message>
+        <message>
+            <source>Shows the solid wood glued in for the grips of this file in 3D. On the finished front the veneer covers it.</source>
+            <translation>Zeigt das eingeleimte Massivholz für die Griffe dieser Datei in 3D. An der fertigen Front liegt das Furnier darüber.</translation>
+        </message>
+        <message>
             <source>What can be seen in 3D: fronts see-through, connectors, hardware, grain</source>
             <translation>Was im 3D zu sehen ist: Fronten durchsichtig, Verbinder, Beschläge, Maserung</translation>
         </message>
@@ -340,11 +348,6 @@
         <message>
             <source>This edge is in the joint with the end panel. The end panel's edge band is on its own page.</source>
             <translation>Diese Kante liegt in der Fuge zur Wange. Den Anleimer der Wange stellst du auf der Seite der Wange ein.</translation>
-        </message>
-        <message>
-            <source>none</source>
-            <comment>thickness</comment>
-            <translation>kein</translation>
         </message>
         <message>
             <source>This much longer at the bottom, e.g. to fit to the floor.</source>
@@ -374,6 +377,10 @@
         <message>
             <source>Overhang at the back, top and bottom, cut to size on site.</source>
             <translation>Überstand hinten, oben und unten, wird vor Ort auf Maß geschnitten.</translation>
+        </message>
+        <message>
+            <source>Which way this part lies on a board with grain. Along = along its long visible edge, like the cabinet setting. Like the cabinet = the cabinet's grain setting.</source>
+            <translation>Wie dieses Teil auf einer Platte mit Maserung liegt. Längs heißt entlang seiner langen sichtbaren Kante, wie bei der Korpus-Einstellung. Wie Korpus heißt: die Maserung des Korpus gilt.</translation>
         </message>
         <message>
             <source>From the cabinet front edge. Negative: further forward.</source>
@@ -406,6 +413,10 @@
         <message>
             <source>Not with „Up to the ceiling“.</source>
             <translation>Nicht mit „Bis zur Decke“.</translation>
+        </message>
+        <message>
+            <source>Board with edge band: cut from a board in the cutting plan. Worktop (catalog) and glued panel: bought in stock lengths, cut to length (own section in the cut list). Glued up: solid wood from boards, with raw size and strips in the cut list.</source>
+            <translation>Platte mit Kante: aus einer Platte im Schnittplan. Arbeitsplatte (Katalog) und Leimholzplatte: in Lagerlängen gekauft und auf Länge geschnitten (eigener Abschnitt in der Zuschnittliste). Selbst verleimt: Massivholz aus Bohlen, mit Rohmaß und Lamellen in der Zuschnittliste.</translation>
         </message>
         <message>
             <source>Front edge</source>
@@ -672,6 +683,10 @@
             <translation>So weit steht ein Fachboden hinten zurück.</translation>
         </message>
         <message>
+            <source>Like the settings: this cabinet's own values of this row go.</source>
+            <translation>Wie Einstellungen: die eigenen Werte dieser Zeile an diesem Korpus fallen weg.</translation>
+        </message>
+        <message>
             <source>none</source>
             <comment>masc</comment>
             <translation>keiner</translation>
@@ -757,25 +772,8 @@
             <translation>Abbrechen</translation>
         </message>
         <message>
-            <source>Edge band</source>
-            <translation>Kantenband</translation>
-        </message>
-        <message>
-            <source>Default</source>
-            <translation>Vorgabe</translation>
-        </message>
-        <message>
-            <source>Own</source>
-            <translation>Eigenes</translation>
-        </message>
-        <message>
-            <source>None</source>
-            <comment>mode</comment>
-            <translation>Kein</translation>
-        </message>
-        <message>
-            <source>Default: like the front of the worktop.</source>
-            <translation>Vorgabe: wie die Vorderkante der Abdeckplatte.</translation>
+            <source>Edges</source>
+            <translation>Kanten</translation>
         </message>
         <message>
             <source>Rail front</source>
@@ -808,6 +806,26 @@
         <message>
             <source>Material:</source>
             <translation>Material:</translation>
+        </message>
+        <message>
+            <source>Like the cabinet</source>
+            <translation>Wie Korpus</translation>
+        </message>
+        <message>
+            <source>Along</source>
+            <translation>Längs</translation>
+        </message>
+        <message>
+            <source>Across</source>
+            <translation>Quer</translation>
+        </message>
+        <message>
+            <source>Any (may turn)</source>
+            <translation>Egal (darf drehen)</translation>
+        </message>
+        <message>
+            <source>This board has no grain: every part may turn.</source>
+            <translation>Diese Platte hat keine Maserung. Jedes Teil darf drehen.</translation>
         </message>
         <message>
             <source>Width:</source>
@@ -858,10 +876,6 @@
             <translation>Fuge:</translation>
         </message>
         <message>
-            <source>Only on this cabinet.</source>
-            <translation>Nur auf diesem Schrank.</translation>
-        </message>
-        <message>
             <source>Takes the worktop off all its cabinets, also around the corner. The tick above only takes it off this cabinet.</source>
             <translation>Nimmt die Abdeckplatte von allen ihren Schränken, auch über Eck. Das Häkchen oben nimmt sie nur von diesem Schrank.</translation>
         </message>
@@ -906,20 +920,36 @@
             <translation>Außenseite rechts</translation>
         </message>
         <message>
-            <source>Left</source>
-            <translation>Links</translation>
+            <source>Grip</source>
+            <translation>Griff</translation>
         </message>
         <message>
-            <source>Right</source>
-            <translation>Rechts</translation>
+            <source>Grip:</source>
+            <translation>Griff:</translation>
         </message>
         <message>
-            <source>Top</source>
-            <translation>Oben</translation>
+            <source>Bit:</source>
+            <translation>Fräser:</translation>
         </message>
         <message>
-            <source>Bottom</source>
-            <translation>Unten</translation>
+            <source>From the edge to the deepest point under the face. Smallest: the bit alone.</source>
+            <translation>Von der Kante bis zum tiefsten Punkt unter der Sichtseite. Kleinster Wert: nur der Fräser.</translation>
+        </message>
+        <message>
+            <source>Opening:</source>
+            <translation>Öffnung:</translation>
+        </message>
+        <message>
+            <source>Place:</source>
+            <translation>Lage:</translation>
+        </message>
+        <message>
+            <source>Kind:</source>
+            <translation>Art:</translation>
+        </message>
+        <message>
+            <source>Wood that stays behind the grip</source>
+            <translation>Holz, das hinter dem Griff stehen bleibt</translation>
         </message>
         <message>
             <source>Compartment</source>
@@ -1046,18 +1076,6 @@
             <translation>Fachboden Rücksprung vorne:</translation>
         </message>
         <message>
-            <source>Grain:</source>
-            <translation>Maserung:</translation>
-        </message>
-        <message>
-            <source>Frame:</source>
-            <translation>Rahmen:</translation>
-        </message>
-        <message>
-            <source>Bottom board:</source>
-            <translation>Boden:</translation>
-        </message>
-        <message>
             <source>Click everything else in 3D.</source>
             <translation>Alles andere im 3D anklicken.</translation>
         </message>
@@ -1166,20 +1184,12 @@
             <translation>Der Unterboden läuft an dieser Ecke durch.</translation>
         </message>
         <message>
-            <source>Outer side:</source>
-            <translation>Außenseite:</translation>
-        </message>
-        <message>
             <source>Corners</source>
             <translation>Ecken</translation>
         </message>
         <message>
             <source>Overhang</source>
             <translation>Überstand</translation>
-        </message>
-        <message>
-            <source>Decor</source>
-            <translation>Dekor</translation>
         </message>
         <message>
             <source>Not with a worktop.</source>
@@ -1198,10 +1208,6 @@
             <translation>Rückschnitt:</translation>
         </message>
         <message>
-            <source>Height:</source>
-            <translation>Höhe:</translation>
-        </message>
-        <message>
             <source>A board on top of the cabinet, e.g. a worktop. It adds to the height.</source>
             <translation>Eine Platte auf dem Korpus, z.B. Arbeitsplatte. Sie kommt zur Höhe dazu.</translation>
         </message>
@@ -1214,12 +1220,16 @@
             <translation>Platte</translation>
         </message>
         <message>
-            <source>There is an end panel at this end. Its scribe is under End panel.</source>
-            <translation>An diesem Ende ist eine Wange. Ihr Anschnitt steht unter Wange.</translation>
+            <source>Left</source>
+            <translation>Links</translation>
         </message>
         <message>
-            <source>Over the corner with: {0}</source>
-            <translation>Über Eck mit: {0}</translation>
+            <source>Right</source>
+            <translation>Rechts</translation>
+        </message>
+        <message>
+            <source>There is an end panel at this end. Its scribe is under End panel.</source>
+            <translation>An diesem Ende ist eine Wange. Ihr Anschnitt steht unter Wange.</translation>
         </message>
         <message>
             <source>Right door</source>
@@ -1236,6 +1246,90 @@
         <message>
             <source>Hinge side:</source>
             <translation>Anschlag:</translation>
+        </message>
+        <message>
+            <source>Grain:</source>
+            <translation>Maserung:</translation>
+        </message>
+        <message>
+            <source>Like the left door, mirrored</source>
+            <translation>Wie die linke Tür, gespiegelt</translation>
+        </message>
+        <message>
+            <source>Own grip for this door</source>
+            <translation>Eigener Griff für diese Tür</translation>
+        </message>
+        <message>
+            <source>Like the left door</source>
+            <translation>Wie die linke Tür</translation>
+        </message>
+        <message>
+            <source>With profile</source>
+            <translation>Mit Profil</translation>
+        </message>
+        <message>
+            <source>Edge:</source>
+            <translation>Kante:</translation>
+        </message>
+        <message>
+            <source>Length:</source>
+            <translation>Länge:</translation>
+        </message>
+        <message>
+            <source>Left corner</source>
+            <translation>Ecke links</translation>
+        </message>
+        <message>
+            <source>Right corner</source>
+            <translation>Ecke rechts</translation>
+        </message>
+        <message>
+            <source>Bottom corner</source>
+            <translation>Ecke unten</translation>
+        </message>
+        <message>
+            <source>Top corner</source>
+            <translation>Ecke oben</translation>
+        </message>
+        <message>
+            <source>From the middle of the edge</source>
+            <translation>Ab Mitte der Kante</translation>
+        </message>
+        <message>
+            <source>Start:</source>
+            <translation>Anfang:</translation>
+        </message>
+        <message>
+            <source>End:</source>
+            <translation>Ende:</translation>
+        </message>
+        <message>
+            <source>Automatic</source>
+            <translation>Automatisch</translation>
+        </message>
+        <message>
+            <source>From the side:</source>
+            <translation>Ab Seite:</translation>
+        </message>
+        <message>
+            <source>From top / bottom:</source>
+            <translation>Ab oben / unten:</translation>
+        </message>
+        <message>
+            <source>To the middle of the grip</source>
+            <translation>Bis zur Mitte des Griffs</translation>
+        </message>
+        <message>
+            <source>Left at the back:</source>
+            <translation>Rest hinten:</translation>
+        </message>
+        <message>
+            <source>Top</source>
+            <translation>Oben</translation>
+        </message>
+        <message>
+            <source>Bottom</source>
+            <translation>Unten</translation>
         </message>
         <message>
             <source>Free</source>
@@ -1290,28 +1384,20 @@
             <translation>Voll:</translation>
         </message>
         <message>
+            <source>Bottom board:</source>
+            <translation>Boden:</translation>
+        </message>
+        <message>
             <source>Spacer behind the door</source>
             <translation>Distanzstück hinter Tür</translation>
         </message>
         <message>
+            <source>Height:</source>
+            <translation>Höhe:</translation>
+        </message>
+        <message>
             <source>Offset:</source>
             <translation>Versatz:</translation>
-        </message>
-        <message>
-            <source>Fronts</source>
-            <translation>Fronten</translation>
-        </message>
-        <message>
-            <source>Fillers</source>
-            <translation>Passleisten</translation>
-        </message>
-        <message>
-            <source>Outer sides</source>
-            <translation>Außenseiten</translation>
-        </message>
-        <message>
-            <source>Drawers</source>
-            <translation>Schubkästen</translation>
         </message>
         <message>
             <source>{0:g} mm</source>
@@ -1400,6 +1486,10 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>Die Seite geht bis zum Boden und folgt der Sockelhöhe. Die Sockelblende sitzt dann zwischen den Seiten.</translation>
         </message>
         <message>
+            <source>Outer side:</source>
+            <translation>Außenseite:</translation>
+        </message>
+        <message>
             <source>Only when the corner joint runs through.</source>
             <translation>Nur wenn die Eckverbindung durchgehend ist.</translation>
         </message>
@@ -1428,10 +1518,6 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>Anschnitt hinten</translation>
         </message>
         <message>
-            <source>Over {0} cabinets: {1}</source>
-            <translation>Über {0} Schränke: {1}</translation>
-        </message>
-        <message>
             <source>(compartment {0})</source>
             <translation>(Fach {0})</translation>
         </message>
@@ -1446,6 +1532,22 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
         <message>
             <source>2 doors</source>
             <translation>2 Türen</translation>
+        </message>
+        <message>
+            <source>Through (hole)</source>
+            <translation>Durchgehend (Loch)</translation>
+        </message>
+        <message>
+            <source>Through</source>
+            <translation>Durchgehend</translation>
+        </message>
+        <message>
+            <source>Middle</source>
+            <translation>Mitte</translation>
+        </message>
+        <message>
+            <source>Own</source>
+            <translation>Eigenes</translation>
         </message>
         <message>
             <source>Compartment {0}</source>
@@ -1576,10 +1678,6 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>Außenseite &amp; Passleisten</translation>
         </message>
         <message>
-            <source>Filler:</source>
-            <translation>Passleiste:</translation>
-        </message>
-        <message>
             <source>Front filler like door ({0})</source>
             <translation>Frontpassleiste wie Tür ({0})</translation>
         </message>
@@ -1680,12 +1778,24 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>Bis Boden:</translation>
         </message>
         <message>
+            <source>Fillers</source>
+            <translation>Passleisten</translation>
+        </message>
+        <message>
+            <source>Filler:</source>
+            <translation>Passleiste:</translation>
+        </message>
+        <message>
             <source>Rest: shows the clear size of this compartment. Type a position like in the other fields; then the part you entered first becomes the rest.</source>
             <translation>Rest: zeigt das lichte Maß dieses Fachs. Gib eine Position ein, wie in den anderen Feldern. Dann wird das Fach, das du zuerst eingegeben hast, zum Rest.</translation>
         </message>
         <message>
             <source>Rest: clear size of this compartment. Type a size and it stays; then the part you entered first becomes the rest.</source>
             <translation>Rest: lichtes Maß dieses Fachs. Gibst du hier ein Maß ein, bleibt es. Dann wird das Fach, das du zuerst eingegeben hast, zum Rest.</translation>
+        </message>
+        <message>
+            <source>like the settings ({0})</source>
+            <translation>wie Einstellungen ({0})</translation>
         </message>
         <message>
             <source>Cabinet {0} = top edge {1} − bottom edge {2}</source>
@@ -1714,6 +1824,10 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
         <message>
             <source>[CabinetEditor] Hinges 2D: {0}</source>
             <translation>[KorpusEditor] Scharniere 2D: {0}</translation>
+        </message>
+        <message>
+            <source>Made as:</source>
+            <translation>Bauart:</translation>
         </message>
         <message>
             <source>Material (like the worktop):</source>
@@ -1765,6 +1879,10 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
         <message>
             <source>Holes hardware</source>
             <translation>Bohrungen Beschläge</translation>
+        </message>
+        <message>
+            <source>Grip insert</source>
+            <translation>Griffeinleimer</translation>
         </message>
         <message>
             <source>Screws</source>
@@ -2195,6 +2313,205 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
         </message>
     </context>
     <context>
+        <name>catalog_dialog</name>
+        <message>
+            <source>Decor number</source>
+            <translation>Dekornummer</translation>
+        </message>
+        <message>
+            <source>Structure</source>
+            <translation>Struktur</translation>
+        </message>
+        <message>
+            <source>Decor name</source>
+            <translation>Dekorname</translation>
+        </message>
+        <message>
+            <source>Board type</source>
+            <translation>Plattenart</translation>
+        </message>
+        <message>
+            <source>Thickness</source>
+            <translation>Dicke</translation>
+        </message>
+        <message>
+            <source>Length</source>
+            <translation>Länge</translation>
+        </message>
+        <message>
+            <source>Width</source>
+            <translation>Breite</translation>
+        </message>
+        <message>
+            <source>Size (L × W in one column)</source>
+            <translation>Format (L × B in einer Spalte)</translation>
+        </message>
+        <message>
+            <source>Grain</source>
+            <translation>Maserung</translation>
+        </message>
+        <message>
+            <source>Edge widths</source>
+            <translation>Kantenbreiten</translation>
+        </message>
+        <message>
+            <source>Article number</source>
+            <translation>Artikelnummer</translation>
+        </message>
+        <message>
+            <source>Price</source>
+            <translation>Preis</translation>
+        </message>
+        <message>
+            <source>Catalogs</source>
+            <translation>Kataloge</translation>
+        </message>
+        <message>
+            <source>Which decor exists on which board, thickness and size. Ticked lists are used: decor suggestions, sheet size and grain in the cutting plan, notes in the cut list. A product counts as available when any ticked list has it; on sizes the higher list wins. Your dealer's list (Excel or CSV) can be imported.</source>
+            <translation>Welches Dekor es auf welcher Platte, in welcher Dicke und welchem Format gibt. Angehakte Listen werden genutzt: Dekor-Vorschläge, Plattenformat und Maserung im Schnittplan, Hinweise in der Zuschnittliste. Ein Produkt gilt als lieferbar, wenn eine angehakte Liste es hat. Beim Format gewinnt die höhere Liste. Die Liste deines Händlers (Excel oder CSV) kannst du einlesen.</translation>
+        </message>
+        <message>
+            <source>Up</source>
+            <translation>Hoch</translation>
+        </message>
+        <message>
+            <source>Down</source>
+            <translation>Runter</translation>
+        </message>
+        <message>
+            <source>Import list …</source>
+            <translation>Liste einlesen …</translation>
+        </message>
+        <message>
+            <source>Delete own list</source>
+            <translation>Eigene Liste löschen</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>Schließen</translation>
+        </message>
+        <message>
+            <source>Import list</source>
+            <translation>Liste einlesen</translation>
+        </message>
+        <message>
+            <source>Tables (*.xlsx *.csv *.txt)</source>
+            <translation>Tabellen (*.xlsx *.csv *.txt)</translation>
+        </message>
+        <message>
+            <source>Name of the list:</source>
+            <translation>Name der Liste:</translation>
+        </message>
+        <message>
+            <source>Dealer (what you can buy there)</source>
+            <translation>Händler (was du dort kaufen kannst)</translation>
+        </message>
+        <message>
+            <source>Maker</source>
+            <translation>Hersteller</translation>
+        </message>
+        <message>
+            <source>Kind:</source>
+            <translation>Art:</translation>
+        </message>
+        <message>
+            <source>Board type when the list does not say:</source>
+            <translation>Plattenart, wenn die Liste keine nennt:</translation>
+        </message>
+        <message>
+            <source>Row with the column names:</source>
+            <translation>Zeile mit den Spaltennamen:</translation>
+        </message>
+        <message>
+            <source>Save list</source>
+            <translation>Liste speichern</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Abbrechen</translation>
+        </message>
+        <message>
+            <source>HPL / laminate</source>
+            <translation>HPL / Schichtstoff</translation>
+        </message>
+        <message>
+            <source>Compact board</source>
+            <translation>Kompaktplatte</translation>
+        </message>
+        <message>
+            <source>Worktop</source>
+            <translation>Arbeitsplatte</translation>
+        </message>
+        <message>
+            <source>Edge band</source>
+            <translation>Kantenband</translation>
+        </message>
+        <message>
+            <source>Shown</source>
+            <translation>Anzeigen</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>Name</translation>
+        </message>
+        <message>
+            <source>Kind</source>
+            <translation>Art</translation>
+        </message>
+        <message>
+            <source>Decors</source>
+            <translation>Dekore</translation>
+        </message>
+        <message>
+            <source>Articles</source>
+            <translation>Artikel</translation>
+        </message>
+        <message>
+            <source>Source</source>
+            <translation>Quelle</translation>
+        </message>
+        <message>
+            <source>Dealer</source>
+            <translation>Händler</translation>
+        </message>
+        <message>
+            <source>Which column is what (guessed from the column names):</source>
+            <translation>Welche Spalte was ist (aus den Spaltennamen geraten):</translation>
+        </message>
+        <message>
+            <source>(none)</source>
+            <translation>(keine)</translation>
+        </message>
+        <message>
+            <source>Give the list a name and choose at least the decor column.</source>
+            <translation>Gib der Liste einen Namen und wähle mindestens die Dekor-Spalte.</translation>
+        </message>
+        <message>
+            <source>(shipped)</source>
+            <translation>(mitgeliefert)</translation>
+        </message>
+        <message>
+            <source>Delete the list "{0}"?</source>
+            <translation>Die Liste „{0}“ löschen?</translation>
+        </message>
+        <message>
+            <source>{0} articles from {1} rows.</source>
+            <translation>{0} Artikel aus {1} Zeilen.</translation>
+        </message>
+        <message>
+            <source>The file cannot be read: {0}</source>
+            <translation>Die Datei lässt sich nicht lesen: {0}</translation>
+        </message>
+        <message>
+            <source>yes</source>
+            <translation>ja</translation>
+        </message>
+        <message>
+            <source>no</source>
+            <translation>nein</translation>
+        </message>
+    </context>
+    <context>
         <name>choices</name>
         <message>
             <source>Side through</source>
@@ -2274,6 +2591,50 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>Keine Rückwand</translation>
         </message>
         <message>
+            <source>At the edge</source>
+            <translation>An der Kante</translation>
+        </message>
+        <message>
+            <source>Round</source>
+            <translation>Rund</translation>
+        </message>
+        <message>
+            <source>Top</source>
+            <translation>Oben</translation>
+        </message>
+        <message>
+            <source>Bottom</source>
+            <translation>Unten</translation>
+        </message>
+        <message>
+            <source>Left</source>
+            <translation>Links</translation>
+        </message>
+        <message>
+            <source>Right</source>
+            <translation>Rechts</translation>
+        </message>
+        <message>
+            <source>S-curve</source>
+            <translation>S-Bogen</translation>
+        </message>
+        <message>
+            <source>Top left</source>
+            <translation>Oben links</translation>
+        </message>
+        <message>
+            <source>Top right</source>
+            <translation>Oben rechts</translation>
+        </message>
+        <message>
+            <source>Bottom left</source>
+            <translation>Unten links</translation>
+        </message>
+        <message>
+            <source>Bottom right</source>
+            <translation>Unten rechts</translation>
+        </message>
+        <message>
             <source>Clear dimension</source>
             <translation>Lichtes Maß</translation>
         </message>
@@ -2290,8 +2651,20 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>Quer</translation>
         </message>
         <message>
+            <source>Any (may turn)</source>
+            <translation>beliebig (darf drehen)</translation>
+        </message>
+        <message>
             <source>Vertical</source>
             <translation>Vertikal</translation>
+        </message>
+        <message>
+            <source>like the board</source>
+            <translation>wie Platte</translation>
+        </message>
+        <message>
+            <source>like the fronts</source>
+            <translation>wie Fronten</translation>
         </message>
         <message>
             <source>Filler</source>
@@ -2308,14 +2681,6 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
         <message>
             <source>Wall</source>
             <translation>Wand</translation>
-        </message>
-        <message>
-            <source>Left</source>
-            <translation>Links</translation>
-        </message>
-        <message>
-            <source>Right</source>
-            <translation>Rechts</translation>
         </message>
         <message>
             <source>Same</source>
@@ -2349,6 +2714,22 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
         <message>
             <source>Plastic feet</source>
             <translation>Kunststofffüße</translation>
+        </message>
+        <message>
+            <source>Board with edge band</source>
+            <translation>Platte mit Kante</translation>
+        </message>
+        <message>
+            <source>Worktop (catalog)</source>
+            <translation>Arbeitsplatte (Katalog)</translation>
+        </message>
+        <message>
+            <source>Glued panel (bought)</source>
+            <translation>Leimholzplatte (gekauft)</translation>
+        </message>
+        <message>
+            <source>Solid wood, glued up</source>
+            <translation>Massivholz, selbst verleimt</translation>
         </message>
         <message>
             <source>Cross plate</source>
@@ -2511,10 +2892,6 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>Art</translation>
         </message>
         <message>
-            <source>Sizes and construction come from the settings of the cabinet kind.</source>
-            <translation>Maße und Bauweise kommen aus den Einstellungen der Schrankart.</translation>
-        </message>
-        <message>
             <source>Base cabinet</source>
             <translation>Unterschrank</translation>
         </message>
@@ -2557,22 +2934,6 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
         <message>
             <source>Edit the selected cabinet in the form</source>
             <translation>Ausgewählten Korpus im Formular bearbeiten</translation>
-        </message>
-        <message>
-            <source>Worktop over selection</source>
-            <translation>Abdeckplatte über Auswahl</translation>
-        </message>
-        <message>
-            <source>A worktop over the selected cabinets. If only one is selected: over its whole row. Cabinets of two rows over a corner: one worktop over the corner.</source>
-            <translation>Eine Abdeckplatte über die gewählten Schränke. Ist nur einer gewählt: über seine ganze Zeile. Schränke zweier Zeilen über Eck: eine Platte über Eck.</translation>
-        </message>
-        <message>
-            <source>No cabinet with the same height stands next to this cabinet. Please select several.</source>
-            <translation>Neben diesem Schrank steht keiner mit gleicher Höhe. Bitte mehrere wählen.</translation>
-        </message>
-        <message>
-            <source>Worktop</source>
-            <translation>Abdeckplatte</translation>
         </message>
         <message>
             <source>New drawer</source>
@@ -2766,10 +3127,6 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
         <message>
             <source>Below</source>
             <translation>Darunter</translation>
-        </message>
-        <message>
-            <source>Worktop over the corner</source>
-            <translation>Abdeckplatte über Eck</translation>
         </message>
         <message>
             <source>From „{0}“</source>
@@ -3087,6 +3444,10 @@ Verbindung lösen und verschieben?</translation>
         <message>
             <source>Material:</source>
             <translation>Material:</translation>
+        </message>
+        <message>
+            <source>Grain:</source>
+            <translation>Maserung:</translation>
         </message>
         <message>
             <source>Left out: {0}. No shelves behind drawers, inner drawers only behind a door, divided parts per compartment.</source>
@@ -3407,16 +3768,8 @@ Verbindung lösen und verschieben?</translation>
             <translation>Außenseite Links</translation>
         </message>
         <message>
-            <source>Lipping outer side left</source>
-            <translation>Anleimer Außenseite Links</translation>
-        </message>
-        <message>
             <source>Outer side right</source>
             <translation>Außenseite Rechts</translation>
-        </message>
-        <message>
-            <source>Lipping outer side right</source>
-            <translation>Anleimer Außenseite Rechts</translation>
         </message>
     </context>
     <context>
@@ -3497,6 +3850,18 @@ Verbindung lösen und verschieben?</translation>
     <context>
         <name>cut_list</name>
         <message>
+            <source>Worktop: </source>
+            <translation>Arbeitsplatte: </translation>
+        </message>
+        <message>
+            <source>Pressed: </source>
+            <translation>Gepresst: </translation>
+        </message>
+        <message>
+            <source>Layer (m²): </source>
+            <translation>Belag (m²): </translation>
+        </message>
+        <message>
             <source>No.</source>
             <translation>Nr.</translation>
         </message>
@@ -3541,6 +3906,26 @@ Verbindung lösen und verschieben?</translation>
             <translation>Teile</translation>
         </message>
         <message>
+            <source>Material</source>
+            <translation>Material</translation>
+        </message>
+        <message>
+            <source>Thickness</source>
+            <translation>Dicke</translation>
+        </message>
+        <message>
+            <source>Grain</source>
+            <translation>Maserung</translation>
+        </message>
+        <message>
+            <source>Edge L</source>
+            <translation>Kante L</translation>
+        </message>
+        <message>
+            <source>Edge W</source>
+            <translation>Kante B</translation>
+        </message>
+        <message>
             <source>Solid wood, </source>
             <translation>Massivholz, </translation>
         </message>
@@ -3549,8 +3934,60 @@ Verbindung lösen und verschieben?</translation>
             <translation>Ohne Material</translation>
         </message>
         <message>
+            <source>{0} m</source>
+            <translation>{0} m</translation>
+        </message>
+        <message>
             <source>(scribe {0} mm)</source>
             <translation>(Anschnitt {0} mm)</translation>
+        </message>
+        <message>
+            <source>{0} is in no catalog.</source>
+            <translation>{0} steht in keinem Katalog.</translation>
+        </message>
+        <message>
+            <source>Edge {0}: {1} mm not in the catalog, only {2} mm.</source>
+            <translation>Kante {0}: {1} mm nicht im Katalog, nur {2} mm.</translation>
+        </message>
+        <message>
+            <source>along the length</source>
+            <translation>längs</translation>
+        </message>
+        <message>
+            <source>{0}: as {1} not in the catalog ({2}), only as {3}.</source>
+            <translation>{0}: als {1} nicht im Katalog ({2}), nur als {3}.</translation>
+        </message>
+        <message>
+            <source>this board</source>
+            <translation>diese Platte</translation>
+        </message>
+        <message>
+            <source>Edge {0}: no matching edge band in the catalog.</source>
+            <translation>Kante {0}: kein passendes Kantenband im Katalog.</translation>
+        </message>
+        <message>
+            <source>No stock length in the catalogs for {0}, {1} mm, {2} mm deep.</source>
+            <translation>Keine Lagerlänge in den Katalogen für {0}, {1} mm, {2} mm tief.</translation>
+        </message>
+        <message>
+            <source>this worktop</source>
+            <translation>diese Arbeitsplatte</translation>
+        </message>
+        <message>
+            <source>Length {0}: {1} × {2}: {3}, rest {4}</source>
+            <translation>Länge {0}: {1} × {2}: {3}, Rest {4}</translation>
+        </message>
+        <message>
+            <source>{0} is longer than every stock length in the catalogs: it needs a joint.</source>
+            <translation>{0} ist länger als jede Lagerlänge in den Katalogen. Sie braucht eine Fuge.</translation>
+        </message>
+        <message>
+            <source>{0}: glued up, raw {1} × {2} × {3} mm, {4} strips of {5} mm, rough lumber {6} m³</source>
+            <translation>{0}: selbst verleimt, roh {1} × {2} × {3} mm, {4} Lamellen à {5} mm, Rohholz {6} m³</translation>
+        </message>
+        <message>
+            <source>{0}: {1} mm not in the catalog ({2}), only {3} mm.</source>
+            <translation>{0}: {1} mm nicht im Katalog ({2}), nur {3} mm.</translation>
         </message>
     </context>
     <context>
@@ -3576,12 +4013,32 @@ Verbindung lösen und verschieben?</translation>
             <translation>Schnittplan …</translation>
         </message>
         <message>
+            <source>Stock …</source>
+            <translation>Lager …</translation>
+        </message>
+        <message>
+            <source>Save CSV …</source>
+            <translation>CSV speichern …</translation>
+        </message>
+        <message>
+            <source>The parts as a table file (CSV) for a spreadsheet or another cutting program.</source>
+            <translation>Die Teile als Tabellen-Datei (CSV) für eine Tabellenkalkulation oder ein anderes Zuschnitt-Programm.</translation>
+        </message>
+        <message>
             <source>Save PDF …</source>
             <translation>PDF speichern …</translation>
         </message>
         <message>
             <source>Close</source>
             <translation>Schließen</translation>
+        </message>
+        <message>
+            <source>Set in Settings &gt; Material: by the decor, an own decor or the sheet list.</source>
+            <translation>Wird unter Einstellungen &gt; Material festgelegt: über das Dekor, ein eigenes Dekor oder die Plattenliste.</translation>
+        </message>
+        <message>
+            <source>Cut list as CSV</source>
+            <translation>Zuschnittliste als CSV</translation>
         </message>
         <message>
             <source>Cut list as PDF</source>
@@ -3598,6 +4055,22 @@ Verbindung lösen und verschieben?</translation>
         <message>
             <source>Page {0} of {1}</source>
             <translation>Seite {0} von {1}</translation>
+        </message>
+        <message>
+            <source>Sheet without grain: every part may turn</source>
+            <translation>Platte ohne Maserung: jedes Teil darf drehen</translation>
+        </message>
+        <message>
+            <source>Sheet grain along</source>
+            <translation>Platte mit Maserung längs</translation>
+        </message>
+        <message>
+            <source>Sheet grain across</source>
+            <translation>Platte mit Maserung quer</translation>
+        </message>
+        <message>
+            <source>Cut list_{0}.csv</source>
+            <translation>Zuschnittliste_{0}.csv</translation>
         </message>
         <message>
             <source>Cut list_{0}.pdf</source>
@@ -3645,8 +4118,20 @@ Verbindung lösen und verschieben?</translation>
             <translation>1 Platte</translation>
         </message>
         <message>
-            <source>{0} {1} × {2}, offcut {3}</source>
-            <translation>{0} {1} × {2}, Verschnitt {3}</translation>
+            <source>Full board {0} × {1}</source>
+            <translation>Ganze Platte {0} × {1}</translation>
+        </message>
+        <message>
+            <source>Strips standing (board turned at the saw): fence from the left edge.</source>
+            <translation>Streifen stehend (Platte an der Säge gedreht). Anschlag von der linken Kante.</translation>
+        </message>
+        <message>
+            <source>last strip</source>
+            <translation>letzter Streifen</translation>
+        </message>
+        <message>
+            <source>{0}, offcut {1}</source>
+            <translation>{0}, Verschnitt {1}</translation>
         </message>
         <message>
             <source>Does not fit on the board: {0}.</source>
@@ -3661,8 +4146,8 @@ Verbindung lösen und verschieben?</translation>
             <translation>Schnittplan</translation>
         </message>
         <message>
-            <source>Board length horizontal, grain along the length.</source>
-            <translation>Plattenlänge waagrecht, Maserung entlang der Länge.</translation>
+            <source>Orange outline: the part needs its own cut in its piece.</source>
+            <translation>Orange umrandet: das Teil braucht im Stück einen eigenen Schnitt.</translation>
         </message>
         <message>
             <source>No.</source>
@@ -3677,6 +4162,10 @@ Verbindung lösen und verschieben?</translation>
             <translation>Anz.</translation>
         </message>
         <message>
+            <source>Strips (saw)</source>
+            <translation>Streifen (Säge)</translation>
+        </message>
+        <message>
             <source>Cut width of the saw blade between two parts.</source>
             <translation>Schnittbreite des Sägeblatts zwischen zwei Teilen.</translation>
         </message>
@@ -3685,8 +4174,28 @@ Verbindung lösen und verschieben?</translation>
             <translation>So viel geht an jeder Plattenkante weg, bevor Teile geschnitten werden.</translation>
         </message>
         <message>
-            <source>Board size per material kind: Settings &gt; Cut list. Board length horizontal, grain along the length. The key (A1, A2, B1) is the same as in the cut list.</source>
-            <translation>Plattenformat je Materialart: Einstellungen &gt; Zuschnitt. Plattenlänge waagrecht, Maserung entlang der Länge. Die Kennung (A1, A2, B1) ist dieselbe wie in der Zuschnittliste.</translation>
+            <source>Best</source>
+            <translation>Beste</translation>
+        </message>
+        <message>
+            <source>Fast</source>
+            <translation>Schnell</translation>
+        </message>
+        <message>
+            <source>Best: tries several ways and keeps the one with the fewest boards and cuts. With many parts this takes some seconds. Fast: one way, about five times quicker, sometimes one board more.</source>
+            <translation>Beste: probiert mehrere Wege und nimmt den mit den wenigsten Platten und Schnitten. Bei vielen Teilen dauert das einige Sekunden. Schnell: ein Weg, etwa fünfmal schneller, manchmal eine Platte mehr.</translation>
+        </message>
+        <message>
+            <source>Cut in strips like a panel saw: first the strips over the whole board (S1, S2, ... blue, fence measured from the bottom edge), then each strip crosscut. Orange outline: the part needs its own cut in its piece. Board size per material kind: Settings &gt; Cut list. The key (A1, A2, B1) is the same as in the cut list.</source>
+            <translation>Geschnitten in Streifen wie an der Formatkreissäge: zuerst die Streifen über die ganze Platte (S1, S2 … blau, Anschlag von der unteren Kante gemessen), dann jeder Streifen quer. Orange umrandet: das Teil braucht im Stück einen eigenen Schnitt. Plattengröße je Materialart: Einstellungen &gt; Zuschnittliste. Die Kennung (A1, A2, B1) ist dieselbe wie in der Zuschnittliste.</translation>
+        </message>
+        <message>
+            <source>Plan all parts again</source>
+            <translation>Alle Teile neu planen</translation>
+        </message>
+        <message>
+            <source>Forget which parts are already cut. The stock stays as it is.</source>
+            <translation>Vergisst, welche Teile schon geschnitten sind. Das Lager bleibt, wie es ist.</translation>
         </message>
         <message>
             <source>Save PDF …</source>
@@ -3697,12 +4206,28 @@ Verbindung lösen und verschieben?</translation>
             <translation>Schließen</translation>
         </message>
         <message>
+            <source>Calculating …</source>
+            <translation>Rechnet …</translation>
+        </message>
+        <message>
             <source>Cutting plan as PDF</source>
             <translation>Schnittplan als PDF</translation>
         </message>
         <message>
+            <source>Leftover {0} × {1} from stock</source>
+            <translation>Restplatte {0} × {1} aus dem Lager</translation>
+        </message>
+        <message>
+            <source>Long board {0} × {1} (for {2})</source>
+            <translation>Überlängen-Platte {0} × {1} (für {2})</translation>
+        </message>
+        <message>
             <source>{0} boards</source>
             <translation>{0} Platten</translation>
+        </message>
+        <message>
+            <source>1 leftover</source>
+            <translation>1 Restplatte</translation>
         </message>
         <message>
             <source>Saw blade {0} mm, trimming {1} mm per edge.</source>
@@ -3717,8 +4242,32 @@ Verbindung lösen und verschieben?</translation>
             <translation>Besäumen je Kante:</translation>
         </message>
         <message>
+            <source>Calculation:</source>
+            <translation>Berechnung:</translation>
+        </message>
+        <message>
+            <source>Leftovers from stock first</source>
+            <translation>Zuerst Restplatten aus dem Lager</translation>
+        </message>
+        <message>
+            <source>Stock …</source>
+            <translation>Lager …</translation>
+        </message>
+        <message>
+            <source>The calculation failed. Details are in the report view.</source>
+            <translation>Die Berechnung ist fehlgeschlagen. Einzelheiten stehen im Ausgabefenster.</translation>
+        </message>
+        <message>
             <source>1 board in total</source>
             <translation>1 Platte gesamt</translation>
+        </message>
+        <message>
+            <source>fence {0}</source>
+            <translation>Anschlag {0}</translation>
+        </message>
+        <message>
+            <source>S{0}: {1} wide, {2}. Pieces: {3}</source>
+            <translation>S{0}: {1} breit, {2}. Stücke: {3}</translation>
         </message>
         <message>
             <source>Page {0} of {1}</source>
@@ -3729,8 +4278,20 @@ Verbindung lösen und verschieben?</translation>
             <translation>Keine Teile.</translation>
         </message>
         <message>
+            <source>board {0}</source>
+            <translation>Platte {0}</translation>
+        </message>
+        <message>
+            <source>Cut ✓</source>
+            <translation>Geschnitten ✓</translation>
+        </message>
+        <message>
             <source>Cutting plan_{0}.pdf</source>
             <translation>Schnittplan_{0}.pdf</translation>
+        </message>
+        <message>
+            <source>{0} leftovers</source>
+            <translation>{0} Restplatten</translation>
         </message>
         <message>
             <source>Board {0} of {1}</source>
@@ -3741,8 +4302,20 @@ Verbindung lösen und verschieben?</translation>
             <translation>Teile im Vorschnitt (Zugabe {0} mm je Kante).</translation>
         </message>
         <message>
+            <source>Board cut …</source>
+            <translation>Platte geschnitten …</translation>
+        </message>
+        <message>
+            <source>When this board is cut: the used leftover goes out of stock, the new leftovers come in. You check the list first.</source>
+            <translation>Wenn diese Platte geschnitten ist: die benutzte Restplatte geht aus dem Lager, die neuen Reste kommen hinein. Du prüfst die Liste vorher.</translation>
+        </message>
+        <message>
             <source>{0} boards in total</source>
             <translation>{0} Platten gesamt</translation>
+        </message>
+        <message>
+            <source>{0} parts are already cut and not planned again.</source>
+            <translation>{0} Teile sind schon geschnitten und werden nicht neu geplant.</translation>
         </message>
         <message>
             <source>occupied {0}</source>
@@ -3976,16 +4549,16 @@ Verbindung lösen und verschieben?</translation>
             <translation>ABS</translation>
         </message>
         <message>
+            <source>Paper</source>
+            <translation>Papier</translation>
+        </message>
+        <message>
             <source>Veneer edge</source>
             <translation>Furnierkante</translation>
         </message>
         <message>
             <source>Solid wood</source>
             <translation>Massivholz</translation>
-        </message>
-        <message>
-            <source>Melamine</source>
-            <translation>Melamin</translation>
         </message>
         <message>
             <source>Long</source>
@@ -4007,12 +4580,12 @@ Verbindung lösen und verschieben?</translation>
     <context>
         <name>edge_band_field</name>
         <message>
-            <source>Kind</source>
-            <translation>Art</translation>
+            <source>wood like the board</source>
+            <translation>Holz wie Platte</translation>
         </message>
         <message>
-            <source>Decor</source>
-            <translation>Dekor</translation>
+            <source>decor like the board</source>
+            <translation>Dekor wie Platte</translation>
         </message>
     </context>
     <context>
@@ -4084,12 +4657,28 @@ Verbindung lösen und verschieben?</translation>
             <translation>Schnittplan</translation>
         </message>
         <message>
+            <source>Stock (leftovers, edge band)</source>
+            <translation>Lager (Reste, Kantenband)</translation>
+        </message>
+        <message>
+            <source>Material catalogs</source>
+            <translation>Material-Kataloge</translation>
+        </message>
+        <message>
+            <source>HPL and veneer on boards</source>
+            <translation>HPL und Furnier auf Platten</translation>
+        </message>
+        <message>
             <source>Set up connectors</source>
             <translation>Verbinder einstellen</translation>
         </message>
         <message>
             <source>Cut-outs</source>
             <translation>Ausschnitte</translation>
+        </message>
+        <message>
+            <source>Grips</source>
+            <translation>Griffe</translation>
         </message>
     </context>
     <context>
@@ -4344,6 +4933,53 @@ Verbindung lösen und verschieben?</translation>
         </message>
     </context>
     <context>
+        <name>grips</name>
+        <message>
+            <source>Grip: route the cut-out, glue the insert, edge band, calibrate, press, sand, surface, then route the grip</source>
+            <translation>Griff: Ausschnitt fräsen, Einleimer einleimen, Kante, kalibrieren, pressen, schleifen, Oberfläche, dann Griff fräsen</translation>
+        </message>
+        <message>
+            <source>Grip bit: neck and collar do not let R flow into r</source>
+            <translation>Grifffräser: Hals und Bund lassen R nicht in r übergehen</translation>
+        </message>
+        <message>
+            <source>Grip bit: head too short for the two radii</source>
+            <translation>Grifffräser: Kopf zu kurz für die beiden Radien</translation>
+        </message>
+        <message>
+            <source>Grip: not on the hinge edge</source>
+            <translation>Griff: nicht an der Bandseite</translation>
+        </message>
+        <message>
+            <source>Grip: the front is too thin for this bit</source>
+            <translation>Griff: die Front ist für diesen Fräser zu dünn</translation>
+        </message>
+        <message>
+            <source>Grip: too deep for this front</source>
+            <translation>Griff: zu tief für diese Front</translation>
+        </message>
+        <message>
+            <source>Grip: the wood left at the back must be less than the front thickness</source>
+            <translation>Griff: Der Rest hinten muss kleiner sein als die Frontstärke</translation>
+        </message>
+        <message>
+            <source>Grip: the round grip is too close to the edge</source>
+            <translation>Griff: der runde Griff liegt zu nah an der Kante</translation>
+        </message>
+        <message>
+            <source>Grip: bit '{0}' is missing or incomplete ({1})</source>
+            <translation>Griff: Fräser '{0}' fehlt oder ist unvollständig ({1})</translation>
+        </message>
+        <message>
+            <source>Grip: opening smaller than the bit, made as big as the bit</source>
+            <translation>Griff: Öffnung kleiner als der Fräser, so groß wie der Fräser gemacht</translation>
+        </message>
+        <message>
+            <source>Grip: does not fit on this edge ({0:.0f} mm)</source>
+            <translation>Griff: passt nicht an diese Kante ({0:.0f} mm)</translation>
+        </message>
+    </context>
+    <context>
         <name>hettich_systems</name>
         <message>
             <source>Hettich {0} H{1} NL{2} (side walls + {3})</source>
@@ -4411,6 +5047,26 @@ Verbindung lösen und verschieben?</translation>
     </context>
     <context>
         <name>interior_builder</name>
+        <message>
+            <source>through</source>
+            <translation>durchgehend</translation>
+        </message>
+        <message>
+            <source>Grip insert</source>
+            <translation>Griffeinleimer</translation>
+        </message>
+        <message>
+            <source>Grip {0}, edge {1}</source>
+            <translation>Griff {0}, Kante {1}</translation>
+        </message>
+        <message>
+            <source>Grip {0}, round Ø {1:.0f}</source>
+            <translation>Griff {0}, rund Ø {1:.0f}</translation>
+        </message>
+        <message>
+            <source>Grip: could not be built, the front stays whole</source>
+            <translation>Griff: ließ sich nicht bauen, die Front bleibt ganz</translation>
+        </message>
         <message>
             <source>Door lipping side</source>
             <translation>Anleimer Tür Seite</translation>
@@ -4486,6 +5142,10 @@ Verbindung lösen und verschieben?</translation>
         <message>
             <source>[Interior] Shelf set {0:.0f} mm lower, because of the hinges</source>
             <translation>[Innenausbau] Boden {0:.0f} mm tiefer gesetzt, wegen der Scharniere</translation>
+        </message>
+        <message>
+            <source>Grip: could not be built ({0})</source>
+            <translation>Griff: ließ sich nicht bauen ({0})</translation>
         </message>
         <message>
             <source>[Interior] {0}: no nominal length fits into the depth ({1:.0f} mm)</source>
@@ -4940,6 +5600,493 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
         </message>
     </context>
     <context>
+        <name>layers</name>
+        <message>
+            <source>HPL</source>
+            <translation>HPL</translation>
+        </message>
+        <message>
+            <source>Veneer</source>
+            <translation>Furnier</translation>
+        </message>
+        <message>
+            <source>HPL without decor</source>
+            <translation>HPL ohne Dekor</translation>
+        </message>
+        <message>
+            <source>Backing paper</source>
+            <translation>Gegenzugpapier</translation>
+        </message>
+        <message>
+            <source>Blind veneer</source>
+            <translation>Blindfurnier</translation>
+        </message>
+        <message>
+            <source>Carrier + layers</source>
+            <translation>Träger + Belag</translation>
+        </message>
+        <message>
+            <source>Finished part</source>
+            <translation>fertiges Teil</translation>
+        </message>
+        <message>
+            <source>One side + backing</source>
+            <translation>eine Seite + Gegenzug</translation>
+        </message>
+        <message>
+            <source>Both sides</source>
+            <translation>beide Seiten</translation>
+        </message>
+        <message>
+            <source>for pressing</source>
+            <translation>zum Belegen</translation>
+        </message>
+        <message>
+            <source>face</source>
+            <translation>Deckschicht</translation>
+        </message>
+        <message>
+            <source>{0} both sides</source>
+            <translation>{0} beidseitig</translation>
+        </message>
+        <message>
+            <source>for pressing, grind to {0:g} mm</source>
+            <translation>zum Belegen, auf {0:g} mm schleifen</translation>
+        </message>
+        <message>
+            <source>backing</source>
+            <translation>Gegenzug</translation>
+        </message>
+        <message>
+            <source>{0} on {1}</source>
+            <translation>{0} auf {1}</translation>
+        </message>
+    </context>
+    <context>
+        <name>material_page</name>
+        <message>
+            <source>Top / bottom: the edge at the corner, on the part that runs through.</source>
+            <translation>Oben / unten: die Kante an der Ecke, an dem Teil, das durchläuft.</translation>
+        </message>
+        <message>
+            <source>Cabinet</source>
+            <translation>Korpus</translation>
+        </message>
+        <message>
+            <source>Back panel</source>
+            <translation>Rückwand</translation>
+        </message>
+        <message>
+            <source>Fronts</source>
+            <translation>Fronten</translation>
+        </message>
+        <message>
+            <source>Outer sides</source>
+            <translation>Außenseiten</translation>
+        </message>
+        <message>
+            <source>Plinth</source>
+            <translation>Sockel</translation>
+        </message>
+        <message>
+            <source>like the cabinet</source>
+            <translation>wie Korpus</translation>
+        </message>
+        <message>
+            <source>Fillers</source>
+            <translation>Passleisten</translation>
+        </message>
+        <message>
+            <source>Front fillers</source>
+            <translation>Frontpassleisten</translation>
+        </message>
+        <message>
+            <source>like the fillers</source>
+            <translation>wie Passleisten</translation>
+        </message>
+        <message>
+            <source>Drawer frame</source>
+            <translation>Schubkasten Zarge</translation>
+        </message>
+        <message>
+            <source>Drawer bottom</source>
+            <translation>Schubkasten Boden</translation>
+        </message>
+        <message>
+            <source>no decor</source>
+            <translation>ohne Dekor</translation>
+        </message>
+        <message>
+            <source>no grain</source>
+            <translation>ohne Maserung</translation>
+        </message>
+        <message>
+            <source>no edge</source>
+            <translation>keine Kante</translation>
+        </message>
+        <message>
+            <source>no edges</source>
+            <translation>keine Kanten</translation>
+        </message>
+        <message>
+            <source>Front</source>
+            <translation>Vorne</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Hinten</translation>
+        </message>
+        <message>
+            <source>Top</source>
+            <translation>Oben</translation>
+        </message>
+        <message>
+            <source>Bottom</source>
+            <translation>Unten</translation>
+        </message>
+        <message>
+            <source>Left</source>
+            <translation>Links</translation>
+        </message>
+        <message>
+            <source>Right</source>
+            <translation>Rechts</translation>
+        </message>
+        <message>
+            <source>Outside</source>
+            <translation>Außen</translation>
+        </message>
+        <message>
+            <source>Next to the cabinet</source>
+            <translation>Am Korpus</translation>
+        </message>
+        <message>
+            <source>Next to the door</source>
+            <translation>An der Tür</translation>
+        </message>
+        <message>
+            <source>carrier {0} mm</source>
+            <translation>Träger {0} mm</translation>
+        </message>
+        <message>
+            <source>Along the sheet length</source>
+            <translation>Längs zur Plattenlänge</translation>
+        </message>
+        <message>
+            <source>Across the sheet length</source>
+            <translation>Quer zur Plattenlänge</translation>
+        </message>
+        <message>
+            <source>No grain</source>
+            <translation>Ohne Maserung</translation>
+        </message>
+        <message>
+            <source>none</source>
+            <comment>grain</comment>
+            <translation>keiner</translation>
+        </message>
+        <message>
+            <source>{0} on {1}</source>
+            <translation>{0} auf {1}</translation>
+        </message>
+        <message>
+            <source>decor?</source>
+            <translation>Dekor?</translation>
+        </message>
+        <message>
+            <source>All round</source>
+            <translation>Rundum</translation>
+        </message>
+        <message>
+            <source>carrier + {0} mm layers = {1} mm</source>
+            <translation>Träger + {0} mm Belag = {1} mm</translation>
+        </message>
+        <message>
+            <source>carrier {0} mm, ground to {1} mm</source>
+            <translation>Träger {0} mm, auf {1} mm schleifen</translation>
+        </message>
+        <message>
+            <source>Backing</source>
+            <translation>Gegenzug</translation>
+        </message>
+        <message>
+            <source>Thickness field</source>
+            <translation>Dickenfeld meint</translation>
+        </message>
+        <message>
+            <source>Own decor</source>
+            <translation>Eigenes Dekor</translation>
+        </message>
+        <message>
+            <source>Name:</source>
+            <translation>Name:</translation>
+        </message>
+        <message>
+            <source>Grain of the sheet:</source>
+            <translation>Maserung der Platte:</translation>
+        </message>
+        <message>
+            <source>Colour in 3D:</source>
+            <translation>Farbe in 3D:</translation>
+        </message>
+        <message>
+            <source>No colour</source>
+            <translation>Keine Farbe</translation>
+        </message>
+        <message>
+            <source>Colour in 3D</source>
+            <translation>Farbe in 3D</translation>
+        </message>
+        <message>
+            <source>Add own kind …</source>
+            <translation>Eigene Art hinzufügen …</translation>
+        </message>
+        <message>
+            <source>Remove own kind</source>
+            <translation>Eigene Art entfernen</translation>
+        </message>
+        <message>
+            <source>Own kind</source>
+            <translation>Eigene Art</translation>
+        </message>
+        <message>
+            <source>thickness {0}</source>
+            <translation>Dicke {0}</translation>
+        </message>
+        <message>
+            <source>grain {0}</source>
+            <translation>Maserung {0}</translation>
+        </message>
+        <message>
+            <source>grain along</source>
+            <translation>Maserung längs</translation>
+        </message>
+        <message>
+            <source>grain across</source>
+            <translation>Maserung quer</translation>
+        </message>
+        <message>
+            <source>Back to the inherited board</source>
+            <translation>Wieder wie vorgegeben</translation>
+        </message>
+        <message>
+            <source>Back to the inherited edge</source>
+            <translation>Wieder wie vorgegeben</translation>
+        </message>
+        <message>
+            <source>Thickness</source>
+            <translation>Dicke</translation>
+        </message>
+        <message>
+            <source>Material</source>
+            <translation>Material</translation>
+        </message>
+        <message>
+            <source>Decor / wood</source>
+            <translation>Dekor / Holz</translation>
+        </message>
+        <message>
+            <source>Solid wood: no edges.</source>
+            <translation>Massivholz: keine Kanten.</translation>
+        </message>
+        <message>
+            <source>board {0}</source>
+            <translation>Platte {0}</translation>
+        </message>
+        <message>
+            <source>{0} solid</source>
+            <translation>{0} massiv</translation>
+        </message>
+        <message>
+            <source>wood?</source>
+            <translation>Holz?</translation>
+        </message>
+        <message>
+            <source>{0} raw</source>
+            <translation>{0} roh</translation>
+        </message>
+        <message>
+            <source>{0} veneered on {1}</source>
+            <translation>{0} furniert auf {1}</translation>
+        </message>
+        <message>
+            <source>HPL {0} on {1}</source>
+            <translation>HPL {0} auf {1}</translation>
+        </message>
+        <message>
+            <source>edges: {0}</source>
+            <translation>Kanten: {0}</translation>
+        </message>
+        <message>
+            <source>Board kind</source>
+            <translation>Plattenart</translation>
+        </message>
+        <message>
+            <source>Decor</source>
+            <translation>Dekor</translation>
+        </message>
+        <message>
+            <source>Carrier</source>
+            <translation>Träger</translation>
+        </message>
+        <message>
+            <source>Layer</source>
+            <translation>Belag</translation>
+        </message>
+        <message>
+            <source>Grain</source>
+            <translation>Maserung</translation>
+        </message>
+        <message>
+            <source>Own decor …</source>
+            <translation>Eigenes Dekor …</translation>
+        </message>
+        <message>
+            <source>none</source>
+            <comment>layer</comment>
+            <translation>keiner</translation>
+        </message>
+        <message>
+            <source>Pick colour …</source>
+            <translation>Farbe wählen …</translation>
+        </message>
+        <message>
+            <source>Remove own decor</source>
+            <translation>Eigenes Dekor entfernen</translation>
+        </message>
+        <message>
+            <source>Change</source>
+            <translation>Ändern</translation>
+        </message>
+        <message>
+            <source>please pick</source>
+            <translation>bitte wählen</translation>
+        </message>
+        <message>
+            <source>Board</source>
+            <translation>Platte</translation>
+        </message>
+        <message>
+            <source>board without grain</source>
+            <translation>Platte ohne Maserung</translation>
+        </message>
+        <message>
+            <source>Own decors</source>
+            <translation>Eigene Dekore</translation>
+        </message>
+        <message>
+            <source>Grain of the sheet</source>
+            <translation>Maserung der Platte</translation>
+        </message>
+        <message>
+            <source>e.g. oak</source>
+            <translation>z.B. Eiche</translation>
+        </message>
+        <message>
+            <source>pick a decor</source>
+            <translation>Dekor wählen</translation>
+        </message>
+        <message>
+            <source>like the fronts</source>
+            <translation>wie Fronten</translation>
+        </message>
+        <message>
+            <source>Edges</source>
+            <translation>Kanten</translation>
+        </message>
+        <message>
+            <source>HPL decor</source>
+            <translation>HPL Dekor</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Holz</translation>
+        </message>
+        <message>
+            <source>like the board</source>
+            <translation>wie Platte</translation>
+        </message>
+        <message>
+            <source>The fronts have no decor or wood this edge material can take.</source>
+            <translation>Die Fronten haben kein Dekor und kein Holz, das dieses Kantenmaterial übernehmen kann.</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>Schließen</translation>
+        </message>
+        <message>
+            <source>fronts without decor</source>
+            <translation>Fronten ohne Dekor</translation>
+        </message>
+        <message>
+            <source>does not fit this edge</source>
+            <translation>passt nicht zur Kante</translation>
+        </message>
+    </context>
+    <context>
+        <name>new_cabinet</name>
+        <message>
+            <source>Base cabinet</source>
+            <translation>Unterschrank</translation>
+        </message>
+        <message>
+            <source>Tall cabinet</source>
+            <translation>Hochschrank</translation>
+        </message>
+        <message>
+            <source>Wall cabinet</source>
+            <translation>Hängeschrank</translation>
+        </message>
+        <message>
+            <source>Width</source>
+            <translation>Breite</translation>
+        </message>
+        <message>
+            <source>Height</source>
+            <translation>Höhe</translation>
+        </message>
+        <message>
+            <source>Depth</source>
+            <translation>Tiefe</translation>
+        </message>
+        <message>
+            <source>New cabinet</source>
+            <translation>Neuer Korpus</translation>
+        </message>
+        <message>
+            <source>Sizes, plinth, top and edges from the settings of the cabinet kind.</source>
+            <translation>Maße, Sockel, Deckel und Kanten aus den Einstellungen der Schrankart.</translation>
+        </message>
+        <message>
+            <source>A cabinet standing on the floor. No plinth, no worktop, not following the kitchen.</source>
+            <translation>Ein Schrank, der auf dem Boden steht. Ohne Sockel, ohne Arbeitsplatte, folgt nicht der Küche.</translation>
+        </message>
+        <message>
+            <source>Choose a preset or enter width, height and depth.</source>
+            <translation>Wähle eine Vorlage oder trage Breite, Höhe und Tiefe ein.</translation>
+        </message>
+        <message>
+            <source>Please enter: {0}.</source>
+            <translation>Bitte noch eintragen: {0}.</translation>
+        </message>
+        <message>
+            <source>{0}: whole mm from {1} to {2}.</source>
+            <translation>{0}: ganze mm von {1} bis {2}.</translation>
+        </message>
+        <message>
+            <source>Preset</source>
+            <translation>Vorlage</translation>
+        </message>
+        <message>
+            <source>Or own sizes</source>
+            <translation>Oder eigene Maße</translation>
+        </message>
+        <message>
+            <source>{0} (mm)</source>
+            <translation>{0} (mm)</translation>
+        </message>
+    </context>
+    <context>
         <name>overall_svg</name>
         <message>
             <source>View</source>
@@ -5120,6 +6267,10 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
             <translation>Schubkasten Front</translation>
         </message>
         <message>
+            <source>Grip insert</source>
+            <translation>Griffeinleimer</translation>
+        </message>
+        <message>
             <source>Inner drawer front</source>
             <translation>Schubkasten Englisch</translation>
         </message>
@@ -5248,6 +6399,54 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
             <translation>Massivholz</translation>
         </message>
         <message>
+            <source>HDF</source>
+            <translation>HDF</translation>
+        </message>
+        <message>
+            <source>OSB</source>
+            <translation>OSB</translation>
+        </message>
+        <message>
+            <source>Decor board</source>
+            <translation>Dekorplatte</translation>
+        </message>
+        <message>
+            <source>HPL on a carrier</source>
+            <translation>HPL auf Träger</translation>
+        </message>
+        <message>
+            <source>Veneer on a carrier</source>
+            <translation>Furnier auf Träger</translation>
+        </message>
+        <message>
+            <source>Raw board</source>
+            <translation>Rohe Platte</translation>
+        </message>
+        <message>
+            <source>Oak</source>
+            <translation>Eiche</translation>
+        </message>
+        <message>
+            <source>Walnut</source>
+            <translation>Nussbaum</translation>
+        </message>
+        <message>
+            <source>Ash</source>
+            <translation>Esche</translation>
+        </message>
+        <message>
+            <source>Maple</source>
+            <translation>Ahorn</translation>
+        </message>
+        <message>
+            <source>Cherry</source>
+            <translation>Kirsche</translation>
+        </message>
+        <message>
+            <source>Beech</source>
+            <translation>Buche</translation>
+        </message>
+        <message>
             <source>like fronts</source>
             <translation>wie Fronten</translation>
         </message>
@@ -5270,6 +6469,10 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
         <message>
             <source>Fillers</source>
             <translation>Passleisten</translation>
+        </message>
+        <message>
+            <source>Front fillers</source>
+            <translation>Frontpassleisten</translation>
         </message>
         <message>
             <source>Plinth</source>
@@ -5482,6 +6685,10 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
     </context>
     <context>
         <name>parts_list</name>
+        <message>
+            <source>decor missing</source>
+            <translation>Dekor fehlt</translation>
+        </message>
         <message>
             <source>Glue: glued joints</source>
             <translation>Leim: geleimte Verbindungen</translation>
@@ -6823,12 +8030,12 @@ Fenster, Türen, Steckdosen, Pfeiler, Abflüsse ...: „In 3D“ unten rechts im
             <translation>Standard je Art der Verbindung.</translation>
         </message>
         <message>
-            <source>Edges + material</source>
-            <translation>Kanten + Material</translation>
+            <source>Material</source>
+            <translation>Material</translation>
         </message>
         <message>
-            <source>Edge band per edge and material per category.</source>
-            <translation>Kantenband je Kante und Material je Kategorie.</translation>
+            <source>Decor, carrier, thickness, grain and edge band per part type.</source>
+            <translation>Dekor, Träger, Dicke, Maserung und Kante je Teil.</translation>
         </message>
         <message>
             <source>Plinth</source>
@@ -6851,12 +8058,32 @@ Fenster, Türen, Steckdosen, Pfeiler, Abflüsse ...: „In 3D“ unten rechts im
             <translation>Zuschnittliste und Plattensäge.</translation>
         </message>
         <message>
+            <source>Grips</source>
+            <translation>Griffe</translation>
+        </message>
+        <message>
+            <source>Grips on doors and drawer fronts. Bits: in the settings file under grips.bits.</source>
+            <translation>Griffe an Türen und Schubkastenfronten. Fräser: in der Einstellungsdatei unter grips.bits.</translation>
+        </message>
+        <message>
             <source>Display</source>
             <translation>Darstellung</translation>
         </message>
         <message>
             <source>How the model is shown in 3D.</source>
             <translation>Wie das Modell im 3D gezeigt wird.</translation>
+        </message>
+        <message>
+            <source>Choose the file …</source>
+            <translation>Datei wählen …</translation>
+        </message>
+        <message>
+            <source>Stock file</source>
+            <translation>Lager-Datei</translation>
+        </message>
+        <message>
+            <source>Stock (*.json)</source>
+            <translation>Lager (*.json)</translation>
         </message>
         <message>
             <source>Add entry</source>
@@ -6873,6 +8100,30 @@ Fenster, Türen, Steckdosen, Pfeiler, Abflüsse ...: „In 3D“ unten rechts im
         <message>
             <source>Settings</source>
             <translation>Einstellungen</translation>
+        </message>
+        <message>
+            <source>Catalogs …</source>
+            <translation>Kataloge …</translation>
+        </message>
+        <message>
+            <source>Standard carrier:</source>
+            <translation>Standard-Träger:</translation>
+        </message>
+        <message>
+            <source>Picking a decor on a row without a carrier puts this carrier there.</source>
+            <translation>Wählst du ein Dekor in einer Zeile ohne Träger, kommt dieser Träger hinein.</translation>
+        </message>
+        <message>
+            <source>Board kinds …</source>
+            <translation>Platten …</translation>
+        </message>
+        <message>
+            <source>Edge kinds …</source>
+            <translation>Kantenarten …</translation>
+        </message>
+        <message>
+            <source>Grain: the direction a part has when the sheet has grain. Whether a sheet has grain comes from your own decor (Maserung chosen when added; an unknown decor has grain), or without a decor from the sheet list (Cut list page). Edge band decor: like the board, the cabinet front edge can differ. Which cabinet edges are banded: Cabinet page. A cabinet or a single part can differ in the editor.</source>
+            <translation>Maserung: die Richtung, die ein Teil hat, wenn die Platte eine Maserung hat. Ob eine Platte Maserung hat, legst du beim eigenen Dekor fest. Ein unbekanntes Dekor hat Maserung. Ohne Dekor gilt die Plattenliste (Seite Zuschnitt). Kantendekor: wie die Platte, die Korpus-Vorderkante kann abweichen. Welche Korpuskanten ein Kantenband bekommen: Seite Korpus. Ein Korpus oder ein einzelnes Teil kann im Editor abweichen.</translation>
         </message>
         <message>
             <source>Reset to factory setting</source>
@@ -6915,8 +8166,16 @@ Fenster, Türen, Steckdosen, Pfeiler, Abflüsse ...: „In 3D“ unten rechts im
             <translation>Breite</translation>
         </message>
         <message>
+            <source>Grain of the sheet</source>
+            <translation>Maserung der Platte</translation>
+        </message>
+        <message>
             <source>Boards</source>
             <translation>Platten</translation>
+        </message>
+        <message>
+            <source>Edge band</source>
+            <translation>Kantenband</translation>
         </message>
         <message>
             <source>Back panel</source>
@@ -6975,12 +8234,8 @@ Fenster, Türen, Steckdosen, Pfeiler, Abflüsse ...: „In 3D“ unten rechts im
             <translation>Je Typ</translation>
         </message>
         <message>
-            <source>Edge band</source>
-            <translation>Kantenband</translation>
-        </message>
-        <message>
-            <source>Material per category</source>
-            <translation>Material je Kategorie</translation>
+            <source>Catalogs</source>
+            <translation>Kataloge</translation>
         </message>
         <message>
             <source>Plinth panel</source>
@@ -6995,12 +8250,24 @@ Fenster, Türen, Steckdosen, Pfeiler, Abflüsse ...: „In 3D“ unten rechts im
             <translation>Schnittplan</translation>
         </message>
         <message>
-            <source>Edges</source>
-            <translation>Kanten</translation>
+            <source>Stock</source>
+            <translation>Lager</translation>
         </message>
         <message>
-            <source>Edge band per edge.</source>
-            <translation>Kantenband je Kante.</translation>
+            <source>Worktops and solid wood</source>
+            <translation>Arbeitsplatten und Massivholz</translation>
+        </message>
+        <message>
+            <source>Round grip</source>
+            <translation>Runder Griff</translation>
+        </message>
+        <message>
+            <source>Solid insert</source>
+            <translation>Einleimer (Massivholz)</translation>
+        </message>
+        <message>
+            <source>like the board</source>
+            <translation>wie Platte</translation>
         </message>
         <message>
             <source>Type</source>
@@ -7023,6 +8290,14 @@ Fenster, Türen, Steckdosen, Pfeiler, Abflüsse ...: „In 3D“ unten rechts im
             <translation>Abstand hinten</translation>
         </message>
         <message>
+            <source>Board kinds</source>
+            <translation>Platten</translation>
+        </message>
+        <message>
+            <source>Edge kinds</source>
+            <translation>Kantenarten</translation>
+        </message>
+        <message>
             <source>Top panel</source>
             <translation>Oberboden</translation>
         </message>
@@ -7033,6 +8308,10 @@ Fenster, Türen, Steckdosen, Pfeiler, Abflüsse ...: „In 3D“ unten rechts im
         <message>
             <source>at the top</source>
             <translation>oben</translation>
+        </message>
+        <message>
+            <source>No catalog shown.</source>
+            <translation>Kein Katalog angezeigt.</translation>
         </message>
         <message>
             <source>Distance between</source>
@@ -7059,6 +8338,22 @@ Fenster, Türen, Steckdosen, Pfeiler, Abflüsse ...: „In 3D“ unten rechts im
             <translation>Einstellungen übernommen</translation>
         </message>
         <message>
+            <source>There is no stock in the new file yet. Copy the current stock ({0}) there?</source>
+            <translation>In der neuen Datei ist noch kein Lager. Soll das jetzige Lager ({0}) dorthin kopiert werden?</translation>
+        </message>
+        <message>
+            <source>No grain</source>
+            <translation>Ohne Maserung</translation>
+        </message>
+        <message>
+            <source>Along</source>
+            <translation>Längs</translation>
+        </message>
+        <message>
+            <source>Across</source>
+            <translation>Quer</translation>
+        </message>
+        <message>
             <source>Height</source>
             <translation>Höhe</translation>
         </message>
@@ -7079,8 +8374,8 @@ Fenster, Türen, Steckdosen, Pfeiler, Abflüsse ...: „In 3D“ unten rechts im
             <translation>Anleimer vorne</translation>
         </message>
         <message>
-            <source>Grain</source>
-            <translation>Maserung</translation>
+            <source>Edge thickness</source>
+            <translation>Kantendicke</translation>
         </message>
         <message>
             <source>Construction</source>
@@ -7215,14 +8510,6 @@ Fenster, Türen, Steckdosen, Pfeiler, Abflüsse ...: „In 3D“ unten rechts im
             <translation>Ecken, Zwischenseiten und Zwischenböden</translation>
         </message>
         <message>
-            <source>Edge kinds</source>
-            <translation>Kantenarten</translation>
-        </message>
-        <message>
-            <source>Material kinds</source>
-            <translation>Materialarten</translation>
-        </message>
-        <message>
             <source>Plinth kind</source>
             <translation>Sockeltyp</translation>
         </message>
@@ -7251,6 +8538,42 @@ Fenster, Türen, Steckdosen, Pfeiler, Abflüsse ...: „In 3D“ unten rechts im
             <translation>Plattenformat</translation>
         </message>
         <message>
+            <source>Keep leftovers in stock and use them first</source>
+            <translation>Restplatten im Lager führen und zuerst nutzen</translation>
+        </message>
+        <message>
+            <source>Keep edge band in stock (meters)</source>
+            <translation>Kantenband im Lager führen (Meter)</translation>
+        </message>
+        <message>
+            <source>Edge band extra at each end</source>
+            <translation>Kantenband-Zugabe je Ende</translation>
+        </message>
+        <message>
+            <source>Stock file (empty: in the FreeCAD folder)</source>
+            <translation>Lager-Datei (leer: im FreeCAD-Ordner)</translation>
+        </message>
+        <message>
+            <source>Worktop made as</source>
+            <translation>Arbeitsplatte als</translation>
+        </message>
+        <message>
+            <source>Bought worktop: allowance at each end</source>
+            <translation>Gekaufte Arbeitsplatte: Zugabe je Ende</translation>
+        </message>
+        <message>
+            <source>Bit</source>
+            <translation>Fräser</translation>
+        </message>
+        <message>
+            <source>Tall cabinet: middle above the floor</source>
+            <translation>Hochschrank: Mitte über Boden</translation>
+        </message>
+        <message>
+            <source>Extra beyond the bit</source>
+            <translation>Zugabe über den Fräser hinaus</translation>
+        </message>
+        <message>
             <source>Show finger joints (slower)</source>
             <translation>Zinken zeigen (langsamer)</translation>
         </message>
@@ -7275,6 +8598,18 @@ Fenster, Türen, Steckdosen, Pfeiler, Abflüsse ...: „In 3D“ unten rechts im
             <translation>Folgt der Küche (Arbeitshöhe, Oberkante).</translation>
         </message>
         <message>
+            <source>Back</source>
+            <translation>Hinten</translation>
+        </message>
+        <message>
+            <source>Top (outer corners)</source>
+            <translation>Oben (außen an den Ecken)</translation>
+        </message>
+        <message>
+            <source>Bottom (outer corners)</source>
+            <translation>Unten (außen an den Ecken)</translation>
+        </message>
+        <message>
             <source>Worktop height</source>
             <translation>Arbeitshöhe</translation>
         </message>
@@ -7295,52 +8630,72 @@ Fenster, Türen, Steckdosen, Pfeiler, Abflüsse ...: „In 3D“ unten rechts im
             <translation>Rücksprung vorne</translation>
         </message>
         <message>
-            <source>Front (lipping)</source>
-            <translation>Vorne (Anleimer)</translation>
-        </message>
-        <message>
-            <source>Decor</source>
-            <translation>Dekor</translation>
-        </message>
-        <message>
-            <source>Back</source>
-            <translation>Hinten</translation>
-        </message>
-        <message>
-            <source>Kind</source>
-            <translation>Art</translation>
-        </message>
-        <message>
-            <source>Top (lying: left)</source>
-            <translation>Oben (liegend: links)</translation>
-        </message>
-        <message>
-            <source>Bottom (lying: right)</source>
-            <translation>Unten (liegend: rechts)</translation>
-        </message>
-        <message>
-            <source>Fronts (lipping of the door)</source>
-            <translation>Fronten (Anleimer der Tür)</translation>
-        </message>
-        <message>
-            <source>Back panels</source>
-            <translation>Rückwände</translation>
-        </message>
-        <message>
-            <source>Drawers (frame)</source>
-            <translation>Schubkästen (Rahmen)</translation>
-        </message>
-        <message>
-            <source>Drawer bottom</source>
-            <translation>Schubkasten Boden</translation>
-        </message>
-        <message>
             <source>Offset from the front</source>
             <translation>Versatz von vorne</translation>
         </message>
         <message>
             <source>Diameter</source>
             <translation>Durchmesser</translation>
+        </message>
+        <message>
+            <source>A leftover from length</source>
+            <translation>Restplatte ab Länge</translation>
+        </message>
+        <message>
+            <source>and width</source>
+            <translation>und Breite</translation>
+        </message>
+        <message>
+            <source>Glued up: raw allowance length</source>
+            <translation>Selbst verleimt: Rohzugabe Länge</translation>
+        </message>
+        <message>
+            <source>width</source>
+            <translation>Breite</translation>
+        </message>
+        <message>
+            <source>thickness</source>
+            <translation>Dicke</translation>
+        </message>
+        <message>
+            <source>Strip width</source>
+            <translation>Lamellenbreite</translation>
+        </message>
+        <message>
+            <source>loss per strip</source>
+            <translation>Verlust je Lamelle</translation>
+        </message>
+        <message>
+            <source>rough lumber waste</source>
+            <translation>Verschnitt Rohholz</translation>
+        </message>
+        <message>
+            <source>Length at the edge</source>
+            <translation>Länge an der Kante</translation>
+        </message>
+        <message>
+            <source>Depth from the edge</source>
+            <translation>Tiefe ab Kante</translation>
+        </message>
+        <message>
+            <source>Lead-in / lead-out</source>
+            <translation>Ein- und Ausfahrt</translation>
+        </message>
+        <message>
+            <source>S-curve radius</source>
+            <translation>Radius S-Bogen</translation>
+        </message>
+        <message>
+            <source>Opening diameter</source>
+            <translation>Öffnung Ø</translation>
+        </message>
+        <message>
+            <source>Middle from the edges</source>
+            <translation>Mitte ab Kante</translation>
+        </message>
+        <message>
+            <source>Shown: {0}</source>
+            <translation>Angezeigt: {0}</translation>
         </message>
         <message>
             <source>by board thickness</source>
@@ -7364,6 +8719,197 @@ Fenster, Türen, Steckdosen, Pfeiler, Abflüsse ...: „In 3D“ unten rechts im
         <message>
             <source>{0} touches {1}.</source>
             <translation>{0} stößt an {1}.</translation>
+        </message>
+    </context>
+    <context>
+        <name>stock_dialog</name>
+        <message>
+            <source>No material</source>
+            <translation>Ohne Material</translation>
+        </message>
+        <message>
+            <source>along the length</source>
+            <translation>längs</translation>
+        </message>
+        <message>
+            <source>along the width</source>
+            <translation>quer</translation>
+        </message>
+        <message>
+            <source>no grain</source>
+            <translation>ohne Maserung</translation>
+        </message>
+        <message>
+            <source>Stock: leftovers</source>
+            <translation>Lager: Restplatten</translation>
+        </message>
+        <message>
+            <source>Leftover boards you keep. The cutting plan uses them first, the smallest that fits, when material, decor and thickness are the same. Full boards are not counted: their size is in Settings &gt; Cut list. Length and width: what can be used, without damaged edges.</source>
+            <translation>Restplatten, die du aufhebst. Der Schnittplan nimmt sie zuerst, die kleinste, die passt, wenn Material, Dekor und Dicke gleich sind. Ganze Platten werden nicht gezählt. Ihre Größe steht unter Einstellungen &gt; Zuschnittliste. Länge und Breite: was nutzbar ist, ohne beschädigte Kanten.</translation>
+        </message>
+        <message>
+            <source>Material kind</source>
+            <translation>Materialart</translation>
+        </message>
+        <message>
+            <source>Decor</source>
+            <translation>Dekor</translation>
+        </message>
+        <message>
+            <source>Thickness</source>
+            <translation>Dicke</translation>
+        </message>
+        <message>
+            <source>Length</source>
+            <translation>Länge</translation>
+        </message>
+        <message>
+            <source>Width</source>
+            <translation>Breite</translation>
+        </message>
+        <message>
+            <source>Grain</source>
+            <translation>Maserung</translation>
+        </message>
+        <message>
+            <source>Qty</source>
+            <translation>Anz.</translation>
+        </message>
+        <message>
+            <source>Place</source>
+            <translation>Lagerort</translation>
+        </message>
+        <message>
+            <source>Note</source>
+            <translation>Notiz</translation>
+        </message>
+        <message>
+            <source>Added</source>
+            <translation>Eingelagert</translation>
+        </message>
+        <message>
+            <source>From</source>
+            <translation>Herkunft</translation>
+        </message>
+        <message>
+            <source>Leftover boards</source>
+            <translation>Plattenreste</translation>
+        </message>
+        <message>
+            <source>Edge kind</source>
+            <translation>Kantenart</translation>
+        </message>
+        <message>
+            <source>Meters</source>
+            <translation>Meter</translation>
+        </message>
+        <message>
+            <source>Edge band in meters, one row per kind, thickness and decor. A new roll: add its meters. Each board cut takes the banded edges of its parts plus the extra at each end (Settings &gt; Cut list). Below 0: missing.</source>
+            <translation>Kantenband in Metern, eine Zeile je Art, Dicke und Dekor. Neue Rolle: ihre Meter dazuzählen. Jede geschnittene Platte nimmt die bekanteten Kanten ihrer Teile plus die Zugabe je Ende (Einstellungen &gt; Zuschnittliste). Unter 0: fehlt.</translation>
+        </message>
+        <message>
+            <source>Add leftover</source>
+            <translation>Restplatte hinzufügen</translation>
+        </message>
+        <message>
+            <source>Delete selected</source>
+            <translation>Markierte löschen</translation>
+        </message>
+        <message>
+            <source>Undo the last change</source>
+            <translation>Letzte Änderung zurück</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>Schließen</translation>
+        </message>
+        <message>
+            <source>by hand</source>
+            <translation>von Hand</translation>
+        </message>
+        <message>
+            <source>added by hand</source>
+            <translation>von Hand hinzugefügt</translation>
+        </message>
+        <message>
+            <source>deleted by hand</source>
+            <translation>von Hand gelöscht</translation>
+        </message>
+        <message>
+            <source>Board cut</source>
+            <translation>Platte geschnitten</translation>
+        </message>
+        <message>
+            <source>Place:</source>
+            <translation>Lagerort:</translation>
+        </message>
+        <message>
+            <source>Note:</source>
+            <translation>Notiz:</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Abbrechen</translation>
+        </message>
+        <message>
+            <source>Edge band</source>
+            <translation>Kantenband</translation>
+        </message>
+        <message>
+            <source>edge band added by hand</source>
+            <translation>Kantenband von Hand dazu</translation>
+        </message>
+        <message>
+            <source>Into stock (change, add or delete before OK):</source>
+            <translation>Ins Lager (vor OK ändern, hinzufügen oder löschen):</translation>
+        </message>
+        <message>
+            <source>File: {0}</source>
+            <translation>Datei: {0}</translation>
+        </message>
+        <message>
+            <source>changed by hand</source>
+            <translation>von Hand geändert</translation>
+        </message>
+        <message>
+            <source>edge band deleted by hand</source>
+            <translation>Kantenband von Hand gelöscht</translation>
+        </message>
+        <message>
+            <source>Out of stock: leftover {0} × {1}, {2}{3}.</source>
+            <translation>Aus dem Lager: Restplatte {0} × {1}, {2}{3}.</translation>
+        </message>
+        <message>
+            <source>A full board {0} × {1} was used ({2}). Full boards are not counted in stock.</source>
+            <translation>Eine ganze Platte {0} × {1} wurde genutzt ({2}). Ganze Platten zählt das Lager nicht.</translation>
+        </message>
+        <message>
+            <source>not in stock</source>
+            <translation>nicht im Lager</translation>
+        </message>
+        <message>
+            <source>Your cloud made a conflict copy next to the stock file: {0}. Two PCs changed the stock at the same time. Look at it and take over by hand what is missing, then delete the copy.</source>
+            <translation>Deine Cloud hat neben der Lager-Datei eine Konflikt-Kopie angelegt: {0}. Zwei PCs haben das Lager gleichzeitig geändert. Schau sie dir an, übernimm Fehlendes von Hand und lösche dann die Kopie.</translation>
+        </message>
+        <message>
+            <source>Last change: {0}</source>
+            <translation>Letzte Änderung: {0}</translation>
+        </message>
+        <message>
+            <source>Edge band out of stock:</source>
+            <translation>Kantenband aus dem Lager:</translation>
+        </message>
+        <message>
+            <source>Missing: {0} m</source>
+            <translation>Fehlt: {0} m</translation>
+        </message>
+        <message>
+            <source>{0} m left</source>
+            <translation>{0} m bleiben</translation>
+        </message>
+        <message>
+            <source>{0} m missing</source>
+            <translation>{0} m fehlen</translation>
         </message>
     </context>
     <context>
@@ -7549,6 +9095,10 @@ Fenster, Türen, Steckdosen, Pfeiler, Abflüsse ...: „In 3D“ unten rechts im
     </context>
     <context>
         <name>svg_builder</name>
+        <message>
+            <source>All dimensions without guarantee. Carefully calculated and tested, but please check them before you build.</source>
+            <translation>Alle Maße ohne Gewähr. Sorgfältig berechnet und geprüft, vor der Fertigung bitte selbst kontrollieren.</translation>
+        </message>
         <message>
             <source>Workshop</source>
             <translation>Werkstatt</translation>

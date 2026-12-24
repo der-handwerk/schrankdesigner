@@ -476,8 +476,9 @@ body.height .frames{width:calc((100vh - var(--bar-h) - 64px) * var(--ratio) * va
  .frames{margin:0;width:auto!important}
  .frames.no-print,body.single .frames:not(.only){display:none}
  .frames.no-print .sheet{opacity:1}
- .sheet{box-shadow:none;break-after:page}
+ .sheet{box-shadow:none;break-after:page;overflow:hidden}
  .frames.last .sheet{break-after:auto}
+ body.one-size .sheet{page:auto!important}
 }
 """
 
@@ -518,6 +519,22 @@ _HTML_JS = """
       return visible(r) && (single ? r.classList.contains("only") : !r.classList.contains("no-print"));
     });
     if (printable.length) { printable[printable.length - 1].classList.add("last"); }
+    // the page outside the named sheet pages (first page of some browsers):
+    // the size of the first printed sheet, no margin, so no browser header,
+    // footer or blank page (user 2026-12-22)
+    var first = printable.length ? printable[0].querySelector(".sheet") : null;
+    var st = document.getElementById("page-default");
+    if (first && st) {
+      st.textContent = "@page{size:" + first.getAttribute("data-w") + "mm " + first.getAttribute("data-h") + "mm;margin:0}";
+    }
+    // all printed sheets one size: no named pages (Firefox added a blank page
+    // after a named one, e.g. "Print only this sheet")
+    var sizes = {};
+    printable.forEach(function(r){
+      var sh = r.querySelector(".sheet");
+      sizes[sh.getAttribute("data-w") + "x" + sh.getAttribute("data-h")] = 1;
+    });
+    document.body.classList.toggle("one-size", Object.keys(sizes).length <= 1);
   }
   frames.forEach(function(r){
     var cb = r.querySelector("input.printable");
@@ -694,14 +711,21 @@ def html_write(obj, sheets_kinds, path):
                 f'<label><input type="checkbox" class="printable" checked> {_esc(_tr("Print"))}</label>'
                 f'<button type="button" class="just">{_esc(_tr("Print only this sheet"))}</button></div>')
         parts.append(f'<section class="frames" id="b{n}" style="--ratio:{w / h:.4f}"{attr}>{head}'
-                     f'<div class="sheet" style="page:{side}">{svg}</div></section>')
+                     f'<div class="sheet" style="page:{side}" data-w="{w:g}" data-h="{h:g}">{svg}</div></section>')
     css = _HTML_CSS
     for e, _t in PLANES:
         css += (f'body.off-{e} [data-layer="{e}"]{{display:none}}'
                 f'body.off-{e} [data-sheet-layer="{e}"]{{display:none}}\n')
     for side, (w, h) in sizes.items():
         css += f"@page {side}{{size:{w:g}mm {h:g}mm;margin:0}}\n"
-        css += f"@media print{{.sheet[style*='page:{side}'] svg{{width:{w:g}mm;height:{h:g}mm}}}}\n"
+        # the sheet a hair smaller than the page: a fraction over it made a
+        # blank page with the browser's header and file path (user 2026-12-22)
+        css += (f"@media print{{.sheet[style*='page:{side}']{{width:{w:g}mm;height:calc({h:g}mm - 1px)}}"
+                f".sheet[style*='page:{side}'] svg{{width:{w:g}mm;height:{h:g}mm}}}}\n")
+    # default page (outside the named ones): no margin, so never a header or
+    # footer; the script sets the size of the first printed sheet
+    first_w, first_h = next(iter(sizes.values()), (297.0, 210.0))
+    page_default = f'<style id="page-default">@page{{size:{first_w:g}mm {first_h:g}mm;margin:0}}</style>'
     # data-tick, not data-layer: otherwise the rule hides the tick box itself
     tick = "".join(f'<label><input type="checkbox" data-tick="{e}" checked> {_esc(t)}</label>'
                     for e, t in PLANES if e in da)
@@ -724,7 +748,7 @@ def html_write(obj, sheets_kinds, path):
               f'title="{_esc(_tr("Prints the ticked sheets, as you see them"))}">{_esc(_tr("Print"))}</button></span></div>')
     html = (f"<!doctype html>\n<html lang=\"{i18n.language()}\"><head><meta charset=\"utf-8\">"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-            f"<title>{title}</title><style>{css}</style></head><body>\n"
+            f"<title>{title}</title><style>{css}</style>{page_default}</head><body>\n"
             f"{strip}\n" + "\n".join(parts) + f"\n<script>{_HTML_JS}</script></body></html>\n")
     with open(path, "w", encoding="utf-8") as f:
         f.write(html)

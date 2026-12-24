@@ -46,6 +46,7 @@ SPAN = object()   # field is a whole row
 ALL_HEADS_IS_OPEN = False
 
 import compartment_page
+import widgets
 import i18n
 
 _tr = i18n.translator("cabinet_editor")
@@ -1532,7 +1533,15 @@ class CabinetEditor:
                                           ))
         self._cb_scribe.setChecked(scribe.in_3d(self.doc))
         self._cb_scribe.toggled.connect(self._scribe_3d)
-        # the four switches in a drop-down field "Anzeigen" next to the views
+        # Solid inserts of the grips (user 2026-12-21), off by default
+        import grip3d
+        self._cb_inserts = QtWidgets.QCheckBox(_tr("Show grip inserts"))
+        self._cb_inserts.setObjectName("grip_inserts_3d")
+        self._cb_inserts.setToolTip(_tr("Shows the solid wood glued in for the grips of this file in 3D. "
+                                        "On the finished front the veneer covers it."))
+        self._cb_inserts.setChecked(grip3d.in_3d(self.doc))
+        self._cb_inserts.toggled.connect(self._inserts_3d)
+        # the switches in a drop-down field "Anzeigen" next to the views
         # (D358 point 2, user 2026-11-24: before, four rows below each other,
         # not in line with the buttons)
         self._show_pop = QtWidgets.QFrame(self.form, QtCore.Qt.Popup)
@@ -1542,7 +1551,8 @@ class CabinetEditor:
         switch.setContentsMargins(8, 6, 8, 6)
         switch.setSpacing(4)
         self._display_switch = (self._cb_through, self._cb_verb3d,
-                                  self._cb_hardware3d, self._cb_grain, self._cb_scribe)
+                                  self._cb_hardware3d, self._cb_grain, self._cb_scribe,
+                                  self._cb_inserts)
         for cb in self._display_switch:
             switch.addWidget(cb)
             cb.toggled.connect(self._show_text)
@@ -1564,6 +1574,8 @@ class CabinetEditor:
             self._cb_verb3d.hide()
         if not _at("material"):
             self._cb_grain.hide()
+        if not _at("grips"):
+            self._cb_inserts.hide()
         vbox.addLayout(view)
         # everything below the view row scrolls in its own area, the row with
         # OK/Cancel stays at the top (user 2026-11-29: it scrolled away with the
@@ -1759,25 +1771,124 @@ class CabinetEditor:
     #                       (widget, text) = widget with a different text
 
     def _kb_rows(self, part_id, edges, off=None):
-        """Per edge only the choice; thickness and material in a second row below
-        it, only for "Eigenes" (user 2026-11-08: the rows were much too wide
-        for little information). off: {edge: tooltip}, grey because nothing
-        can be seen there (in a joint)."""
+        """The edges of a part page as one table (user 2026-12-24, the same
+        lines as the Material rows): grey = inherited (the cabinet's row,
+        the settings), black = this part's own (CabinetEdgeBands), unticked
+        = none. off: {edge: tooltip}, greyed because it sits in a joint."""
+        import edge_band
+        import edge_band_field
+        import material_page
         off = off or {}
-        row_list = [(_tr("Edge band"), None)]
-        for row in edges:       # one row per pair (or a single edge), each edge on its own
-            inputs = [(k, t, self._kb_input(part_id, k)) for k, t in row]
-            fields_ = [inputs[0][2][0]]
-            for _k, t, r in inputs[1:]:
-                fields_ += [t, r[0]]
-            row_list.append((inputs[0][1], fields_ if len(fields_) > 1 else fields_[0]))
-            for k, t, (co, sp, ed) in inputs:
+        decors = self._board_decors()
+        ek = edge_band.kinds(self._lies) or list(edge_band.KIND_NAMES)
+        board = lambda: self._part_board_kind(part_id)
+        names = [(k, t.rstrip(":")) for row in edges for k, t in row]
+        cabinet_part = not part_id.startswith(("end_panel_", "worktop")) and not __import__(
+            "row_edges").row_of(part_id)
+
+        def build():
+            lines = []
+            for k, t in names:
+                like_fronts = cabinet_part and k == "front"
+                ln = material_page.EdgeRow(t, *self._kb_line(part_id, k), board, decors, ek,
+                                           like_fronts=like_fronts,
+                                           front_board=(lambda: self._row_block_board("fronts")) if like_fronts else None,
+                                           name=f"{part_id}_{k}")
                 if k in off:
-                    co.setEnabled(False)
-                    co.setToolTip(off[k])
-                    continue
-                row_list.append(("", lambda co=co, sp=sp, ed=ed, t=t: self._kb_own_row(co, sp, ed, t)))
-        return row_list
+                    for w in (ln.tick, ln.th, ln.kind, ln.decor):
+                        w.setEnabled(False)
+                        w.setToolTip(off[k])
+                lines.append(ln)
+            table = material_page.EdgeTable(lines, "", board, materials=_at("material"))
+            table._editor_own = True
+            # one refresh per model change (not one per edge); the board the
+            # edges sit on may be the part's own (PartMaterials)
+            for prop in ("CabinetEdgeBands", "CabinetMaterials", "PartMaterials"):
+                self.binder.custom(prop, table, lambda _v, tb=table: tb.refresh())
+            for (k, _t), ln in zip(names, lines):
+                # the edge's input for checks and tools (mode: default / own / none)
+                ln.tick._edge_row = ln
+                self.binder.entry_input("CabinetEdgeBands", (part_id, k, "mode"), ln.tick)
+            return table
+        return [(_tr("Edges"), None), ("", build)]
+
+    def _kb_line(self, part_id, edge):
+        """(get, set) of one part edge for material_page.EdgeRow: own =
+        CabinetEdgeBands[part_id][edge] ({"active": False} = none),
+        inherited = what the build takes without it (_kb_inherited)."""
+        prop, path = "CabinetEdgeBands", (part_id, edge)
+
+        def get():
+            e = self.model.entry(prop, path)
+            own = dict(e) if isinstance(e, dict) and not __import__("edge_band").is_default(e) else None
+            return own, self._kb_inherited(part_id, edge)
+
+        def set_(v):
+            if v is None:
+                self.binder.user(prop, None, path=path)
+            elif not v.get("active"):
+                self.binder.user(prop, {"active": False}, path=path)
+            else:
+                self.binder.user(prop, {"active": True, "thickness": float(v.get("thickness") or 0),
+                                        "kind": str(v.get("kind") or ""), "decor": str(v.get("decor") or "")},
+                                 path=path)
+        return get, set_
+
+    def _kb_inherited(self, part_id, edge):
+        """{active, thickness, kind, decor} of a part edge without its own:
+        its Material row's (outer side, plinth, fillers), the worktop's for an
+        end panel front, else the cabinet's (the rule the build uses)."""
+        import edge_band
+        import part_material
+        import row_edges
+        get = lambda p: project.get(self.doc, p)
+        cab_rows = part_material.from_text(self.model.get("CabinetMaterials") or "")
+        if row_edges.row_of(part_id):
+            v = row_edges.edges(part_id, get, None, cab_rows)[edge]
+            return {"active": bool(v.get("active")), "thickness": float(v.get("thickness") or 0),
+                    "kind": v.get("kind", ""), "decor": v.get("decor", "")}
+        if not hasattr(self, "_kb_default"):
+            self._kb_default = edge_band.default_global(doc=self.doc)
+        if edge == "front" and part_id.startswith("end_panel_"):
+            w = self.model.entry("CabinetEdgeBands", ("worktop", "front"))
+            if isinstance(w, dict) and w.get("active"):
+                return {"active": True, "thickness": float(w.get("thickness") or 0),
+                        "kind": w.get("kind", ""), "decor": w.get("decor", "")}
+        if edge == "front":
+            fl = part_material._cabinet_front(self.model.get("CabinetMaterials") or "")
+            d = self._kb_default.get("front") or {}
+            th = float(self.model.get("LippingThickness") or 0)
+            fk = part_material.front_edge_kind(get, self.model.get("CabinetMaterials") or "")
+            fd = fl.get("decor") or str(get("materials.cabinet.edge_front") or "")
+            return {"active": th > 0, "thickness": th, "kind": fk or d.get("kind", ""),
+                    "decor": "" if fd in ("", "board") else fd}
+        import cabinet_kinds
+        vals = {p: self.model.get(p) for p in cabinet_kinds._VALUE_PROPS}
+        cab = edge_band.cabinet_setting(get, cab_rows, cabinet_kinds.visible_edges(cabinet_kinds.kind_of(vals), get))
+        if edge == "back":
+            v = cab["back"]
+        else:
+            seen = cabinet_kinds.outer_bands(vals, cab["top"]["active"], cab["bottom"]["active"]).get((part_id, edge))
+            v = cab[seen] if seen else {"active": False, "thickness": cab[edge]["thickness"] or 2.0,
+                                        "kind": cab[edge]["kind"], "decor": cab[edge]["decor"]}
+        return {"active": bool(v.get("active")), "thickness": float(v.get("thickness") or 0),
+                "kind": v.get("kind", ""), "decor": v.get("decor", "")}
+
+    def _row_edge_rows(self, part_id):
+        """Edge band of a part with its own Material row (outer side, plinth
+        panel, filler, front filler; M9): every edge, named as the row names
+        it (outside, next to the door ...), like the cabinet's own parts."""
+        if not _at("material"):
+            return []
+        import material_page
+        import row_edges
+        row = row_edges.row_of(part_id)
+        if row is None:
+            return []
+        names = row_edges.slot_names(row)
+        label = lambda slot: material_page.SIDES[row][names[slot]][1] + ":"
+        return self._kb_rows(part_id, (((("front", label("front")), ("back", label("back")))),
+                                       (("top", label("top")), ("bottom", label("bottom")))))
 
     def _kb_end_panel_rows(self, side):
         """Edge band of an end panel (user 2026-12-17: only the worktop's could
@@ -1798,108 +1909,17 @@ class CabinetEditor:
                 for edge, side in (("bottom", "left"), ("top", "right"))
                 if worktop.end_panel(t, side) in ("mitre", "butt_end_panel")}
 
-    def _kb_input(self, part_id, edge):
-        """Edge band of one part edge (entry of CabinetEdgeBands): mode
-        Vorgabe / Eigenes / Kein (D12), thickness and material. Vorgabe shows
-        the inherited band greyed; Eigenes brings back the band the cabinet
-        had when the editor opened."""
-        import edge_band
-        import edge_band_field
-        import widgets as _widgets
-        bd, prop, path = self.binder, "CabinetEdgeBands", (part_id, edge)
-        if not hasattr(self, "_kb_default"):
-            self._kb_default = edge_band.default_global(doc=self.doc)
-            self._kb_start = edge_band.cabinet_from_text(self._kb_start_text)
-        co = _widgets.ComboBox()
-        co.addItems([_tr("Default"), _tr("Own"), _tr("None", "mode")])
-        sp = _widgets.mm(0, 20, decimals=1)
-        sp.setSingleStep(0.1)                 # also 0.4 paper edge
-        sp.setSpecialValueText(_tr("none", "thickness"))
-        ed = edge_band_field.EdgeMaterial(doc=self.doc)
-        # without its own the front of an end panel is like the worktop's (user 2026-12-17)
-        like_worktop = edge == "front" and part_id.startswith("end_panel_")
-        if like_worktop:
-            co.setToolTip(_tr("Default: like the front of the worktop."))
-
-        def entry():
-            e = self.model.entry(prop, path)
-            return e if isinstance(e, dict) else None
-
-        def show(_text):
-            e = entry()
-            i = 0 if e is None else (1 if e.get("active") else 2)
-            co.setCurrentIndex(i)
-            old = sp.blockSignals(True), ed.blockSignals(True)
-            try:
-                if i == 0:
-                    v = self._kb_default.get(edge) or {}
-                    of_worktop = self.model.entry(prop, ("worktop", edge)) if like_worktop else None
-                    if isinstance(of_worktop, dict):
-                        v = of_worktop if of_worktop.get("active") else {}
-                    elif not v.get("thickness"):
-                        # banded because the cabinet kind shows this edge
-                        # (wall cabinet bottom, cabinet_kinds.visible_bands)
-                        import cabinet_kinds
-                        seen = cabinet_kinds.visible_bands(
-                            {p: self.model.get(p) for p in cabinet_kinds._VALUE_PROPS},
-                            lambda p: project.get(self.doc, p)).get((part_id, edge))
-                        if seen:
-                            v = edge_band.default_read(lambda p: project.get(self.doc, p)).get(seen) or {}
-                    sp.setValue(float(v.get("thickness", 0.0)))
-                    ed.set_from(v)
-                elif i == 1:
-                    sp.setValue(float(e.get("thickness") or 0.0))
-                    ed.set_from(e)
-            finally:
-                sp.blockSignals(old[0])
-                ed.blockSignals(old[1])
-            sp.setEnabled(i == 1)
-            ed.setEnabled(i == 1)
-
-        def mode(i):
-            if i == 1:
-                e = (self._kb_start.get(part_id) or {}).get(edge) or {}
-                d = float(e.get("thickness") or 0.0)
-                value = {"kind": str(e.get("kind") or ""), "decor": str(e.get("decor") or ""),
-                        "active": True, "thickness": d if d > 0 else 2.0}
-            else:
-                value = None if i == 0 else {"active": False}
-            bd.user(prop, value, path=path)
-
-        def own(**new):
-            e = entry()
-            if e is not None and e.get("active"):
-                bd.user(prop, dict(e, **new), path=path)
-
-        bd.custom(prop, co, show, path=path + ("mode",))
-        bd.entry_input(prop, path + ("thickness",), sp)
-        bd.entry_input(prop, path + ("kind",), ed.kind)
-        bd.entry_input(prop, path + ("decor",), ed.decor)
-        co.currentIndexChanged.connect(mode)
-        sp.valueChanged.connect(lambda v: own(thickness=float(v)))
-        ed.editingFinished.connect(lambda: own(**ed.value()))
-        return co, sp, ed
-
-    def _kb_own_row(self, co, sp, ed, edge):
-        row = QtWidgets.QWidget()
-        row._editor_own = True
-        hb = QtWidgets.QHBoxLayout(row)
-        hb.setContentsMargins(0, 0, 0, 0)
-        # without "Dicke": "2,0 mm" explains itself (user 2026-11-08); the edge
-        # at the front, so it is clear which one. Without "Material": kind and
-        # decor show in grey what belongs there (page otherwise > 440 px).
-        # Kind + decor only with the material (release R3, D342 b)
-        for w in ((edge, sp, ed) if _at("material") else (edge, sp)):
-            if isinstance(w, str):
-                hb.addWidget(QtWidgets.QLabel(w))
-                continue
-            self._borrow.borrow(w)
-            hb.addWidget(w)
-            w.show()
-        hb.addStretch(1)
-        # only once the row stands in the form (otherwise it becomes a window)
-        row._after = lambda: _ShowWhenCustom(row, co)
-        return row
+    def _part_board_kind(self, part_id):
+        """Board kind of a part as last built (the start value of its edge
+        material, edge_band.from_board)."""
+        try:
+            for p in json.loads(getattr(self.obj, "BuildList", "") or "[]"):
+                if (isinstance(p, dict) and p.get("part_id") == part_id
+                        and p.get("type") not in ("lipping", "door_lipping")):
+                    return p.get("board") or "raw"
+        except (TypeError, ValueError):
+            pass
+        return "raw"
 
     def _side_rows(self, p, side):
         """Fields of a cabinet side: p = "sl"/"sr", side = "left"/"right"
@@ -1959,7 +1979,8 @@ class CabinetEditor:
         self._rule(state)
         return [
             (_tr("Type:"), [typ, _tr("Thickness:"), thickness, _Info(info_d)]),
-            *_if("material", lambda: [(_tr("Material:"), self._material_part(part_id))]),
+            *_if("material", lambda: [(_tr("Material:"), self._material_part(part_id)),
+                                      (_tr("Grain:"), self._grain_part(part_id))]),
             (_tr("Dimensions & allowances"), None),
             (_tr("To floor:"), [(until, "")]),
             (_tr("Bottom:"), [anu, _tr("Top:"), ano]),
@@ -1974,7 +1995,8 @@ class CabinetEditor:
             (lbl_a_at, [_tr("Back:"), a_at, _Info(info_at)]),
             ("", [_tr("Top:"), a_o, _tr("Bottom:"), a_u]),
         ] + _if("fillers", lambda: [(_tr("Filler:"), bd.choice(f"FillerKind{Side}"))]
-                  + self._pl_dims() + self._filler_material()) + self._cut_out_rows(part_id)
+                  + self._pl_dims() + self._filler_material()
+                  + self._filler_edge_rows(Side.lower())) + self._cut_out_rows(part_id)
 
     def _outer_rows(self, Side):
         """Page of an outer side: on/off, thickness, scribe (the same values as
@@ -1995,7 +2017,7 @@ class CabinetEditor:
                                        self._material_input("CabinetMaterials", "cover_panels"))]),
             (_tr("Scribe:"), [_tr("Back:"), a_at, _Info(info_at)]),
             ("", [_tr("Top:"), a_o, _tr("Bottom:"), a_u]),
-        ] + self._cut_out_rows(part_id)
+        ] + self._row_edge_rows(part_id) + self._cut_out_rows(part_id)
 
     def _bottom_rows(self, p):
         """Upper (p="ob") or lower bottom (p="ub"), bound inputs."""
@@ -2059,7 +2081,8 @@ class CabinetEditor:
         self._rule(state)
         row_list = [
             (_tr("Type:"), [typ, _tr("Thickness:"), thickness, _Info(info_d)]),
-            *_if("material", lambda: [(_tr("Material:"), self._material_part(part_id))]),
+            *_if("material", lambda: [(_tr("Material:"), self._material_part(part_id)),
+                                      (_tr("Grain:"), self._grain_part(part_id))]),
             (_tr("Corners"), None),
             (_tr("Left:"), [corner_l, _tr("Right:"), corner_r]),
             (lbl_indent, indent),
@@ -2076,164 +2099,131 @@ class CabinetEditor:
                                       (("bottom", _tr("Left:")), ("top", _tr("Right:")))))
         if p == "ob" and _at("fillers"):
             row_list += [(_tr("Fillers"), None),
-                       (_tr("Filler:"), self._pl_top())] + self._pl_dims() + self._filler_material()
+                       (_tr("Filler:"), self._pl_top())] + self._pl_dims() + self._filler_material() \
+                + self._filler_edge_rows("top")
         return row_list + self._cut_out_rows(part_id)
 
-    def _material_field(self, value, key, save):
-        """Kind + decor for a part in the interior tree (front in the
-        compartment, shelves, divider). value: {kind, decor} or None; key
-        (group key) sets the category for the grey placeholder (cabinet or
-        default); save(dict or None)."""
+    def _board_form(self, state, write, follows=(), name="part"):
+        """Board lines of a part page (material_page.BoardForm): state() ->
+        (own dict or None, inherited dict), write(dict or None)."""
+        import material_page
         import part_material
+        import edge_band_field
+        fields = material_page.BoardFields(self._board_decors(),
+                                           part_material.kinds(self._lies), follows)
+        for w, n in ((fields.board, "board"), (fields.decor, "decor"), (fields.carrier, "carrier"),
+                     (fields.layer, "layer"), (fields.reset, "board_reset")):
+            w.setObjectName(f"part_{n}_{name}")
+        fields.own_wanted.connect(lambda text: self._own_decor_editor(fields.decor, text))
+        form = material_page.BoardForm(fields)
 
+        def show(*_a):
+            try:
+                own, inh = state()
+                fields.kinds = part_material.kinds(self._lies)
+                fields.set_state(own, inh)
+                form.refresh()
+            except RuntimeError:
+                pass
+        fields.changed.connect(write)
+        fields.changed.connect(lambda _v: QtCore.QTimer.singleShot(0, show))
+        form.show_now = show
+        show()
+        return form
+
+    _BOARD_KEYS = ("kind", "decor", "board", "layer")
+
+    def _board_of(self, entry):
+        """The board fields of a material entry, or None without a board."""
+        if not isinstance(entry, dict):
+            return None
+        b = {k: entry[k] for k in self._BOARD_KEYS if entry.get(k) not in (None, "", {})}
+        return b if (b.get("kind") or b.get("decor") or b.get("board")) else None
+
+    def _board_inherited(self, key):
+        """The board a part inherits: the cabinet's row, else the settings."""
+        import part_material
+        m = part_material.resolve(key, None, self._lies, self.model.get("CabinetMaterials"))
+        return {k: m[k] for k in self._BOARD_KEYS if m.get(k) not in (None, "", {})}
+
+    @staticmethod
+    def _board_entry(old, v):
+        """A part's material entry with the new board (None: no own board);
+        its own grain stays."""
+        e = {k: x for k, x in (old if isinstance(old, dict) else {}).items() if k == "grain"}
+        if v:
+            e.update({k: v[k] for k in ("kind", "decor", "board", "layer") if v.get(k) not in (None, "", {})})
+            e.setdefault("kind", "")
+            e.setdefault("decor", "")
+        return e or None
+
+    def _material_field(self, value, key, save):
+        """The board of a part in the interior tree (front in the
+        compartment, shelves, divider): value {kind, decor, board, layer,
+        grain} or None; key (group key) for the inherited board; save(dict
+        or None)."""
         def build():
-            kind, decor, row = self._mat_row("node")
-            m = part_material.resolve(key, None, self._lies, self.model.get("CabinetMaterials"))
-            self._mat_fill(kind, decor, value, m["kind"], m["decor"])
-
-            def changed(*_):
-                a, t = (kind.currentData() or "").strip(), decor.text().strip()
-                save({"kind": a, "decor": t} if (a or t) else None)
-            kind.currentIndexChanged.connect(changed)
-            decor.textChanged.connect(changed)
-            return row
+            return self._board_form(lambda: (self._board_of(value), self._board_inherited(key)),
+                                    lambda v: save(self._board_entry(value, v)), name=key)
         return build
+
+    def _board_decors(self):
+        """Decor suggestions of the open files (edge_band_field), once until
+        the next write (_model_new): it reads every cabinet's parts list, so
+        a page with many fields in a big project took seconds (2026-12-25)."""
+        if getattr(self, "_decors", None) is None:
+            import part_material
+            if getattr(self, "_other_decors", None) is None:
+                # the other cabinets don't change while this one is edited
+                self._other_decors = part_material.decors(
+                    [getattr(o, "BuildList", "") for d in FreeCAD.listDocuments().values() for o in d.Objects
+                     if o is not self.obj and getattr(o, "BuildList", "")])
+            # a veneer / solid wood row's "decor" is its wood: no decor
+            more = self._other_decors + [self._lies(f"materials.{k}.decor") or ""
+                                         for k, _t in part_material.CATEGORIES
+                                         if not part_material.has_wood(self._lies(f"materials.{k}.board") or "")]
+            self._decors = part_material.decors([getattr(self.obj, "BuildList", "")], more, catalogs=True)
+        return list(self._decors)
 
     def _lies(self, path):
         import project
         return project.get(self.doc, path, "")
 
-    def _mat_row(self, name):
-        """(kind list, decor field, row) of a board material. The kind is a
-        plain list (settings > material kinds), no free text (user
-        2026-11-12); the decor offers matching decors while typing."""
-        import edge_band_field
-        import widgets as _widgets
-        row = QtWidgets.QWidget()
-        row._editor_own = True
-        hb = QtWidgets.QHBoxLayout(row)
-        hb.setContentsMargins(0, 0, 0, 0)
-        hb.setSpacing(4)
-        kind = _widgets.ComboBox()
-        kind.setObjectName(f"material_kind_{name}")
-        kind.setMinimumWidth(110)
-        decor = QtWidgets.QLineEdit()
-        decor.setObjectName(f"material_decor_{name}")
-        decor.setMinimumWidth(110)
-        hb.addWidget(kind)
-        hb.addWidget(decor, 1)
-        if getattr(self, "_decors", None) is None:    # new after each save (_model_new)
-            self._decors = edge_band_field.boards_decor_suggestions(self.doc)
-        edge_band_field.suggestions_set(decor, self._decors)
-        return kind, decor, row
-
-    def _mat_fill(self, kind, decor, value, v_kind, v_decor, follow=None):
-        """Show {kind, decor} (None: nothing own): first "wie Vorgabe: <kind>",
-        then the kinds; a stored kind no longer in the list stays as its own
-        entry. Grey text: the decor that applies without an own one."""
-        import part_material
-        w = value if isinstance(value, dict) else {}
-        a = str(w.get("kind") or "")
-        kinds = part_material.kinds(self._lies)
-        old = kind.blockSignals(True), decor.blockSignals(True)
-        try:
-            kind.clear()
-            # short "Default", what it means stands grey in the decor (D114 a)
-            kind.addItem(_tr("Default"), "")
-            for x in kinds:
-                kind.addItem(part_material.kind_name(x), x)
-            follow = follow or {}
-            # fillers, plinth, outer sides: like the fronts or the cabinet
-            # (D107 a, D109 b); follow = {kind: what it shows}
-            for i, f in enumerate(follow):
-                kind.insertItem(1 + i, part_material.kind_name(f), f)
-            if a and kind.findData(a) < 0:
-                kind.addItem(part_material.kind_name(a), a)
-            kind.setCurrentIndex(max(0, kind.findData(a)) if a else 0)
-            follows = a in follow
-            t = "" if follows else str(w.get("decor") or "")
-            if decor.text().strip() != t.strip():     # typing keeps its spaces
-                decor.setText(t)
-            # the decor stays free: typing one leaves the follow (D115 b)
-            if follows:
-                grey = follow[a]
-            elif not a and v_kind in follow:
-                grey = follow[v_kind]
-            elif not a:
-                grey = v_decor or part_material.kind_name(v_kind)
-            else:
-                grey = v_decor
-            decor.setPlaceholderText(grey or _tr("Decor"))
-        finally:
-            kind.blockSignals(old[0])
-            decor.blockSignals(old[1])
-
     def _material_input(self, prop, mat_key, key=None):
-        """Material row of a category (MaterialKorpus; key None) or a part
-        (MaterialTeile; key = its group key): own value, else grey
-        what applies (the file's default, for a part the cabinet's)."""
+        """The board of a part page: PartMaterials[part_id] (sides, top,
+        bottom, worktop; inherited = the cabinet's row) or a Material row
+        shown on its part's page (CabinetMaterials[row], inherited = the
+        settings)."""
         import part_material
+        import material_page
         bd = self.binder
-        kind, decor, row = self._mat_row(mat_key.replace(" ", "_"))
+        if prop == "PartMaterials":
+            state = lambda: (self._board_of(self.model.entry(prop, (mat_key,))), self._board_inherited(key))
 
-        def default():
-            if prop == "CabinetMaterials":
-                a, t = self._lies(f"materials.{mat_key}.kind"), self._lies(f"materials.{mat_key}.decor")
-                return (a if isinstance(a, str) else ""), (t if isinstance(t, str) else "")
-            m = part_material.resolve(key, None, self._lies, self.model.get("CabinetMaterials"))
-            return m["kind"], m["decor"]
+            def write(v):
+                bd.user(prop, self._board_entry(self.model.entry(prop, (mat_key,)), v), path=(mat_key,))
+            follows = ()
+        else:
+            def state():
+                inh = {k: self._lies(f"materials.{mat_key}.{k}") for k in self._BOARD_KEYS}
+                inh = {k: v for k, v in inh.items() if v not in (None, "", {})}
+                if not inh.get("kind") and inh.get("board") != "solid":
+                    inh["kind"] = self._lies(material_page.CARRIER) or ""
+                return self._board_of(self._row_own(mat_key)), inh
 
-        like = prop == "CabinetMaterials" and mat_key in part_material.FOLLOWS
-
-        def followed(key):
-            return part_material.resolve(key, None, self._lies, self.model.get("CabinetMaterials"))
-
-        def text_of(key):
-            m = followed(key)      # the decor only, else the kind (D114 a)
-            return m["decor"] or part_material.kind_name(m["kind"])
-
-        def follow():
-            if not like:
-                return None
-            return {part_material.LIKE_CABINET: text_of("side"),
-                    part_material.LIKE_FRONTS: text_of("door")}
-
-        _keys = {part_material.LIKE_CABINET: "side", part_material.LIKE_FRONTS: "door"}
-
-        def show(_v):
-            self._mat_fill(kind, decor, self.model.entry(prop, (mat_key,)), *default(),
-                           follow=follow())
-
-        def changed(typed=False):
-            a, t = (kind.currentData() or "").strip(), decor.text().strip()
-            f = a if a in _keys else (default()[0] if like and not a else "")
-            if f in _keys:
-                if not typed:
-                    # "like ..." picked (also as the default): no own decor
-                    t = ""
-                    if decor.text():
-                        old = decor.blockSignals(True)
-                        decor.setText("")
-                        decor.blockSignals(old)
-                elif t and like:
-                    # own decor typed while following: keep the followed
-                    # kind, the list leaves "like ..." (D115 b)
-                    a = followed(_keys[f])["kind"]
-                    old = kind.blockSignals(True)
-                    if a and kind.findData(a) < 0:
-                        kind.addItem(part_material.kind_name(a), a)
-                    kind.setCurrentIndex(max(0, kind.findData(a)) if a else 0)
-                    kind.blockSignals(old)
-                elif a in _keys:
-                    t = ""
-            bd.user(prop, {"kind": a, "decor": t} if (a or t) else None, path=(mat_key,))
-        bd.custom(prop, kind, show, path=(mat_key, "kind"))
-        bd.entry_input(prop, (mat_key, "decor"), decor)
-        if prop == "PartMaterials" or like:   # grey text follows the cabinet's material
-            bd.custom("CabinetMaterials", row, show)
-        kind.currentIndexChanged.connect(lambda *_: changed(False))
-        decor.textChanged.connect(lambda *_: changed(True))
-        return row
+            def write(v):
+                if v is None:
+                    self._row_write(mat_key, kind="", decor="", board="", layer=None)
+                else:
+                    self._row_write(mat_key, kind=v.get("kind", ""), decor=v.get("decor", ""),
+                                    board=v.get("board", ""), layer=v.get("layer") or None)
+            follows = ([part_material.LIKE_CABINET, part_material.LIKE_FRONTS]
+                       if mat_key in part_material.FOLLOWS else ())
+        form = self._board_form(state, write, follows, name=mat_key)
+        bd.custom(prop, form, lambda _v: form.show_now(), path=(mat_key, "board_form"))
+        if prop == "PartMaterials":
+            bd.custom("CabinetMaterials", form, lambda _v: form.show_now())
+        return form
 
     def _cut_out_rows(self, part_id, targets=None):
         """Cut-outs of this board (user 2026-11-13)."""
@@ -2285,6 +2275,14 @@ class CabinetEditor:
         for ms in (0, 60, 200):
             QtCore.QTimer.singleShot(ms, back)
 
+    def _filler_edge_rows(self, side):
+        """Edge band of the filler or front filler at this side (left, right,
+        top), the one the cabinet has now (M9)."""
+        kind = str(self.model.get(f"FillerKind{side.capitalize()}") or "none")
+        if kind not in ("filler", "front_filler"):
+            return []
+        return self._row_edge_rows(f"{kind}_{side}")
+
     def _filler_material(self):
         """The fillers' material next to the fillers too (D108 a, user
         2026-12-07): the same value as under Material."""
@@ -2296,6 +2294,89 @@ class CabinetEditor:
         """Kind + decor of this part, empty = cabinet or default (grey)."""
         import part_material
         return self._material_input("PartMaterials", part_id, dict(part_material.PARTS)[part_id])
+
+    # ── Grain per part (user 2026-12-21, plan zuschnitt-r3.md G2-G5) ───────
+
+    def _grain_combo(self):
+        cb = widgets.ComboBox()
+        cb.setObjectName("part_grain")
+        for value, text in (("", _tr("Like the cabinet")), ("along", _tr("Along")),
+                            ("across", _tr("Across")), ("any", _tr("Any (may turn)"))):
+            cb.addItem(text, value)
+        cb.setToolTip(_tr("Which way this part lies on a board with grain. Along = along its long visible "
+                          "edge, like the cabinet setting. Like the cabinet = the cabinet's grain setting."))
+        return cb
+
+    def _grain_state(self, cb, key, part_id=None, own=None):
+        """Grey when the board of this part has no grain (G5): every part may
+        turn there."""
+        import part_material
+        m = part_material.resolve(key, part_id, self._lies, self.model.get("CabinetMaterials"),
+                                  self.model.get("PartMaterials"), own)
+        none = not part_material.board_has_grain(m.get("board"), m["kind"], m["decor"],
+                                                 part_material.sheets(self._lies))
+        cb.setEnabled(not none)
+        cb.setToolTip(_tr("This board has no grain: every part may turn.") if none else
+                      _tr("Which way this part lies on a board with grain. Along = along its long visible "
+                          "edge, like the cabinet setting. Like the cabinet = the cabinet's grain setting."))
+
+    def _grain_part(self, part_id):
+        """Own grain of a side, top, bottom or worktop (PartMaterials, next to
+        its kind and decor)."""
+        import part_material
+        bd = self.binder
+        cb = self._grain_combo()
+        key = dict(part_material.PARTS)[part_id]
+
+        def show(_v):
+            old = cb.blockSignals(True)
+            i = cb.findData(part_material.own_grain(self.model.entry("PartMaterials", (part_id,))))
+            cb.setCurrentIndex(max(0, i))
+            cb.blockSignals(old)
+            self._grain_state(cb, key, part_id)
+
+        def changed(*_):
+            # the whole own entry stays (board, layer: Plattenart block)
+            e = dict(self.model.entry("PartMaterials", (part_id,)) or {})
+            g = cb.currentData() or ""
+            if g:
+                e["grain"] = g
+            else:
+                e.pop("grain", None)
+            keep = e.get("kind") or e.get("decor") or e.get("board") or g
+            e.setdefault("kind", "")
+            e.setdefault("decor", "")
+            bd.user("PartMaterials", e if keep else None, path=(part_id,))
+        bd.custom("PartMaterials", cb, show, path=(part_id, "grain"))
+        bd.custom("CabinetMaterials", cb, lambda _v: self._grain_state(cb, key, part_id))
+        cb.currentIndexChanged.connect(changed)
+        return cb
+
+    def _grain_field(self, value, key, save):
+        """Own grain of a part in the interior tree (front in the compartment,
+        shelves, divider): stored with its material (value), save(dict or
+        None) like _material_field."""
+        import part_material
+
+        def build():
+            cb = self._grain_combo()
+            cb.setCurrentIndex(max(0, cb.findData(part_material.own_grain(value))))
+            self._grain_state(cb, key, own=value)
+
+            def changed(*_):
+                # the whole own entry stays (board, layer: Plattenart block)
+                e = dict(value or {})
+                g = cb.currentData() or ""
+                if g:
+                    e["grain"] = g
+                else:
+                    e.pop("grain", None)
+                e.setdefault("kind", "")
+                e.setdefault("decor", "")
+                save(e if (e["kind"] or e["decor"] or e.get("board") or g) else None)
+            cb.currentIndexChanged.connect(changed)
+            return cb
+        return build
 
     def _pl_dims(self):
         """Dimensions of the fillers, always the same rows (K3). A front filler
@@ -2431,7 +2512,7 @@ class CabinetEditor:
             (_tr("Height:"), [f_h, _tr("Ø:"), f_d]),
             *_if("material", lambda: [(_tr("Material:"),
                                        self._material_input("CabinetMaterials", "plinth"))]),
-        ]
+        ] + (self._row_edge_rows("plinth_front") if self.model.get("PlinthKind") == "plinth_front" else [])
 
     def _cover_rows(self):
         """Worktop on top (D303-D305). Under the worktop of another cabinet the
@@ -2444,6 +2525,20 @@ class CabinetEditor:
         ceiling.setStyleSheet("color: gray;")
         ceiling._editor_own = True
         thickness = bd.length("WorktopThickness", 1, 100)
+        # how it is made (worktop_make.py, user 2026-12-22); solid wood gets
+        # no edge band (S3): choosing it sets the worktop's edges to none
+        make = bd.choice("WorktopMake")
+        make.setObjectName("worktop_make")
+        make.setToolTip(_tr("Board with edge band: cut from a board in the cutting plan. Worktop (catalog) and "
+                            "glued panel: bought in stock lengths, cut to length (own section in the cut list). "
+                            "Glued up: solid wood from boards, with raw size and strips in the cut list."))
+
+        def make_chosen(_i):
+            import worktop_make
+            if make.currentData() in worktop_make.NO_BAND:
+                for edge in ("front", "back", "bottom", "top"):
+                    bd.user("CabinetEdgeBands", {"active": False}, path=("worktop", edge))
+        make.currentIndexChanged.connect(make_chosen)
         ue = {s: bd.length(p, 0, 1000) for s, p in (("front", "WorktopOverhangFront"), ("back", "WorktopOverhangBack"),
                                                   ("left", "WorktopOverhangLeft"), ("right", "WorktopOverhangRight"))}
         round_v = bd.check("WorktopRoundFront", _tr("Front edge"))
@@ -2463,7 +2558,7 @@ class CabinetEditor:
             at.setEnabled(not under_ceiling)
             ceiling.setVisible(under_ceiling)
             free = bool(self.model.get("Worktop")) and not under_ceiling
-            for w in (thickness, round_v, round_e, radius, *ue.values()):
+            for w in (thickness, make, round_v, round_e, radius, *ue.values()):
                 w.setEnabled(free)
             ft = self._front_depth_group()
             from_front.setText(_tr("from the front (+{0} mm)").format(f"{ft:g}") if ft else _tr("from the cabinet"))
@@ -2476,8 +2571,10 @@ class CabinetEditor:
             ("", ceiling),
             # over several cabinets (step 3, D308 b)
             ("", self._ap_group_row),
+            *_if("catalog", lambda: [(_tr("Made as:"), make)]),
             (_tr("Thickness:"), thickness),
-            *_if("material", lambda: [(_tr("Material:"), self._material_part("worktop"))]),
+            *_if("material", lambda: [(_tr("Material:"), self._material_part("worktop")),
+                                      (_tr("Grain:"), self._grain_part("worktop"))]),
             (_tr("Overhang"), None),
             (_tr("Front:"), [ue["front"], from_front]),
             (_tr("Back:"), ue["back"]),
@@ -2995,73 +3092,254 @@ class CabinetEditor:
             row_list.append((_tr("Hinge side:"), lambda: a))
         if top is None and _at("material") and front != "inner_drawer":
             row_list.append((_tr("Material:"), fs._material_front(front)))
+            row_list.append((_tr("Grain:"), fs._grain_front(front)))
         key = "front_edges_r" if front == "door_pair" and part[2] == "R" else "front_edges"
 
         def rows():
             out = list(row_list)
             if front != "inner_drawer":      # the box front belongs to the box
                 out += self._front_edges_rows(node, key)
+            if front != "inner_drawer" and _at("grips"):
+                out += self._grip_rows(node, front, front == "door_pair" and part[2] == "R")
             out.append((lambda: self._button_to_compartment(), None))
             return out
         return title, rows
 
-    def _front_edges_rows(self, node, key):
-        """Edge band of the front in the compact form of the part pages
-        (_kb_rows): two edges per row, only the choice; thickness (and from R3
-        material) in a row below, only for "Eigenes" (user 2026-12-14: the old
-        table with all columns was wider than the panel on Windows)."""
-        block = self._front_edges_block(node, key)
-        self._front_block = block       # keeps the widgets' logic alive
-        rows = block._rows
-        pairs = ((("front", _tr("Left:")), ("back", _tr("Right:"))),
-                 (("top", _tr("Top:")), ("bottom", _tr("Bottom:"))))
-        row_list = [(_tr("Edge band"), None)]
-        for co, _sp, _ed in rows.values():
-            co._own_width = True
-        for (k1, t1), (k2, t2) in pairs:
-            row_list.append((t1, [rows[k1][0], t2, rows[k2][0]]))
-            for k, t in ((k1, t1), (k2, t2)):
-                co, sp, ed = rows[k]
-                row_list.append(("", lambda co=co, sp=sp, ed=ed, t=t: self._kb_own_row(co, sp, ed, t)))
-        return row_list
+    # ---- grips (grips.py, plan rahmentuer-griffe.md, user 2026-12-20) ----
+    def _grip_rows(self, node, front, right):
+        """'Griff' group of a door / drawer front page: none | at the edge |
+        round, then what belongs to it. Stored in node["front_grip"]; the
+        right door of a pair: node["front_grip_r"], without it the left
+        one mirrored (Q4 a). Values not set come from the settings."""
+        import grips
+        key = "front_grip_r" if right else "front_grip"
+        own = node.get(key)
+        mirrored = right and not own and isinstance(node.get("front_grip"), dict)
+        g = dict(own) if isinstance(own, dict) else (
+            grips.mirrored(node["front_grip"], self._cab_kind()) if mirrored else {})
+        kind = g.get("kind") if g.get("kind") in grips.KINDS else "none"
+        cfg = lambda k: project.get(self.doc, "grips." + k)
+        hinge = grips.hinge_edge("drawer" if front in choices.DRAWERS else
+                                 ("pair_right" if right else "pair_left") if front == "door_pair" else front)
 
-    def _front_edges_block(self, node, key="front_edges"):
-        """Four edges of the front(s) of this compartment: Vorgabe (all round the
-        lipping from all fronts) / Eigenes / Kein. Stored in
-        node["front_edges"], all Vorgabe = nothing stored."""
-        import interior_dialog as ID
+        def save(**change):
+            new = dict(g, **change)
+            for k, v in list(new.items()):
+                if v is None:
+                    new.pop(k)
+            if new.get("kind") not in grips.KINDS:
+                if right and isinstance(node.get("front_grip"), dict):
+                    node[key] = {"kind": "none"}     # else the left one comes back mirrored
+                else:
+                    node.pop(key, None)
+            else:
+                node[key] = new
+            self._grip_refresh()
+
+        out = [(_tr("Grip"), None)]
+        c = compartment_page.Choice(list(choices.GRIP_KIND.items()),
+                                    lambda k: save(kind=None if k == "none" else k), name="grip_kind")
+        c.set_(kind)
+        out.append((_tr("Grip:"), lambda: c))
+        if right and (own or mirrored):
+            note = QtWidgets.QLabel(_tr("Like the left door, mirrored") if mirrored
+                                    else _tr("Own grip for this door"))
+            note.setStyleSheet("color: grey;")
+            out.append(("", lambda: note))
+            if own:
+                back = QtWidgets.QPushButton(_tr("Like the left door"))
+                back.clicked.connect(lambda: (node.pop("front_grip_r", None), self._grip_refresh()))
+                out.append(("", lambda: back))
+        if kind == "none":
+            return out
+        bits = grips.BitChoices()
+        cb = QtWidgets.QComboBox()
+        for bid, name in bits.items():
+            cb.addItem(name, bid)
+        i = cb.findData(g.get("bit") or cfg("bit"))
+        cb.setCurrentIndex(max(i, 0))
+        cb.currentIndexChanged.connect(lambda _i: save(bit=cb.currentData()))
+        out.append((_tr("Bit:"), lambda: cb))
+
+        def mm(field, value, lo=0, hi=3000):
+            sb = widgets.mm(lo, hi, value)
+            sb.editingFinished.connect(lambda: save(**{field: sb.value()}))
+            return sb
+
+        def choose(entries, at, at_click, name):
+            """Drop-down: many buttons made the page too wide (user 2026-12-21)."""
+            box = QtWidgets.QComboBox()
+            box.setObjectName(name)
+            for k, text in entries:
+                box.addItem(text, k)
+            box.setCurrentIndex(max(box.findData(at), 0))
+            box.currentIndexChanged.connect(lambda _i: at_click(box.currentData()))
+            return box
+
+        ct = compartment_page.Choice(
+            (("blind", _tr("With profile")),
+             ("through", _tr("Through (hole)") if kind == "round" else _tr("Through"))),
+            lambda k: save(through=(k == "through") or None), name="grip_through")
+        ct.set_("through" if g.get("through") else "blind")
+
+        if kind == "edge":
+            edges = [(k, t) for k, t in choices.GRIP_EDGE.items() if k != hinge]
+            ce = compartment_page.Choice(edges, lambda k: save(edge=k), name="grip_edge")
+            edge = g.get("edge") or grips.default_edge(
+                self._cab_kind(), "drawer" if front in choices.DRAWERS else
+                ("pair_right" if right else "pair_left") if front == "door_pair" else front)
+            ce.set_(edge)
+            out.append((_tr("Edge:"), lambda: ce))
+            out.append((_tr("Kind:"), lambda: ct))
+            ln = mm("length", float(g.get("length") or cfg("length")), 20)
+            out.append((_tr("Length:"), lambda: ln))
+            # deepest point from the edge (room for the fingers, user 2026-12-21)
+            bit = (cfg("bits") or {}).get(g.get("bit") or cfg("bit")) or {}
+            least = float(bit.get("D") or 0.0) / 2
+            usual = max(least, float(cfg("reach") or 0.0))
+            rc = widgets.mm(least, 300, max(least, float(g.get("reach") or usual)), 1)
+            rc.setToolTip(_tr("From the edge to the deepest point under the face. Smallest: the bit alone."))
+            rc.editingFinished.connect(lambda: save(reach=rc.value() if rc.value() != usual else None))
+            out.append((_tr("Depth:"), lambda: rc))
+            # from the corner: the grip runs out there (user 2026-12-21)
+            ends = ((_tr("Left corner"), _tr("Right corner")) if edge in ("top", "bottom")
+                    else (_tr("Bottom corner"), _tr("Top corner")))
+            at = g.get("at") or ("auto" if g.get("offset") is None else "own")
+            cp = choose(
+                (("auto", _tr("Middle")), ("start", ends[0]), ("end", ends[1]), ("own", _tr("Own"))), at,
+                lambda k: save(offset=0.0 if k == "own" else None, at=k if k in ("start", "end") else None),
+                name="grip_place")
+            out.append((_tr("Place:"), lambda: cp))
+            if at == "own":
+                off = mm("offset", float(g.get("offset") or 0.0), -3000, 3000)
+                off.setToolTip(_tr("From the middle of the edge"))
+                out.append((_tr("Offset:"), lambda: off))
+            for field, label in (("start", _tr("Start:")), ("end", _tr("End:"))):
+                if field == at:
+                    continue            # runs out over the corner
+                cl = compartment_page.Choice(list(choices.GRIP_LEAD.items()),
+                                             lambda k, f=field: save(**{f: k}), name="grip_" + field)
+                cl.set_(g.get(field) or cfg("lead"))
+                out.append((label, lambda cl=cl: cl))
+            return out
+        dia = mm("diameter", float(g.get("diameter") or cfg("round_diameter")), 10, 200)
+        out.append((_tr("Opening:"), lambda: dia))
+        place = g.get("place") if isinstance(g.get("place"), dict) else None
+        corners = [("auto", _tr("Automatic"))] + list(choices.GRIP_CORNER.items())
+        cc = choose(corners, place["corner"] if place else "auto",
+                    lambda k: save(place=None if k == "auto" else
+                                   {"corner": k, "a": cfg("edge_distance"), "b": cfg("edge_distance")}),
+                    name="grip_corner")
+        out.append((_tr("Place:"), lambda: cc))
+        if place:
+            for f, label in (("a", _tr("From the side:")), ("b", _tr("From top / bottom:"))):
+                sb = widgets.mm(0, 3000, float(place.get(f) or cfg("edge_distance")))
+                sb.setToolTip(_tr("To the middle of the grip"))
+                sb.editingFinished.connect(lambda f=f, sb=sb: save(place=dict(place, **{f: sb.value()})))
+                out.append((label, lambda sb=sb: sb))
+        out.append((_tr("Kind:"), lambda: ct))
+        if not g.get("through"):
+            bit = (cfg("bits") or {}).get(g.get("bit") or cfg("bit")) or {}
+            rest = g.get("rest")
+            dp = widgets.mm(0.5, 100, float(bit.get("tip_from_back") or 0.0) if rest is None else float(rest), 1)
+            dp.setObjectName("grip_rest")
+            dp.setToolTip(_tr("Wood that stays behind the grip"))
+            was = dp.value()
+            dp.editingFinished.connect(lambda: save(rest=dp.value()) if dp.value() != was else None)
+            out.append((_tr("Left at the back:"), lambda: dp))
+        return out
+
+    def _cab_kind(self):
+        import cabinet_kinds
+        try:
+            return cabinet_kinds.kind_of(self.obj)
+        except Exception:
+            return "base"
+
+    def _grip_refresh(self):
+        """After a grip change: picture, same selection, page anew (rows
+        depend on the kind), like _measure_set."""
+        ia = self.panels.interior
+        sel = list((ia.selection() or {}).get("path") or [])
+        ia._populate()
+        self._ia_still = True
+        try:
+            ia._select_path(sel)
+        finally:
+            self._ia_still = False
+        QtCore.QTimer.singleShot(0, self._side_new)
+
+    def _dict_edges_rows(self, labels, raw, write, inherited, board, name, front_board=None):
+        """Edge table of a part whose edges are one dict {edge: {"mode":
+        "default"} | {active, thickness, kind, decor}} (a front in a
+        compartment, a shelf, a divider; user 2026-12-24: the same lines
+        everywhere): grey = default, black = own, unticked = none."""
         import edge_band
-        k = self.obj
-        lip = float(getattr(k, "DoorLipping", 2.0) or 0.0)
-        kind = str(project.get(self.doc, "edge_band.fronts.kind") or "")
-        decor = str(project.get(self.doc, "edge_band.fronts.decor") or "")
-        block = ID._EdgeBlock("ZB")
-        block._editor_own = True
-        block._default = {n: {"thickness": lip, "kind": kind, "decor": decor}
-                          for n in edge_band.EDGES_NAMES}
-        # Door plane: front/back = left/right edge, top/bottom
-        lay = block.layout()
-        for r, text in enumerate((_tr("Left"), _tr("Right"), _tr("Top"), _tr("Bottom")), start=1):
-            lay.itemAtPosition(r, 0).widget().setText(text)
-        raw = node.get(key)
-        block.set_edges(raw if isinstance(raw, dict) else ID._edges_new())
-        if not _at("material"):          # kind + decor only with R3 (D342 b)
-            lay.itemAtPosition(0, 3).widget().hide()
-            for _co, _sp, ed in block._rows.values():
-                ed.hide()
+        import edge_band_field
+        import material_page
+        decors = self._board_decors()
+        ek = edge_band.kinds(self._lies) or list(edge_band.KIND_NAMES)
 
-        def save(*_):
-            values = block.get_edges()
-            if all(edge_band.is_default(e) for e in values.values()):
+        def line(edge, label):
+            def get():
+                e = (raw() or {}).get(edge)
+                own = dict(e) if isinstance(e, dict) and not edge_band.is_default(e) else None
+                return own, inherited(edge)
+
+            def set_(v):
+                r = {k: dict(x) for k, x in (raw() or {}).items() if isinstance(x, dict)}
+                # all edges stored, the untouched ones as default (as before
+                # the edge table; the builders read a missing edge as none)
+                for n, _l in labels:
+                    r.setdefault(n, {"mode": edge_band.DEFAULT})
+                if v is None:
+                    r[edge] = {"mode": edge_band.DEFAULT}
+                elif not v.get("active"):
+                    r[edge] = {"active": False, "thickness": 0.0, "kind": v.get("kind", ""),
+                               "decor": v.get("decor", "")}
+                else:
+                    r[edge] = {"active": True, "thickness": float(v.get("thickness") or 0),
+                               "kind": str(v.get("kind") or ""), "decor": str(v.get("decor") or "")}
+                own = {k: x for k, x in r.items() if not edge_band.is_default(x)}
+                write(r if own else None)
+            return material_page.EdgeRow(label, get, set_, board, decors, ek, name=f"{name}_{edge}")
+
+        def build():
+            table = material_page.EdgeTable([line(e, t) for e, t in labels], "", board,
+                                            materials=_at("material"))
+            table._editor_own = True
+            return table
+        return [(_tr("Edges"), None), ("", build)]
+
+    def _front_edges_rows(self, node, key):
+        """Edges of the front(s) of this compartment (node[key], key
+        "front_edges" or "front_edges_r" for the right door of a pair):
+        inherited = the Fronten row's "Rundum" (DoorLipping, the cabinet's or
+        the settings' material), none on a solid wood front (E1)."""
+        import interior_builder as IB
+        import part_material
+
+        def inherited(_edge):
+            lip = float(getattr(self.obj, "DoorLipping", 2.0) or 0.0)
+            p = {"material_get": self._lies, "cabinet_materials": self.model.get("CabinetMaterials") or ""}
+            solid = IB._front_solid(p, node)
+            return {"active": lip > 0 and not solid, "thickness": lip,
+                    "kind": IB._fronts_edge(self.obj, "kind"), "decor": IB._fronts_edge(self.obj, "decor")}
+
+        def board():
+            m = part_material.resolve("door", None, self._lies, self.model.get("CabinetMaterials") or "",
+                                      "", node.get("front_material"))
+            return m.get("board", "raw")
+
+        def write(r):
+            if r is None:
                 node.pop(key, None)
             else:
-                node[key] = values
+                node[key] = r
             self.panels.interior._populate()
-        for co, sp, ed in block._rows.values():
-            co.currentIndexChanged.connect(save)
-            sp.editingFinished.connect(save)
-            ed.editingFinished.connect(save)
-        return block
+        return self._dict_edges_rows(((("front", _tr("Left")), ("back", _tr("Right")), ("top", _tr("Top")),
+                                       ("bottom", _tr("Bottom")))), lambda: node.get(key), write, inherited,
+                                     board, key)
 
     def _button_to_compartment(self):
         """Jump into the front view, this compartment selected."""
@@ -3307,6 +3585,7 @@ class CabinetEditor:
         self._cb_verb3d.setVisible(in_cabinet and _at("connectors"))
         self._cb_scribe.setVisible(in_cabinet and _at("fillers"))
         self._cb_grain.setVisible(in_cabinet and _at("material"))
+        self._cb_inserts.setVisible(in_cabinet and _at("grips"))
         self._btn_show.setVisible(in_cabinet)
         self._show_text()
         self._notes_show()
@@ -4051,17 +4330,31 @@ class CabinetEditor:
         row_list = [(_tr("Thickness:"), dlg._sb_thickness),
                   *_if("material", lambda: [(_tr("Material:"), self._material_field(
                       div.get("material"), "fixed_shelf" if typ == "ZB" else "partition",
-                      lambda m: ia.set_groups_values({"material": m})))]),
-                  (_tr("Setback front:"), [dlg._sb_rv, _tr("Back:"), dlg._sb_rh]),
-                  (_tr("Edge band"), None)]
+                      lambda m: ia.set_groups_values({"material": m}))),
+                      (_tr("Grain:"), self._grain_field(
+                          div.get("material"), "fixed_shelf" if typ == "ZB" else "partition",
+                          lambda m: ia.set_groups_values({"material": m})))]),
+                  (_tr("Setback front:"), [dlg._sb_rv, _tr("Back:"), dlg._sb_rh])]
         names = list(rows)                       # front, back, top, bottom
         texts = dict(zip(names, dlg._edges._labels))
-        for k1, k2 in ((names[0], names[1]), (names[2], names[3])):
-            t1, t2 = texts[k1] + ":", texts[k2] + ":"
-            row_list.append((t1, [rows[k1][0], t2, rows[k2][0]]))
-            for k, t in ((k1, t1), (k2, t2)):
-                co, sp, ed = rows[k]
-                row_list.append(("", lambda co=co, sp=sp, ed=ed, t=t: self._kb_own_row(co, sp, ed, t)))
+        key = "fixed_shelf" if typ == "ZB" else "partition"
+
+        def shelf_raw():
+            return dlg._edges.get_edges()
+
+        def shelf_write(r):
+            dlg._edges.set_edges(r or {})          # the dialog's values follow
+            ia.set_groups_values({"edges": dlg._edges.get_edges()})
+
+        def shelf_board():
+            import part_material
+            return part_material.resolve(key, None, self._lies, self.model.get("CabinetMaterials") or "",
+                                         "", div.get("material")).get("board", "raw")
+        default = dlg._edges._default
+        row_list += self._dict_edges_rows([(n, texts[n]) for n in names], shelf_raw, shelf_write,
+                                          lambda e: dict(default.get(e) or {}, active=float(
+                                              (default.get(e) or {}).get("thickness") or 0) > 0),
+                                          shelf_board, "shelf")
         # Cut-outs only in this one board, not the whole group (D209)
         path = list(sel.get("path") or [])
         if not _at("cut_outs"):
@@ -4376,35 +4669,366 @@ class CabinetEditor:
         return [(_tr("Loose shelf gap front:"), clearance),
                 (_tr("Shelf setback front:"), [front, _tr("Back:"), back])]
 
+    # cabinet values of the Material page rows (M8: the same table as the
+    # settings): thickness property per row, grain property (else the row's
+    # own grain in CabinetMaterials)
+    _ROW_THICKNESS = {"cabinet": "CabinetThickness", "back_panels": "BackPanelThickness",
+                      "fronts": "DoorThickness", "cover_panels": "CoverPanelThickness",
+                      "fillers": "FillerThickness", "drawers": "DrawerSideThickness",
+                      "drawer_bottom": "DrawerBottomThickness"}
+    _ROW_GRAIN = {"cabinet": "CabinetGrain", "back_panels": "BackPanelGrain", "fronts": "FrontGrain"}
+
     def _whole_material(self):
-        """Cabinet and fronts separate (D43); the fronts are also in the tab
-        fronts (D51). Material names per file (D44)."""
-        m = lambda cat: self._material_input("CabinetMaterials", cat)
-        # the fronts here too (D51), the same fields as all fronts;
-        # material = kind + decor for this cabinet, empty = default (grey)
-        # Lippings are under boards or all fronts (D367)
-        u = self._under
-        return [
-            (u(_tr("Cabinet")), None),
-            (_tr("Material:"), m("cabinet")),
-            (_tr("Grain:"), self._grain("CabinetGrain", "cabinet.grain")),
-            (u(_tr("Back panel")), None),
-            (_tr("Material:"), m("back_panels")),
-            # was missing here (user 2026-11-14), also on the back panel page
-            (_tr("Grain:"), self._grain("BackPanelGrain", "back_panel.grain")),
-            (u(_tr("Fronts")), None),
-            (_tr("Material:"), m("fronts")),
-            (_tr("Grain:"), self._grain("FrontGrain", "doors.grain_direction")),
-            (u(_tr("Fillers")), None),
-            (_tr("Material:"), m("fillers")),
-            (u(_tr("Plinth")), None),
-            (_tr("Material:"), m("plinth")),
-            (u(_tr("Outer sides")), None),
-            (_tr("Material:"), m("cover_panels")),
-            (u(_tr("Drawers")), None),
-            (_tr("Frame:"), m("drawers")),
-            (_tr("Bottom board:"), m("drawer_bottom")),
-        ]
+        """The cabinet's Material (user 2026-12-23): one panel per part type
+        like the settings' Material page, a summary line and "Change" for the
+        form, fields in the agreed order. Every field shows the real value:
+        grey = from the settings, black = this cabinet's own; "↺" takes the
+        row back to the settings."""
+        import material_page
+        box = QtWidgets.QWidget()
+        box.setObjectName("cabinet_material_table")
+        vb = QtWidgets.QVBoxLayout(box)
+        vb.setContentsMargins(0, 0, 0, 0)
+        vb.setSpacing(0)
+        refresh = []
+        for row in material_page.ROWS:
+            panel, update = self._material_row(row)
+            vb.addWidget(panel)
+            refresh.append(update)
+
+        def all_(*_a):
+            for f in refresh:
+                try:
+                    f()
+                except RuntimeError:
+                    pass
+        self.binder.changed.connect(all_)
+        box.destroyed.connect(lambda *_a: self._disconnect(self.binder.changed, all_))
+        all_()
+        return [(SPAN, box)]
+
+    @staticmethod
+    def _disconnect(signal, slot):
+        try:
+            signal.disconnect(slot)
+        except (RuntimeError, TypeError):
+            pass
+
+    def _row_own(self, cat):
+        e = self.model.entry("CabinetMaterials", (cat,))
+        return dict(e) if isinstance(e, dict) else {}
+
+    def _row_write(self, cat, **values):
+        """Own values of a row (CabinetMaterials[cat]); "" / None removes."""
+        e = self._row_own(cat)
+        for k, v in values.items():
+            if v in ("", None):
+                e.pop(k, None)
+            else:
+                e[k] = v
+        e.setdefault("kind", "")
+        e.setdefault("decor", "")
+        keep = e["kind"] or e["decor"] or len(e) > 2
+        self.binder.user("CabinetMaterials", e if keep else None, path=(cat,))
+
+    def _row_board(self, cat, depth=0):
+        """(kind, decor) a row really has on this cabinet: own pair, else the
+        settings'; "like the cabinet / fronts" follow that row."""
+        import material_page
+        own = self._row_own(cat)
+        if own.get("kind") or own.get("decor"):
+            k, d = own.get("kind", ""), own.get("decor", "")
+        else:
+            k = self._lies(f"materials.{cat}.kind") or ""
+            d = self._lies(f"materials.{cat}.decor") or ""
+        f = material_page.follow_row(k)
+        if f and depth < 2:
+            return self._row_board(f, depth + 1)
+        return k, d
+
+    def _own_decor_editor(self, box, text):
+        """A decor that is in no list: add it as an own decor (name + the
+        sheet's grain) to the settings, like on the Material page; cancel
+        puts the old value back (no free text, user 2026-12-23)."""
+        import copy
+        import material_page
+        import settings as ES
+        dlg = material_page.OwnDecorDialog(text, self.form)
+        if dlg.exec_() != QtWidgets.QDialog.Accepted or not dlg.entry()["name"]:
+            box.set_(getattr(box, "_last", ""))
+            return
+        e = dlg.entry()
+        data = copy.deepcopy(ES.load())
+        mats = data.setdefault("materials", {})
+        own = [d for d in (mats.get("own_decors") or []) if str(d.get("name", "")).lower() != e["name"].lower()]
+        mats["own_decors"] = own + [e]
+        ES.save(data)
+        try:
+            import cabinet_feature
+            cabinet_feature.recolor_all()       # its colour in 3D
+        except Exception:
+            pass
+        box.set_decors(box._decor_list + [e["name"]])
+        box.set_(e["name"])
+
+    # the edge lines whose thickness is a cabinet field (no "active": 0 = none)
+    _EDGE_PROP = {("cabinet", "front"): "LippingThickness", ("fronts", "all"): "DoorLipping"}
+
+    def _own_props(self):
+        """The cabinet fields of the Material rows that differ from the
+        settings (shown black)."""
+        import settings as ES
+        out = set()
+        for prop in set(self._ROW_THICKNESS.values()) | set(self._ROW_GRAIN.values()) | set(self._EDGE_PROP.values()):
+            path = ES.CABINET_FIELD_TO_PATH.get(prop)
+            try:
+                v, s_ = self.model.get(prop), self._lies(path) if path else None
+            except KeyError:
+                continue
+            if path and s_ not in ("", None) and v != s_ and not (
+                    isinstance(v, (int, float)) and isinstance(s_, (int, float)) and abs(v - s_) < 1e-6):
+                out.add(prop)
+        return out
+
+    def _row_edge_write(self, cat, side, v):
+        """A row's own edge (CabinetMaterials[cat].edges[side]); None removes."""
+        own = self._row_own(cat)
+        edges = dict(own.get("edges") or {}) if isinstance(own.get("edges"), dict) else {}
+        if v is None:
+            edges.pop(side, None)
+        else:
+            edges[side] = dict(v)
+        self._row_write(cat, edges=edges or None)
+
+    def _row_edge_getset(self, row, side, ps):
+        """(get, set) of one edge of a Material row in the editor: inherited =
+        the settings (the cabinet kind's visible edges too), own = this
+        cabinet's."""
+        import edge_band
+        import row_edges
+        cat = row["key"]
+        prop = self._EDGE_PROP.get((cat, side))
+
+        def inherited():
+            if cat == "cabinet" and side in edge_band.CABINET_SIDES:
+                import cabinet_kinds
+                vis = cabinet_kinds.visible_edges(cabinet_kinds.kind_of(
+                    {p: self.model.get(p) for p in cabinet_kinds._VALUE_PROPS}), self._lies)
+                return dict(edge_band.cabinet_setting(self._lies, None, vis)[side])
+            if prop:
+                th = float(self._lies(ps["thickness"]) or 0)
+                d = str(self._lies(ps["decor"]) or "")
+                return {"active": th > 0, "thickness": th, "kind": str(self._lies(ps["kind"]) or ""),
+                        "decor": "" if d in ("", "board") else d}
+            return dict(row_edges.setting(cat, self._lies)[side])
+
+        def get():
+            own = ((self._row_own(cat).get("edges") or {}).get(side))
+            own = dict(own) if isinstance(own, dict) else None
+            if own is not None and (cat, side) == ("cabinet", "front") and own.get("decor") == "board":
+                own["decor"] = ""            # stored "board": an own "wie Platte" (see set_)
+            if prop:
+                th = float(self.model.get(prop) or 0)
+                if prop in self._own_props() or own is not None:
+                    own = dict(own or {}, thickness=th, active=th > 0)
+            return own, inherited()
+
+        def set_(v):
+            if v is None:
+                self._row_edge_write(cat, side, None)
+                if prop:
+                    self.binder.user(prop, float(self._lies(ps["thickness"]) or 0))
+                return
+            if prop:
+                self.binder.user(prop, float(v.get("thickness") or 0) if v.get("active") else 0.0)
+                v = {k: v.get(k, "") for k in ("kind", "decor")}
+            if (cat, side) == ("cabinet", "front") and not v.get("decor"):
+                # "" would mean "not own" and the settings' "wie Fronten" would
+                # come back (part_material.front_edge_like): like the settings
+                # dialog, an own "wie Platte" is stored as "board"
+                v = dict(v, decor="board")
+            self._row_edge_write(cat, side, v)
+        return get, set_
+
+    def _row_edge_line(self, row, side, label, ps, board, decors, ek):
+        """One edge line of a Material row in the editor (_row_edge_getset)."""
+        import material_page
+        cat = row["key"]
+        get, set_ = self._row_edge_getset(row, side, ps)
+        fb = None
+        if side == row.get("like_fronts"):
+            fb = lambda: self._row_block_board("fronts")
+        return material_page.EdgeRow(label, get, set_, board, decors, ek, like_fronts=fb is not None,
+                                     front_board=fb, name=f"{cat}_{side}")
+
+    def _row_block_board(self, cat):
+        import part_material
+        k, d = self._row_board(cat)
+        own = self._row_own(cat)
+        e = own if (own.get("kind") or own.get("decor") or own.get("board")) else {
+            "kind": k, "decor": d, "board": self._lies(f"materials.{cat}.board") or "",
+            "layer": self._lies(f"materials.{cat}.layer")}
+        return part_material.board_of(e)
+
+    def _material_row(self, row):
+        """Panel + update() of one Material row in the editor: the block of
+        the settings (material_page.RowBlock, user 2026-12-24), grey = from
+        the settings, black = this cabinet's own, ↺ = like the settings."""
+        import edge_band
+        import material_page
+        import part_material
+        import edge_band_field
+        bd = self.binder
+        cat = row["key"]
+        panel = material_page.RowPanel(row["label"])
+        panel.setObjectName(f"material_row_{cat}")
+        follows = [part_material.LIKE_CABINET, part_material.LIKE_FRONTS] if cat in part_material.FOLLOWS else []
+        _BOARD = ("kind", "decor", "board", "layer")
+        # the block (board fields, edge lines) is built when the row is
+        # opened (speed, user 2026-12-25: the overview built ~200 widgets of
+        # closed rows on every return from a part page)
+        st = {"block": None, "board": None, "lines": []}
+
+        def board_state():
+            own = self._row_own(cat)
+            mine = {k: own[k] for k in _BOARD if own.get(k) not in (None, "", {})}
+            if not (mine.get("kind") or mine.get("decor") or mine.get("board")):
+                mine = None
+            inh = {k: self._lies(f"materials.{cat}.{k}") for k in _BOARD}
+            inh = {k: v for k, v in inh.items() if v not in (None, "", {})}
+            if not inh.get("kind") and inh.get("board") != "solid":
+                inh["kind"] = self._lies(material_page.CARRIER) or ""
+            return mine, inh
+
+        def board_shown():
+            if st["board"] is not None:
+                return st["board"].shown()
+            mine, inh = board_state()
+            return material_page.board_shown(mine or inh, follows)
+
+        def board_write(v):
+            if v is None:
+                self._row_write(cat, kind="", decor="", board="", layer=None)
+            else:
+                self._row_write(cat, kind=v.get("kind", ""), decor=v.get("decor", ""),
+                                board=v.get("board", ""), layer=v.get("layer") or None)
+            if isinstance(th, material_page.LayerThickness):
+                th.layer_changed()
+        # thickness; with a Belag the field shows the carrier (layers.py, QH1)
+        prop = self._ROW_THICKNESS.get(cat)
+
+        def row_layer():
+            v = board_shown()
+            return v.get("layer") or {} if v.get("board") in ("hpl", "veneer") else {}
+        if prop and part_material.layers_on():
+            th = material_page.LayerThickness(row_layer)
+            th.setObjectName(f"row_thickness_{cat}")
+
+            def show_th(v, w=th):
+                old_b = w.blockSignals(True)
+                w.set_(v)
+                w.blockSignals(old_b)
+            bd.custom(prop, th, show_th)
+            th.changed.connect(lambda: bd.user(prop, th.value()))
+        elif prop:
+            th = bd.length(prop, 2, 60)
+        else:
+            th = QtWidgets.QLabel(row["like"])
+            th.setStyleSheet("color: #666;")
+        # grain: the cabinet field, else the row's own (M5)
+        gp = self._ROW_GRAIN.get(cat)
+        if gp:
+            grain = self._grain(gp, row["grain"])
+        else:
+            grain = widgets.ComboBox()
+            grain.setObjectName(f"row_grain_{cat}")
+            grain.addItem("", "")
+            for label, value in choices.items(row["grains"]):
+                grain.addItem(label, value)
+            grain.activated.connect(lambda _i: self._row_write(cat, grain=grain.currentData() or ""))
+        edges = [(side, label, ps) + self._row_edge_getset(row, side, ps) for side, label, ps in row["edges"] or []]
+
+        def build():
+            if st["block"] is not None:
+                return st["block"]
+            decors = self._board_decors()
+            board = material_page.BoardFields(decors, part_material.kinds(self._lies), follows)
+            for w, n in ((board.board, "row_board"), (board.decor, "row_decor"), (board.carrier, "row_kind"),
+                         (board.layer, "row_layer"), (board.reset, "row_board_reset")):
+                w.setObjectName(f"{n}_{cat}")
+            board.own_wanted.connect(lambda text: self._own_decor_editor(board.decor, text))
+            mine, inh = board_state()
+            board.set_state(mine, inh)
+            board.changed.connect(board_write)
+            st["board"] = board
+            ek = edge_band.kinds(self._lies) or list(edge_band.KIND_NAMES)
+            lines = []
+            for side, label, _ps, get, set_ in edges:
+                fb = (lambda: self._row_block_board("fronts")) if side == row.get("like_fronts") else None
+                ln = material_page.EdgeRow(label, get, set_, board.board_kind, decors, ek,
+                                           like_fronts=fb is not None, front_board=fb, name=f"{cat}_{side}")
+                ln.changed.connect(lambda: QtCore.QTimer.singleShot(0, update))
+                lines.append(ln)
+            st["lines"] = lines
+            st["block"] = material_page.RowBlock(row, panel, board, th, grain, lines,
+                                                 lambda: part_material.sheets(self._lies))
+            update()
+            return st["block"]
+        panel.button.toggled.connect(lambda on: on and build())
+        panel.build = build
+        reset = QtWidgets.QToolButton()
+        reset.setText("↺")
+        reset.setObjectName(f"row_reset_{cat}")
+        reset.setToolTip(_tr("Like the settings: this cabinet's own values of this row go."))
+
+        def reset_all():
+            for _s, _l, _p, get, set_ in edges:
+                if get()[0] is not None:
+                    set_(None)
+            bd.user("CabinetMaterials", None, path=(cat,))
+        reset.clicked.connect(reset_all)
+        panel.tail.addWidget(reset)
+        own_style = lambda w, own: material_page._style((w,), "" if own else "color: #888;")
+
+        def update():
+            own = self._row_own(cat)
+            block, board = st["block"], st["board"]
+            try:
+                mine, inh = board_state()
+                if board is not None:
+                    board.kinds = part_material.kinds(self._lies)
+                    board.set_state(mine, inh)
+                if not gp:
+                    s_g = self._lies(row["grain"]) or ""
+                    old = grain.blockSignals(True)
+                    grain.setItemText(0, _tr("like the settings ({0})").format(
+                        choices.label(row["grains"], s_g) if s_g else "-"))
+                    grain.setCurrentIndex(max(0, grain.findData(own.get("grain") or "")))
+                    grain.blockSignals(old)
+                    own_style(grain, bool(own.get("grain")))
+                if block is not None:
+                    block.refresh()
+            except RuntimeError:
+                return
+            got = [(label, get()) for _s, label, _p, get, _set in edges]
+            edges_own = any(g[0] is not None for _l, g in got)
+            props = self._own_props()
+            reset.setVisible(bool(own) or edges_own)
+            flags = {"thickness": bool(prop and prop in props), "board": mine is not None,
+                     "grain": bool(own.get("grain") or (gp and gp in props)), "edges": edges_own}
+            if block is not None:
+                items = block.summary(flags)
+            else:
+                v = board_shown()
+                has = part_material.board_has_grain(v["board"], v.get("kind", ""), v.get("decor", ""),
+                                                    part_material.sheets(self._lies))
+                lines = None if not row["edges"] else [
+                    (label, {"active": False, "thickness": 0.0, "kind": "", "decor": "",
+                             **(g[1] or {}), **(g[0] or {})}) for label, g in got]
+                items = material_page.row_summary(row, v, th.value() if row["thickness"] and prop else 0,
+                                                  grain.currentText(), has, lines, flags)
+            panel.set_summary(items)
+        return panel, update
 
     def _more_parts(self):
         """[(part_id, name, value)]: what cannot be clicked in 3D: back panel,
@@ -4493,6 +5117,24 @@ class CabinetEditor:
         project.set_(self.doc, scribe.IN_3D_PATH, bool(at))
         for o in self.doc.Objects:
             if type(getattr(o, "Proxy", None)).__name__ == "CabinetFeature":
+                o.touch()
+        self.builds = True
+        QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)
+        try:
+            self.doc.recompute()
+        finally:
+            QtWidgets.QApplication.restoreOverrideCursor()
+            self.builds = False
+
+    def _inserts_3d(self, at):
+        """Switch "Show grip inserts": file setting, rebuild the cabinets
+        with a grip (like "Show hardware")."""
+        import grip3d
+        if grip3d.in_3d(self.doc) == bool(at):
+            return
+        project.set_(self.doc, grip3d.IN_3D_PATH, bool(at))
+        for o in self.doc.Objects:
+            if '"front_grip' in str(getattr(o, "InteriorData", "")):
                 o.touch()
         self.builds = True
         QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)

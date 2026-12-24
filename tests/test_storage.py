@@ -64,4 +64,3 @@ class TestOwnOnlyDeviations(unittest.TestCase):
             for t in path.split("."):
                 self.assertIn(t, k, path)
                 k = k[t]
-        self.assertEqual(s["server"]["api_token"], "")

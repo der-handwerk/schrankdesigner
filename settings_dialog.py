@@ -22,6 +22,8 @@ import connectors
 import connector_catalog
 import choices
 import part_material
+import material_page
+from material_page import Custom as _Custom
 
 # factory settings: target of ↺ (V4) = the shipped defaults
 # (default_settings.json, D395). Connectors per type/size: catalog.
@@ -72,6 +74,42 @@ class _Choice(QtCore.QObject):
         k = self.buttons.get(key)
         if k is not None:
             k.setChecked(True)
+
+
+class _FileField(QtWidgets.QLineEdit):
+    """A file path (cutting.stock.file, K7): text plus a "…" picker. Picking a
+    new file that does not exist yet offers to copy the current stock there."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        import stock
+        self.setPlaceholderText(stock.default_path())
+        act = self.addAction(self.style().standardIcon(QtWidgets.QStyle.SP_DirOpenIcon),
+                             QtWidgets.QLineEdit.TrailingPosition)
+        act.setToolTip(_tr("Choose the file …"))
+        act.triggered.connect(self.choose)
+
+    def choose(self):
+        import shutil
+        import stock
+        now = self.text().strip() or stock.default_path()
+        path, _f = QtWidgets.QFileDialog.getSaveFileName(
+            self, _tr("Stock file"), now, _tr("Stock (*.json)"),
+            options=QtWidgets.QFileDialog.DontConfirmOverwrite)
+        if not path:
+            return
+        if not path.lower().endswith(".json"):
+            path += ".json"
+        old = stock.path()
+        if not os.path.exists(path) and os.path.exists(old) and os.path.abspath(old) != os.path.abspath(path):
+            answer = QtWidgets.QMessageBox.question(
+                self, _tr("Stock file"),
+                _tr("There is no stock in the new file yet. Copy the current stock ({0}) there?").format(old))
+            if answer == QtWidgets.QMessageBox.Yes:
+                os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+                shutil.copyfile(old, path)
+        self.setText(path)
+        self.editingFinished.emit()
 
 
 class _ListField(QtWidgets.QWidget):
@@ -159,9 +197,10 @@ class _ListField(QtWidgets.QWidget):
 
 class _BoardField(QtWidgets.QWidget):
     """Board format per material kind (cutting plan, D228): at the top
-    "Standard", below one row with length and width per kind from
-    "Materialarten". Value: {"": [L, B], kind: [L, B]} - a kind is only in it
-    if it differs from the default (so the factory value stays the same)."""
+    "Standard", below one row with length, width and the sheet's Maserung
+    (M4) per kind from "Plattenarten". Value: {"": [L, B], kind: [L, B(,
+    grain)]} - a kind is only in it if it differs from the default (so the
+    factory value stays the same)."""
     changed = QtCore.Signal()
 
     def __init__(self, parent=None):
@@ -169,7 +208,7 @@ class _BoardField(QtWidgets.QWidget):
         self.grid = QtWidgets.QGridLayout(self)
         self.grid.setContentsMargins(0, 0, 0, 0)
         self.grid.setHorizontalSpacing(8)
-        self.rows = {}            # art -> (label, spin_l, spin_b)
+        self.rows = {}            # kind -> (label, spin_l, spin_b, grain or None)
         self._kinds = []
         self._values = {"": [2800.0, 2070.0]}
         self._build()
@@ -195,7 +234,7 @@ class _BoardField(QtWidgets.QWidget):
         self.rows = {}
         std = self._values.get("", [2800.0, 2070.0])
         head = [QtWidgets.QLabel(""), QtWidgets.QLabel(_tr("Length")),
-                QtWidgets.QLabel(_tr("Width"))]
+                QtWidgets.QLabel(_tr("Width")), QtWidgets.QLabel(_tr("Grain of the sheet"))]
         for c, k in enumerate(head):
             k.setStyleSheet("color: #666;")
             self.grid.addWidget(k, 0, c)
@@ -208,8 +247,21 @@ class _BoardField(QtWidgets.QWidget):
             self.grid.addWidget(lbl, r, 0)
             self.grid.addWidget(sl, r, 1)
             self.grid.addWidget(sb, r, 2)
-            self.rows[kind] = (lbl, sl, sb)
-        self.grid.setColumnStretch(3, 1)
+            gr = None
+            if kind:
+                # Maserung of a raw sheet of this kind (M4): none / along /
+                # across its length; a decor decides over it
+                gr = QtWidgets.QComboBox()
+                gr.setObjectName("board_grain_" + kind)
+                for value, text in (("none", _tr("No grain")), ("along", _tr("Along")),
+                                    ("across", _tr("Across"))):
+                    gr.addItem(text, value)
+                now = w[2] if len(w) > 2 else part_material.kind_grain(kind)
+                gr.setCurrentIndex(max(0, gr.findData(now)))
+                gr.currentIndexChanged.connect(self._spin_changed)
+                self.grid.addWidget(gr, r, 3)
+            self.rows[kind] = (lbl, sl, sb, gr)
+        self.grid.setColumnStretch(4, 1)
 
     def _spin_changed(self, *_):
         self._values = self._read()
@@ -218,11 +270,15 @@ class _BoardField(QtWidgets.QWidget):
     def _read(self):
         out = {}
         std = None
-        for kind, (_l, sl, sb) in self.rows.items():
+        for kind, (_l, sl, sb, gr) in self.rows.items():
             w = [float(sl.value()), float(sb.value())]
             if kind == "":
                 std = w
                 out[""] = w
+                continue
+            g = gr.currentData() if gr is not None else None
+            if g and g != part_material.kind_grain(kind):
+                out[kind] = w + [g]
             elif std is None or w != std:
                 out[kind] = w
         return out
@@ -237,8 +293,9 @@ class _BoardField(QtWidgets.QWidget):
 
     def set_(self, values):
         if isinstance(values, dict) and values:
-            self._values = {str(k): [float(v[0]), float(v[1])] for k, v in values.items()
-                           if isinstance(v, (list, tuple)) and len(v) == 2}
+            self._values = {str(k): [float(v[0]), float(v[1])] + ([v[2]] if len(v) > 2 else [])
+                           for k, v in values.items()
+                           if isinstance(v, (list, tuple)) and len(v) in (2, 3)}
             self._values.setdefault("", [2800.0, 2070.0])
         self._build()
 
@@ -248,9 +305,17 @@ class _BoardField(QtWidgets.QWidget):
 # title, note, [(group title or None, [fields])]).
 # Field: (path, label, type, [extra]). Paths = keys in settings.json.
 # Type: "length" (mm) | "length_signed" | "enum" | "bool" | "text" (free
-# text, e.g. material names).
+# text, e.g. material names) | "file" (a path, text with a picker).
 
 _CONNECTOR_TABLE = "connector_table"   # placeholder instead of a field list
+_MATERIAL_TABLE = "material_table"     # the Material page (material_page.py)
+_CATALOGS = "catalogs"                  # placeholder: button to the catalog window
+_TABLES = (_CONNECTOR_TABLE, _MATERIAL_TABLE, _CATALOGS)
+
+
+def _grip_bits():
+    import grips
+    return grips.BitChoices()
 
 def _kind_fields(kind):
     """The rows of one cabinet kind on the "Cabinet kinds" page."""
@@ -274,9 +339,15 @@ _SIDES = [
         (_tr("Boards"), [
             ("material.cabinet_thickness", _tr("Board thickness"), "length"),
             ("material.lipping_thickness", _tr("Lipping front"), "length"),
-            # along/across relative to the banded edge (edge_l/edge_k) - every cabinet
-            # part follows its OWN edge, no vertical/horizontal conversion.
-            ("cabinet.grain", _tr("Grain"), "enum", choices.GRAIN_EDGE),
+        ]),
+        # which edges of the cabinet parts are banded: construction, here (M7);
+        # kind and thickness on the Material page (without "material": below)
+        (_tr("Edge band"), [
+            [("edge_band.back.active", _tr("Back"), "bool"),
+             ("edge_band.top.active", _tr("Top (outer corners)"), "bool"),
+             ("edge_band.bottom.active", _tr("Bottom (outer corners)"), "bool")],
+            ("edge_band.back.thickness", _tr("Edge thickness"), "length_multi",
+             ["edge_band.top.thickness", "edge_band.bottom.thickness"]),
         ]),
         # inset/rebate depth not here: model.rule_back_panel derives them from the
         # construction. The back cut is the same value in every branch.
@@ -285,7 +356,6 @@ _SIDES = [
              choices.BACK_PANEL),
             ("material.back_panel_thickness", _tr("Thickness"), "length"),
             ("back_panel.cut_back", _tr("Cut back all round"), "length"),
-            ("back_panel.grain", _tr("Grain"), "enum", choices.GRAIN_BACK),
             ("back_panel.rebate_top", _tr("Groove/rebate top panel"), "bool"),
             ("back_panel.rebate_bottom", _tr("Groove/rebate bottom panel"), "bool"),
             ("back_panel.rebate_left", _tr("Groove/rebate left side"), "bool"),
@@ -325,7 +395,6 @@ _SIDES = [
             ("doors.setback", _tr("Projection in front of the cabinet"), "length"),
             ("doors.setback_inset", _tr("Setback inset"), "length"),
             ("doors.lipping", _tr("Lipping of the door"), "length"),
-            ("doors.grain_direction", _tr("Grain"), "enum", choices.GRAIN_FRONT),
             ("doors.mounting_plate", _tr("Mounting plate"), "enum", choices.MOUNTING_PLATE),
         ]),
         (_tr("Overlay on partitions"), [
@@ -392,51 +461,13 @@ _SIDES = [
     # edge band per named edge (edge_band.py): start value for new
     # dividers/shelves. active technically hangs on thickness > 0. top/bottom
     # are the canonical keys, left/right for lying boards. Front is the
-    # lipping: thickness under cabinet > lipping front, here kind + decor
-    # (D187). Kind from the list "Kantenarten", decor free text, no inheriting
-    # of the board's decor (D186-D188).
-    ("edges", _tr("Edges + material"), _tr("Edge band per edge and material per category."), [
-        # one row per edge: active, thickness, kind, decor
-        (_tr("Edge band"), [
-            ("edge_band.kinds", _tr("Edge kinds"), "list"),
-            [("edge_band.front.kind", _tr("Front (lipping)"), "edge_kind"),
-             ("edge_band.front.decor", _tr("Decor"), "text")],
-            [("edge_band.back.active", _tr("Back"), "bool"),
-             ("edge_band.back.thickness", _tr("Thickness"), "length"),
-             ("edge_band.back.kind", _tr("Kind"), "edge_kind"),
-             ("edge_band.back.decor", _tr("Decor"), "text")],
-            [("edge_band.top.active", _tr("Top (lying: left)"), "bool"),
-             ("edge_band.top.thickness", _tr("Thickness"), "length"),
-             ("edge_band.top.kind", _tr("Kind"), "edge_kind"),
-             ("edge_band.top.decor", _tr("Decor"), "text")],
-            [("edge_band.bottom.active", _tr("Bottom (lying: right)"), "bool"),
-             ("edge_band.bottom.thickness", _tr("Thickness"), "length"),
-             ("edge_band.bottom.kind", _tr("Kind"), "edge_kind"),
-             ("edge_band.bottom.decor", _tr("Decor"), "text")],
-            [("edge_band.fronts.kind", _tr("Fronts (lipping of the door)"), "edge_kind"),
-             ("edge_band.fronts.decor", _tr("Decor"), "text")],
-        ]),
-        # kind + decor per category (round Y step 2, D149/D179): kind from the
-        # editable list "Materialarten", decor free text
-        (_tr("Material per category"), [
-            ("materials.kinds", _tr("Material kinds"), "list"),
-            [("materials.cabinet.kind", _tr("Cabinet"), "material_kind"),
-             ("materials.cabinet.decor", _tr("Decor"), "text")],
-            [("materials.back_panels.kind", _tr("Back panels"), "material_kind"),
-             ("materials.back_panels.decor", _tr("Decor"), "text")],
-            [("materials.fronts.kind", _tr("Fronts"), "material_kind"),
-             ("materials.fronts.decor", _tr("Decor"), "text")],
-            [("materials.fillers.kind", _tr("Fillers"), "material_kind"),
-             ("materials.fillers.decor", _tr("Decor"), "text")],
-            [("materials.plinth.kind", _tr("Plinth"), "material_kind"),
-             ("materials.plinth.decor", _tr("Decor"), "text")],
-            [("materials.cover_panels.kind", _tr("Outer sides"), "material_kind"),
-             ("materials.cover_panels.decor", _tr("Decor"), "text")],
-            [("materials.drawers.kind", _tr("Drawers (frame)"), "material_kind"),
-             ("materials.drawers.decor", _tr("Decor"), "text")],
-            [("materials.drawer_bottom.kind", _tr("Drawer bottom"), "material_kind"),
-             ("materials.drawer_bottom.decor", _tr("Decor"), "text")],
-        ]),
+    # Material (user 2026-12-22, plan zuschnitt-r3.md M1-M9): one row per
+    # part type with decor, carrier, thickness, grain and edge band
+    # (material_page.py); the page key stays "edges"
+    ("edges", _tr("Material"), _tr("Decor, carrier, thickness, grain and edge band per part type."), [
+        (None, _MATERIAL_TABLE),
+        # makers' and dealers' lists (plan material-katalog.md C4, user 2026-12-22)
+        (_tr("Catalogs"), _CATALOGS),
     ]),
     ("plinth", _tr("Plinth"), _tr("Default for new cabinets."), [
         (None, [
@@ -470,6 +501,47 @@ _SIDES = [
             ("cutting.trim", _tr("Trimming per board edge"), "length"),
             ("cutting.boards", _tr("Board size"), "boards"),
         ]),
+        # leftovers in stock (user 2026-12-21, plan zuschnitt-r3.md): off by default
+        (_tr("Stock"), [
+            ("cutting.stock.on", _tr("Keep leftovers in stock and use them first"), "bool"),
+            [("cutting.stock.min_length", _tr("A leftover from length"), "length"),
+             ("cutting.stock.min_width", _tr("and width"), "length")],
+            # K1-K7 (user 2026-12-22): edge band in meters, its own switch
+            # for those who only keep boards; the file may be in a cloud folder
+            ("cutting.stock.edges", _tr("Keep edge band in stock (meters)"), "bool"),
+            ("cutting.stock.edge_extra", _tr("Edge band extra at each end"), "length"),
+            ("cutting.stock.file", _tr("Stock file (empty: in the FreeCAD folder)"), "file"),
+        ]),
+        # worktops and solid wood table tops (worktop_make.py, user 2026-12-22)
+        (_tr("Worktops and solid wood"), [
+            ("worktop.make", _tr("Worktop made as"), "enum", choices.WORKTOP_MAKE),
+            ("worktop.end_allowance", _tr("Bought worktop: allowance at each end"), "length"),
+            [("solid_wood.allowance_length", _tr("Glued up: raw allowance length"), "length"),
+             ("solid_wood.allowance_width", _tr("width"), "length"),
+             ("solid_wood.allowance_thickness", _tr("thickness"), "length")],
+            [("solid_wood.strip_width", _tr("Strip width"), "length"),
+             ("solid_wood.strip_loss", _tr("loss per strip"), "length"),
+             ("solid_wood.waste_percent", _tr("rough lumber waste"), "percent")],
+        ]),
+    ]),
+    # grips (plan rahmentuer-griffe.md G12, user 2026-12-20); the bit list
+    # itself is edited in the settings file for now (G10)
+    ("grips", _tr("Grips"), _tr("Grips on doors and drawer fronts. Bits: in the settings file under grips.bits."), [
+        (None, [
+            ("grips.bit", _tr("Bit"), "enum", _grip_bits()),
+            [("grips.length", _tr("Length at the edge"), "length"),
+             ("grips.reach", _tr("Depth from the edge"), "length")],
+            [("grips.lead", _tr("Lead-in / lead-out"), "enum", choices.GRIP_LEAD),
+             ("grips.s_radius", _tr("S-curve radius"), "length")],
+        ]),
+        (_tr("Round grip"), [
+            [("grips.round_diameter", _tr("Opening diameter"), "length"),
+             ("grips.edge_distance", _tr("Middle from the edges"), "length")],
+            ("grips.tall_height", _tr("Tall cabinet: middle above the floor"), "length"),
+        ]),
+        (_tr("Solid insert"), [
+            ("grips.insert_extra", _tr("Extra beyond the bit"), "length"),
+        ]),
     ]),
     ("display", _tr("Display"), _tr("How the model is shown in 3D."), [
         (None, [
@@ -483,11 +555,18 @@ _SIDES = [
 # switches per release (feature_switches.py, D334 b): whole pages or single
 # fields disappear while their feature is off. Only what is visible is
 # saved, the values in the file stay.
-_SIDE_SWITCH = {"fillers": "fillers", "connectors": "connectors"}
+_SIDE_SWITCH = {"fillers": "fillers", "connectors": "connectors", "grips": "grips", "edges": "material"}
 
 
 def _field_switch(path):
-    """Switch without which a field is not shown (or None)."""
+    """Switch without which a field is not shown (or None); "!material":
+    shown only while "material" is off (then the Material page with these
+    thicknesses is not there, M1)."""
+    import material_page
+    if (path in material_page.THICKNESS_PATHS or path == "edge_band.back.thickness"
+            or path in [p_ for _s, _l, ps in material_page.ROWS[0]["edges"]
+                        for k_, p_ in ps.items() if k_ in ("active", "thickness")]):
+        return "!material"
     if path.startswith("materials.") or "grain" in path:
         return "material"
     if path == "edge_band.kinds" or (path.startswith("edge_band.")
@@ -495,6 +574,10 @@ def _field_switch(path):
         return "material"
     if path in ("cutting.saw_blade", "cutting.trim", "cutting.boards"):
         return "cutting_plan"
+    if path.startswith("cutting.stock."):
+        return "stock"
+    if path.startswith(("worktop.make", "worktop.end_allowance", "solid_wood.")):
+        return "catalog"
     return None
 
 
@@ -507,6 +590,10 @@ def visible_sides(at=None):
 
     def show(field):
         k = _field_switch(field[0])
+        if k and k.startswith("!"):
+            return not at(k[1:])
+        if k == "stock":            # stock lives in the cutting plan
+            return at("stock") and at("cutting_plan")
         return k is None or at(k)
 
     sides = []
@@ -515,7 +602,11 @@ def visible_sides(at=None):
             continue
         new = []
         for gtitle, fields in groups:
-            if fields == _CONNECTOR_TABLE:
+            if fields == _CATALOGS:
+                if at("catalog") and at("material"):
+                    new.append((gtitle, fields))
+                continue
+            if fields in _TABLES:
                 new.append((gtitle, fields))
                 continue
             rest = []
@@ -530,8 +621,6 @@ def visible_sides(at=None):
                 new.append((gtitle, rest))
         if not new:
             continue
-        if key == "edges" and not at("material"):
-            title, note = _tr("Edges"), _tr("Edge band per edge.")
         sides.append((key, title, note, new))
     return sides
 
@@ -540,7 +629,7 @@ def all_fields():
     """All fields of all pages: [(page_key, field)]."""
     return [(key, field)
             for key, _t, _h, groups in _SIDES
-            for _g, fields in groups if fields != _CONNECTOR_TABLE
+            for _g, fields in groups if fields not in _TABLES
             for entry in fields
             for field in (entry if isinstance(entry, list) else [entry])]
 
@@ -562,7 +651,7 @@ class SettingsDialog(QtWidgets.QDialog):
         self.setWindowTitle(_tr("Settings"))
         # wide enough for the connector table (user 2026-11-11), but never wider
         # than the screen
-        width, height = 1120, 640
+        width, height = 1300, 680      # Material table (user 2026-12-23)
         image = QtWidgets.QApplication.primaryScreen()
         if image is not None:
             free = image.availableGeometry()
@@ -636,6 +725,14 @@ class SettingsDialog(QtWidgets.QDialog):
             w = QtWidgets.QCheckBox()
         elif typ == "text":
             w = QtWidgets.QLineEdit()
+        elif typ == "file":
+            w = _FileField(self)
+        elif typ == "percent":
+            w = _DoubleSpinBox()
+            w.setDecimals(0)
+            w.setSuffix(" %")
+            w.setRange(0.0, 300.0)
+            w.setMaximumWidth(130)
         else:  # "length" / "length_signed"
             w = _DoubleSpinBox()
             w.setDecimals(2)
@@ -645,8 +742,18 @@ class SettingsDialog(QtWidgets.QDialog):
             else:
                 w.setRange(0.0, 5000.0)
             w.setMaximumWidth(130)
-        if typ in ("enum", "text", "material_kind", "edge_kind"):
+        if typ == "text":
             w.setMinimumWidth(220)
+        if typ in ("enum", "material_kind", "edge_kind"):
+            # as wide as the longest choice, not the whole page (user
+            # 2026-12-23: huge dropdowns with short texts)
+            w.setMinimumWidth(120)
+            w.setSizeAdjustPolicy(QtWidgets.QComboBox.AdjustToContents)
+            w.setSizePolicy(QtWidgets.QSizePolicy.Maximum, QtWidgets.QSizePolicy.Fixed)
+        if typ == "file":
+            w.setMinimumWidth(420)
+        if entry[0].startswith("edge_band.") and entry[0].endswith(".decor"):
+            w.setPlaceholderText(_tr("like the board"))
         w.setObjectName("field_" + entry[0])
         if entry[0].startswith(("materials.", "edge_band.")) and entry[0].endswith(".decor"):
             # suggestions from decors already used (D184), free text stays
@@ -658,7 +765,7 @@ class SettingsDialog(QtWidgets.QDialog):
                         "drawers", "drawer_bottom")]
             more += [ES.get(f"edge_band.{k}.decor", "") for k in
                         ("front", "back", "top", "bottom", "fronts")]
-            c = QtWidgets.QCompleter(part_material.decors(listen, more, egger=True), w)
+            c = QtWidgets.QCompleter(part_material.decors(listen, more, catalogs=True), w)
             c.setCaseSensitivity(QtCore.Qt.CaseInsensitive)
             c.setFilterMode(QtCore.Qt.MatchContains)
             w.setCompleter(c)
@@ -711,6 +818,14 @@ class SettingsDialog(QtWidgets.QDialog):
                 grid.addWidget(self._connector_table(key), row, 0, 1, 3)
                 row += 1
                 continue
+            if fields == _MATERIAL_TABLE:
+                grid.addWidget(self._material_table(key), row, 0, 1, 4)
+                row += 1
+                continue
+            if fields == _CATALOGS:
+                grid.addWidget(self._catalogs_row(), row, 0, 1, 3)
+                row += 1
+                continue
             for entry in fields:
                 # a list = fields that belong together, in ONE row (user 2026-11-12); the
                 # row's label = first field, the others with their short label in front
@@ -748,8 +863,10 @@ class SettingsDialog(QtWidgets.QDialog):
                         self._reset[pf] = button
                     grid.addWidget(button, row, 2)
                 for e, w in zip(parts, widgets):
-                    self._fields[e[0]] = w
-                    self._side_from[e[0]] = key
+                    for pf in [e[0]] + (list(e[3]) if e[2] == "length_multi" else []):
+                        # one field for several paths (the cabinet's edge thickness)
+                        self._fields[pf] = w
+                        self._side_from[pf] = key
                     if watcher is not None:
                         watcher.watch(w, e[0])
                 if watcher is not None:
@@ -765,6 +882,33 @@ class SettingsDialog(QtWidgets.QDialog):
         scroll.setWidget(content)
         scroll.setObjectName("side_" + key)
         return scroll
+
+    def _catalogs_row(self):
+        """Which catalogs are shown, and a button to the catalog window (it
+        saves on its own, like the stock)."""
+        import catalog
+        box = QtWidgets.QWidget()
+        hb = QtWidgets.QHBoxLayout(box)
+        hb.setContentsMargins(0, 0, 0, 0)
+        lbl = QtWidgets.QLabel("")
+        lbl.setObjectName("catalogs_shown")
+        lbl.setWordWrap(True)
+
+        def show():
+            names = [c["name"] for c in catalog.shown()]
+            lbl.setText(_tr("Shown: {0}").format(", ".join(names)) if names else _tr("No catalog shown."))
+        show()
+        btn = QtWidgets.QPushButton(_tr("Catalogs …"))
+        btn.setObjectName("catalogs_open")
+
+        def open_():
+            import catalog_dialog
+            catalog_dialog.CatalogDialog(self).exec_()
+            show()
+        btn.clicked.connect(open_)
+        hb.addWidget(lbl, 1)
+        hb.addWidget(btn)
+        return box
 
     def _connector_table(self, key):
         """At the top the type, below one row per size of this type (user
@@ -912,6 +1056,303 @@ class SettingsDialog(QtWidgets.QDialog):
             self._verb_stack.addWidget(tab)
         return box
 
+    # ── Material page (user 2026-12-22, plan zuschnitt-r3.md M1-M9) ───────
+
+    def _material_decors(self):
+        """Decor list of the page: own decors, decors already used, catalogs."""
+        # every cabinet's parts list: read once while the dialog is open
+        # (a big project took seconds per row, 2026-12-25)
+        if getattr(self, "_used_decors", None) is None:
+            self._used_decors = part_material.decors(
+                [getattr(o, "BuildList", "") for d in FreeCAD.listDocuments().values()
+                 for o in d.Objects if getattr(o, "BuildList", "")])
+        own = [d["name"] for d in part_material.own_decors(self._current)]
+        # a veneer / solid wood row's "decor" is its wood: not offered as a decor
+        more = self._used_decors + own + [ES.get(f"materials.{r['key']}.decor", "") for r in material_page.ROWS
+                                          if not part_material.has_wood(ES.get(f"materials.{r['key']}.board", ""))]
+        return part_material.decors([], more, catalogs=True)
+
+    def _material_table(self, key):
+        """One row per part type (material_page.ROWS); every cell writes the
+        settings path ROWS names for it, like any field of the dialog."""
+        box = QtWidgets.QWidget()
+        box.setObjectName("material_table")
+        vb = QtWidgets.QVBoxLayout(box)
+        vb.setContentsMargins(0, 0, 0, 0)
+
+        def remember(path, w):
+            if isinstance(w, QtWidgets.QWidget) and not w.objectName():
+                w.setObjectName("field_" + path)
+            self._fields[path] = w
+            self._side_from[path] = key
+
+        # lists edited in the two windows, saved like fields
+        kinds = material_page.ListValue(part_material.kind_name, box)
+        remember("materials.kinds", kinds)
+        import edge_band
+        edge_kinds = material_page.ListValue(edge_band.kind_name, box)
+        remember("edge_band.kinds", edge_kinds)
+        own = material_page.ListValue(parent=box)
+        remember(material_page.OWN_DECORS, own)
+        for w in (kinds, edge_kinds):
+            w.changed.connect(self._kinds_new)
+        vb.addWidget(kinds)
+        vb.addWidget(edge_kinds)
+        vb.addWidget(own)
+
+        top = QtWidgets.QHBoxLayout()
+        lbl = QtWidgets.QLabel(_tr("Standard carrier:"))
+        carrier = self._field_widget((material_page.CARRIER, "", "material_kind"))
+        carrier.setMinimumWidth(160)
+        carrier.setToolTip(_tr("Picking a decor on a row without a carrier puts this carrier there."))
+        remember(material_page.CARRIER, carrier)
+        top.addWidget(lbl)
+        top.addWidget(carrier)
+        top.addSpacing(20)
+        b_kinds = QtWidgets.QPushButton(_tr("Board kinds …"))
+        b_kinds.setObjectName("material_kinds_button")
+        b_kinds.clicked.connect(lambda: self._kinds_window("materials.kinds"))
+        b_edges = QtWidgets.QPushButton(_tr("Edge kinds …"))
+        b_edges.setObjectName("edge_kinds_button")
+        b_edges.clicked.connect(lambda: self._kinds_window("edge_band.kinds"))
+        top.addWidget(b_kinds)
+        top.addWidget(b_edges)
+        top.addStretch(1)
+        vb.addLayout(top)
+        self._such_index.append((key, _such_norm(lbl.text()), lbl, None))
+
+        # one panel per row: name, summary, "Change" opens the form; the
+        # block (Platte + Kanten) is the same as in the editor (user 2026-12-24)
+        decors = self._material_decors()
+        self._decor_boxes = []
+        self._material_panels = {}
+        self._blocks = {}
+        import feature_switches
+        import edge_band
+        layers_on = feature_switches.at("layers")
+        self._sheets_fn = sheets = lambda: {"decors": {d["name"].lower(): d["grain"] for d in part_material.own_decors(self._current)},
+                          "boards": self._current("cutting.boards") or {}}
+        self._row_specs = {}
+        self._board_gets = {}
+        for row in material_page.ROWS:
+            cat = row["key"]
+            panel = material_page.RowPanel(row["label"])
+            panel.setObjectName(f"material_row_{cat}")
+            self._material_panels[cat] = panel
+            vb.addWidget(panel)
+            self._such_index.append((key, _such_norm(row["label"]), panel.name, None))
+            paths = []
+            pv = {}
+
+            def hold(path, pv=pv, paths=paths):
+                w = material_page.PathValue(box)
+                remember(path, w)
+                pv[path] = w
+                paths.append(path)
+                return w
+            for k in ("kind", "decor", "board", "layer"):
+                hold(f"materials.{cat}.{k}")
+            follows = [part_material.LIKE_CABINET, part_material.LIKE_FRONTS] if cat in part_material.FOLLOWS else []
+
+            def board_get(cat=cat, pv=pv):
+                v = {k: pv[f"materials.{cat}.{k}"].value() for k in ("kind", "decor", "board", "layer")}
+                v = {k: x for k, x in v.items() if x not in (None, "", {})}
+                if not v.get("kind") and v.get("board") != "solid":
+                    v["kind"] = self._current(material_page.CARRIER) or ""
+                return v
+            self._board_gets[cat] = board_get
+            # thickness: with a Belag the field shows the carrier (layers.py, QH1)
+            lay_now = (lambda cat=cat, pv=pv: (pv[f"materials.{cat}.layer"].value() or {})
+                       if self._board_kind(cat) in ("hpl", "veneer") else {})
+            if row["thickness"] and layers_on:
+                th = material_page.LayerThickness(lay_now, box)
+                th.hide()
+                th.setObjectName("field_" + row["thickness"])
+                remember(row["thickness"], th)
+                paths.append(row["thickness"])
+                pv[f"materials.{cat}.layer"].changed.connect(th.layer_changed)
+            elif row["thickness"]:
+                th = self._field_widget((row["thickness"], "", "length"))
+                remember(row["thickness"], th)
+                paths.append(row["thickness"])
+            else:
+                th = QtWidgets.QLabel(row["like"])
+                th.setStyleSheet("color: #666;")
+            grain = self._field_widget((row["grain"], "", "enum", row["grains"]))
+            remember(row["grain"], grain)
+            paths.append(row["grain"])
+
+            edges = []
+            for side, label, ps in row["edges"] or []:
+                for pth in ps.values():
+                    hold(pth)
+
+                def e_get(ps=ps, pv=pv):
+                    v = {k: pv[p_].value() for k, p_ in ps.items()}
+                    th_ = float(v.get("thickness") or 0)
+                    if "active" not in ps:
+                        v["active"] = th_ > 0
+                    if ps.get("decor") == material_page.EDGE_FRONT:
+                        v["decor"] = "" if v.get("decor") in (None, "", "board") else v["decor"]
+                    return v, None
+
+                def e_set(v, ps=ps, pv=pv):
+                    v = dict(v or {})
+                    if "active" not in ps and not v.get("active"):
+                        v["thickness"] = 0.0
+                    if ps.get("decor") == material_page.EDGE_FRONT:
+                        v["decor"] = v.get("decor") or "board"
+                    for k, p_ in ps.items():
+                        pv[p_].put(v.get(k, False if k == "active" else ("" if k in ("kind", "decor") else 0.0)))
+                edges.append((side, label, e_get, e_set))
+            # the block (Platte + Kanten) is built when the row is opened
+            # (speed, user 2026-12-25: ~300 widgets for closed rows)
+            self._row_specs[cat] = {"row": row, "panel": panel, "pv": pv, "follows": follows, "th": th,
+                                    "grain": grain, "edges": edges}
+            panel.button.toggled.connect(lambda on, c=cat: on and self._block(c))
+            for w in pv.values():
+                w.changed.connect(lambda c=cat: self._block_soon(c))
+            paths = [pf for pf in paths if factory(pf) is not None]
+            button = self._reset_button(paths)
+            self._reset_rows.append((button, paths))
+            panel.tail.addWidget(button)
+        hint = QtWidgets.QLabel(_tr(
+            "Grain: the direction a part has when the sheet has grain. Whether a sheet has grain comes from "
+            "your own decor (Maserung chosen when added; an unknown decor has grain), or without a decor from the sheet list (Cut list page). "
+            "Edge band decor: like the board, the cabinet front edge can differ. Which cabinet edges are banded: Cabinet page. A cabinet or a single part can differ in the editor."))
+        hint.setWordWrap(True)
+        hint.setStyleSheet("color: #666;")
+        vb.addWidget(hint)
+        QtCore.QTimer.singleShot(0, self._grain_notes_new)
+        return box
+
+    def _own_decor(self, decor, text):
+        """Add an own decor (name + Maserung of the sheet, M4); it is offered
+        on every row right away."""
+        dlg = material_page.OwnDecorDialog(text, self)
+        if dlg.exec_() != QtWidgets.QDialog.Accepted or not dlg.entry()["name"]:
+            decor.set_(getattr(decor, "_last", "") if text else decor.value())
+            return
+        e = dlg.entry()
+        own = self._fields[material_page.OWN_DECORS]
+        value = [d for d in own.value() if str(d.get("name", "")).lower() != e["name"].lower()] + [e]
+        own.set_(value)
+        for box in self._decor_boxes:
+            box.set_decors(self._material_decors_with(value))
+        decor.set_(e["name"])
+
+    def _material_decors_with(self, own):
+        names = [d["name"] for d in own]
+        rest = [d for d in self._material_decors() if d.lower() not in {n.lower() for n in names}]
+        return sorted(names, key=str.lower) + rest
+
+    def _kinds_window(self, path):
+        """Plattenarten… / Kantenarten… (M8): tick list + own kinds; the
+        board kinds also list the own decors to remove them."""
+        import edge_band
+        w = self._fields[path]
+        if path == "materials.kinds":
+            # the carriers / raw boards; solid wood is a Plattenart (user 2026-12-24)
+            dlg = material_page.KindsDialog(_tr("Board kinds"),
+                                            [k for k in part_material.KIND_NAMES if k != "solid_wood"],
+                                            part_material.kind_name, [k for k in w.value() if k != "solid_wood"],
+                                            own_decors=self._fields[material_page.OWN_DECORS].value(),
+                                            parent=self)
+        else:
+            dlg = material_page.KindsDialog(_tr("Edge kinds"), list(edge_band.KIND_NAMES),
+                                            edge_band.kind_name, w.value(), parent=self)
+        dlg.setObjectName("kinds_dialog")
+        self._kinds_dlg = dlg
+        if dlg.exec_() != QtWidgets.QDialog.Accepted:
+            return
+        w.set_(dlg.value())
+        own = dlg.own_decors()
+        if own is not None:
+            self._fields[material_page.OWN_DECORS].set_(own)
+            for box in self._decor_boxes:
+                box.set_decors(self._material_decors_with(own))
+        self._grain_notes_new()
+
+    def _grain_notes_new(self, *_):
+        """The Material rows again (board, grain "ohne", edges, notes)."""
+        for cat in list(getattr(self, "_blocks", {})):
+            self._block_new(cat, summary=False)
+        self._material_summaries()
+
+    def _block(self, cat):
+        """The block of a Material row, built on first use (opening the row,
+        tools): BoardFields, the edge lines and material_page.RowBlock."""
+        b = self._blocks.get(cat)
+        if b is not None:
+            return b
+        import edge_band
+        sp = self._row_specs[cat]
+        row, panel, pv = sp["row"], sp["panel"], sp["pv"]
+        decors = self._material_decors_with(self._current(material_page.OWN_DECORS) or [])
+        board = material_page.BoardFields(decors, self._current("materials.kinds") or [], sp["follows"])
+        board.decor.setObjectName(f"field_materials.{cat}.decor")
+        board.board.setObjectName(f"board_kind_{cat}")
+        board.carrier.setObjectName(f"board_carrier_{cat}")
+        board.layer.setObjectName(f"board_layer_{cat}")
+        self._decor_boxes.append(board.decor)
+        board.own_wanted.connect(lambda text, d=board.decor: self._own_decor(d, text))
+
+        def board_set(v):
+            v = v or {}
+            for k in ("kind", "decor", "board"):
+                pv[f"materials.{cat}.{k}"].put(v.get(k, ""))
+            pv[f"materials.{cat}.layer"].put(v.get("layer") or {})
+        board.changed.connect(board_set)
+        board.set_state(self._board_gets[cat](), None)
+        ek = self._current("edge_band.kinds") or list(edge_band.KIND_NAMES)
+        lines = []
+        for side, label, e_get, e_set in sp["edges"]:
+            fb = (lambda: self._board_kind("fronts")) if side == row.get("like_fronts") else None
+            ln = material_page.EdgeRow(label, e_get, e_set, board.board_kind, decors, ek,
+                                       like_fronts=side == row.get("like_fronts"),
+                                       front_board=fb, name=f"set_{cat}_{side}")
+            lines.append(ln)
+            self._decor_boxes.append(ln.decor)        # an own decor shows here too
+        sp["th"].show()
+        block = material_page.RowBlock(row, panel, board, sp["th"], sp["grain"], lines, self._sheets_fn)
+        self._blocks[cat] = block
+        block.refresh()
+        return block
+
+    def _block_soon(self, cat):
+        """A value of a row changed: its block and the summaries once, after
+        the current change (many paths change together)."""
+        pend = self.__dict__.setdefault("_blocks_pending", set())
+        if not pend:
+            QtCore.QTimer.singleShot(0, self._blocks_due)
+        pend.add(cat)
+
+    def _blocks_due(self):
+        pend, self._blocks_pending = self.__dict__.get("_blocks_pending", set()), set()
+        try:
+            for cat in pend:
+                self._block_new(cat, summary=False)
+            self._material_summaries()
+        except RuntimeError:
+            pass
+
+    def _block_new(self, cat, summary=True):
+        """One Material row from the dialog's values (user 2026-12-24); a
+        change of the fronts also concerns the cabinet front edge."""
+        b = getattr(self, "_blocks", {}).get(cat)
+        if b is None:
+            return
+        try:
+            b.board.kinds = list(self._current("materials.kinds") or [])
+            b.board.set_state(self._board_gets[cat](), None)
+            b.refresh()
+            if cat == "fronts" and "cabinet" in self._blocks:
+                self._blocks["cabinet"].refresh()
+        except RuntimeError:
+            return
+        if summary:
+            self._material_summaries()
+
     def show_connector_typ(self, typ):
         self._verb_typ.setCurrentIndex(connector_catalog.TYPES_LIST.index(typ))
 
@@ -971,6 +1412,8 @@ class SettingsDialog(QtWidgets.QDialog):
 
     def _reset_state(self, *_):
         self._kinds_state()
+        self._grain_notes_new()
+        self._material_summaries()
         for path, button in self._reset.items():
             start = self._differs_from(path)
             button.setVisible(start)
@@ -979,6 +1422,36 @@ class SettingsDialog(QtWidgets.QDialog):
                     self._factory(path)))
         for button, paths in self._reset_rows:
             button.setVisible(any(self._differs_from(p) for p in paths))
+
+    def _board_kind(self, cat):
+        """The Plattenart of a Material row as it stands in the dialog."""
+        b = getattr(self, "_blocks", {}).get(cat)
+        if b is not None:
+            return b.board.board_kind()
+        sp = getattr(self, "_row_specs", {}).get(cat)
+        return material_page.board_shown(self._board_gets[cat](), sp["follows"])["board"] if sp else "raw"
+
+    def _material_summaries(self):
+        """The summary line of every Material row from the current fields
+        (a row not opened yet: from its values, material_page.row_summary)."""
+        for cat, sp in getattr(self, "_row_specs", {}).items():
+            try:
+                b = self._blocks.get(cat)
+                if b is not None:
+                    items = b.summary()
+                else:
+                    v = material_page.board_shown(self._board_gets[cat](), sp["follows"])
+                    row = sp["row"]
+                    has = part_material.board_has_grain(v["board"], v.get("kind", ""), v.get("decor", ""),
+                                                        self._sheets_fn())
+                    lines = None if not row["edges"] else [
+                        (label, dict({"active": False, "thickness": 0.0, "kind": "", "decor": ""},
+                                     **e_get()[0])) for _s, label, e_get, _e in sp["edges"]]
+                    items = material_page.row_summary(row, v, sp["th"].value() if row["thickness"] else 0,
+                                                      sp["grain"].currentText(), has, lines)
+                self._material_panels[cat].set_summary(items)
+            except RuntimeError:
+                pass
 
     def _reset_to_default(self, paths):
         for p in paths:
@@ -991,7 +1464,7 @@ class SettingsDialog(QtWidgets.QDialog):
         w = self._fields[path]
         if isinstance(w, _Choice):
             return
-        if isinstance(w, (_ListField, _BoardField)):
+        if isinstance(w, (_ListField, _BoardField, _Custom)):
             w.changed.connect(self._reset_state)
             return
         if isinstance(w, QtWidgets.QComboBox):
@@ -1104,10 +1577,17 @@ class SettingsDialog(QtWidgets.QDialog):
     def _kinds_new(self):
         """The choice "Art" follows its list (material kinds or edge kinds); a
         chosen kind no longer in the list stays."""
+        import edge_band
         boards = self._fields.get("cutting.boards")
         kinds_list = self._fields.get("materials.kinds")
         if isinstance(boards, _BoardField) and kinds_list is not None:
             boards.kinds_set(kinds_list.value())
+        lst = self._fields.get("edge_band.kinds")
+        for b in getattr(self, "_blocks", {}).values():
+            for r in (b.edges.rows if b.edges is not None else []):
+                if lst is not None:
+                    r.set_kinds(lst.value())
+        self._grain_notes_new()
         for key, fields in self._kind_fields.items():
             list_ = self._fields.get(key)
             if list_ is None:
@@ -1124,7 +1604,7 @@ class SettingsDialog(QtWidgets.QDialog):
                 w.blockSignals(False)
 
     def _value(self, w):
-        if isinstance(w, (_Choice, _ListField, _BoardField)):
+        if isinstance(w, (_Choice, _ListField, _BoardField, _Custom)):
             return w.value()
         if isinstance(w, QtWidgets.QComboBox):
             # entries with data (connector table): the key, not the displayed text
@@ -1137,9 +1617,9 @@ class SettingsDialog(QtWidgets.QDialog):
         return w.value()
 
     def _set_value(self, w, value):
-        if isinstance(w, (_Choice, _ListField, _BoardField)):
+        if isinstance(w, (_Choice, _ListField, _BoardField, _Custom)):
             w.set_(value)
-            if isinstance(w, _ListField):
+            if isinstance(w, (_ListField, material_page.ListValue)):
                 self._kinds_new()
         elif isinstance(w, QtWidgets.QComboBox):
             idx = w.findData(value)
@@ -1226,6 +1706,13 @@ class SettingsDialog(QtWidgets.QDialog):
 
         data["_configured"] = True
         ES.save(data)
+        if material_page.OWN_DECORS in changed_paths:
+            # an own decor's colour in 3D (user 2026-12-24): no rebuild
+            try:
+                import cabinet_feature
+                cabinet_feature.recolor_all()
+            except Exception:
+                pass
 
         if cabinets:
             for o in cabinets:
@@ -1246,6 +1733,19 @@ class SettingsDialog(QtWidgets.QDialog):
                 doc.recompute()
             finally:
                 QtWidgets.QApplication.restoreOverrideCursor()
+        gripped = []
+        if doc is not None and any(p.startswith("grips.") for p in changed_paths):
+            # grip values are read when building: rebuild the cabinets that
+            # have a grip (user 2026-12-21: existing ones kept the old radius)
+            gripped = [o for o in doc.Objects if '"front_grip' in str(getattr(o, "InteriorData", ""))]
+        if gripped:
+            for o in gripped:
+                o.touch()
+            QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)
+            try:
+                doc.recompute()
+            finally:
+                QtWidgets.QApplication.restoreOverrideCursor()
         if changed_paths and doc is not None:
             n_obj, n_field = ES.sync_document(doc, changed_paths)
             if n_obj:
@@ -1255,7 +1755,7 @@ class SettingsDialog(QtWidgets.QDialog):
                     _tr("{0} object(s) in this file updated ({1} field(s)). Values you changed on the object "
                         "itself stay."
                             ).format(n_obj, n_field))
-        if cabinets:
+        if cabinets or gripped:
             # an open "Korpus bearbeiten" shows the rebuild right away (user
             # 2026-11-25: only after closing and opening)
             import cabinet_editor

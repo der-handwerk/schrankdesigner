@@ -69,20 +69,22 @@ def build_filler_shapes(obj):
     shapes = []
     parts  = []
 
+    # edge band per the Material page row "Fillers" (row_edges.py, M7/M9):
+    # core + bands = the filler's size
+    import row_edges
+    ctx = row_edges.context(obj)
+
+    def add(part_id, box, label):
+        for bx, p in row_edges.build(part_id, box, label, "filler", ctx):
+            shapes.append(_box(*bx))
+            parts.append(p)
+
     if left:
-        shapes.append(_box(-pb_l, 0, bottom_z,  pb_l, ps, h))
         # L=height, B=filler width, D=filler thickness
-        parts.append({"label": _tr("Filler left"), "type": "filler", "part_id": "filler_left",
-                      "l": round(h, 1), "b": round(pb_l, 1), "d": round(ps, 1),
-                      "bounds": edge_band.axis_parallel_frame(-pb_l, 0, bottom_z, pb_l, ps, h),
-                      "shape": "board"})
+        add("filler_left", (-pb_l, 0, bottom_z, pb_l, ps, h), _tr("Filler left"))
 
     if right:
-        shapes.append(_box(b, 0, bottom_z,  pb_r, ps, h))
-        parts.append({"label": _tr("Filler right"), "type": "filler", "part_id": "filler_right",
-                      "l": round(h, 1), "b": round(pb_r, 1), "d": round(ps, 1),
-                      "bounds": edge_band.axis_parallel_frame(b, 0, bottom_z, pb_r, ps, h),
-                      "shape": "board"})
+        add("filler_right", (b, 0, bottom_z, pb_r, ps, h), _tr("Filler right"))
 
     if top:
         x_start = -pb_l if left  else 0
@@ -91,12 +93,7 @@ def build_filler_shapes(obj):
         x_start, x_end = side_length.x_between_sides(
             obj, x_start, x_end, lambda side: side_length.extension(obj, side)[1] > 0)
         top_b  = x_end - x_start
-
-        shapes.append(_box(x_start, 0, bottom_z + h,  top_b, ps, pb))
         # L=width, B=filler width, D=filler thickness
-        parts.append({"label": _tr("Filler top"), "type": "filler", "part_id": "filler_top",
-                      "l": round(top_b, 1), "b": round(pb, 1), "d": round(ps, 1),
-                      "bounds": edge_band.axis_parallel_frame(x_start, 0, bottom_z + h, top_b, ps, pb),
-                      "shape": "board"})
+        add("filler_top", (x_start, 0, bottom_z + h, top_b, ps, pb), _tr("Filler top"))
 
     return shapes, parts

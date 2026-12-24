@@ -28,9 +28,21 @@ BACK_PANEL = {"applied": _tr("Applied"), "rebated": _tr("Rebated"), "grooved": _
 # cabinet grain runs relative to each part's banded edge
 # how sizes of divider boards/partitions and fixed shelves are entered
 # (user 2026-12-14): clear between boards, or from the outside of the cabinet
+# grips (grips.py, user 2026-12-20)
+GRIP_KIND = {"none": _tr("None"), "edge": _tr("At the edge"), "round": _tr("Round")}
+GRIP_EDGE = {"top": _tr("Top"), "bottom": _tr("Bottom"), "left": _tr("Left"), "right": _tr("Right")}
+GRIP_LEAD = {"45": "45°", "90": "90°", "s": _tr("S-curve")}
+GRIP_CORNER = {"top_left": _tr("Top left"), "top_right": _tr("Top right"),
+               "bottom_left": _tr("Bottom left"), "bottom_right": _tr("Bottom right")}
 MEASURE_REF = {"clear": _tr("Clear dimension"), "carcass": _tr("From the cabinet edge")}
-GRAIN_EDGE = {"none": _tr("None"), "along": _tr("Along"), "across": _tr("Across")}
-GRAIN_BACK = {"none": _tr("None"), "vertical": _tr("Vertical"), "horizontal": "Horizontal"}
+# direction of a part on a sheet with grain (user 2026-12-23): a direction
+# first, "any" (stored "none") = the part may turn (hidden parts, saves sheet)
+GRAIN_EDGE = {"along": _tr("Along"), "across": _tr("Across"), "none": _tr("Any (may turn)")}
+GRAIN_BACK = {"vertical": _tr("Vertical"), "horizontal": "Horizontal", "none": _tr("Any (may turn)")}
+GRAIN_PLINTH = {"horizontal": "Horizontal", "vertical": _tr("Vertical"), "none": _tr("Any (may turn)")}
+# decor of the cabinet front edge (user 2026-12-23): like the board, like the
+# fronts, or a decor from the list (material_page.FrontEdgeBox)
+EDGE_FRONT = {"board": _tr("like the board"), "fronts": _tr("like the fronts")}
 GRAIN_FRONT = {"vertical": _tr("Vertical"), "horizontal": "Horizontal"}
 
 FILLER_KIND = {"none": _tr("None"), "filler": _tr("Filler"), "front_filler": _tr("Front filler")}
@@ -42,6 +54,9 @@ ATTACH_Z_MODE = {"relative": _tr("Relative"), "absolute": _tr("Absolute")}
 ROOF_SLOPE_LID = {"sloped": _tr("Sloped"), "straight_filler": _tr("Straight + front filler")}
 
 PLINTH_KIND = {"none": _tr("None", "plinth"), "plinth_front": _tr("Plinth panel"), "feet": _tr("Plastic feet")}
+# how the worktop is made (worktop_make.py, user 2026-12-22)
+WORKTOP_MAKE = {"board": _tr("Board with edge band"), "catalog": _tr("Worktop (catalog)"),
+                "glued_panel": _tr("Glued panel (bought)"), "solid_glued": _tr("Solid wood, glued up")}
 
 MOUNTING_PLATE = {"cross": _tr("Cross plate"), "linear": "Linear"}
 DOOR_POSITION = {"overlay": _tr("Overlay"), "inset": _tr("Inset", "door")}

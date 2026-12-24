@@ -823,8 +823,16 @@ def apply(obj, parts, warn=None):
             boards.append(new)     # with band: the strips end below both
             out.append((sh, p) if abs(new.Volume - sh.Volume) < 0.5 else (new, enter(sh, new, p)))
             continue
-        is_strip = p.get("type") == "filler"
-        strip_top_ = is_strip and str(p.get("part_id") or "").endswith("filler_top")
+        pid_ = str(p.get("part_id") or "")
+        if p.get("type") == "lipping" and pid_.endswith("filler_top"):
+            # edge band of a filler on top (row_edges, M7): it follows the
+            # strip's mitre and kink, noted as an edge of the strip, no strip
+            # of its own (like the front band of a sloped top)
+            continue
+        # a side filler's band strip goes up to the ceiling like its filler
+        is_strip = p.get("type") == "filler" or (
+            p.get("type") == "lipping" and pid_.startswith(("filler_", "front_filler_")))
+        strip_top_ = is_strip and pid_.endswith("filler_top")
         if strip_top_ and strip_g is not None:
             # straight + sloped piece with a mitre (user 2026-11-17)
             pieces = _strip_mitre(sh, p, c0, gx, gy)

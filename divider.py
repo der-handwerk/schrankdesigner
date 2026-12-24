@@ -54,7 +54,10 @@ def resolve_equal(node, bounds):
     a0, a1, k0, k1 = _axis(div, bounds)
     n = count(div)
     if n:
-        div["lw_a"] = round(max(1.0, (a1 - a0 - (n - 1) * thickness) / n), 1)
+        # exact, not rounded to 0.1 one after another: otherwise the last
+        # part took the rest (476.2 / 476.3) and equal parts differed in the
+        # cut list (user 2026-12-22); lists and drawings round when shown
+        div["lw_a"] = round(max(1.0, (a1 - a0 - (n - 1) * thickness) / n), 6)
         div["lw_b"] = None
         div.pop("lw_input", None)
     else:

@@ -18,7 +18,7 @@ _tr = i18n.translator("part_groups")
 # door lippings, front panels, hinge rows): "piece" in the build list
 PIECES = ("drawer_side", "drawer_front_wall", "drawer_back_wall", "drawer_front_piece",
           "drawer_back_piece", "drawer_bottom", "door_lipping_side", "door_lipping_cross",
-          "door", "drawer_front", "inner_drawer_front", "hardware")
+          "door", "drawer_front", "inner_drawer_front", "hardware", "grip_insert")
 
 # rows without board size (counted in parts_list.hardware)
 HARDWARE_TYPES = ("hardware_item", "connectors")
@@ -41,6 +41,7 @@ NAMES = {
     "front_filler_top": _tr("Front filler top"),
     "door": _tr("Door"),
     "drawer_front": _tr("Drawer front"),
+    "grip_insert": _tr("Grip insert"),
     "inner_drawer_front": _tr("Inner drawer front"),
     "lipping": _tr("Lipping"),
     "door_lipping_side": _tr("Door lipping side"),
@@ -124,7 +125,7 @@ _CATEGORY = {
     "plinth": ("plinth_foot", "plinth_panel", "board_plinth"),
     "cover_panels": ("cover_panel", "board_cover_panel"),
     "fillers": ("filler", "filler_top", "front_filler", "front_filler_top", "board_filler"),
-    "fronts": ("door", "drawer_front", "board_front"),
+    "fronts": ("door", "drawer_front", "board_front", "grip_insert"),
     "cabinet_lipping": ("lipping",),
     "front_lipping": ("door_lipping_side", "door_lipping_cross"),
     # the inner drawer front stand-in (no drawer system set) is what the
@@ -202,6 +203,9 @@ def material_path(key):
         return None              # plastic feet: no board
     if cat == "drawers":
         return "materials.drawer_bottom" if key == "drawer_bottom" else "materials.drawers"
+    if key in ("front_filler", "front_filler_top"):
+        # own row on the Material page (user 2026-12-22, M1)
+        return "materials.front_fillers"
     if cat == "spacers":
         # like the drawer frame, default solid wood (user 2026-11-15)
         return "materials.drawers"

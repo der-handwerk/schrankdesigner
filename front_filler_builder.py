@@ -89,22 +89,24 @@ def build_front_filler_shapes(obj):
     # side front fillers end shorter by the overlap if top is active (top rests there)
     side_h = h - overlap if top else h
 
+    # edge band per the Material page row "Front fillers" (row_edges.py,
+    # M7/M9): core + bands = the front filler's size
+    import row_edges
+    ctx = row_edges.context(obj)
+
+    def add(part_id, box, label):
+        for bx, p in row_edges.build(part_id, box, label, "filler", ctx):
+            shapes.append(_box(*bx))
+            parts.append(p)
+
     if left:
         x0 = -outer_l
-        shapes.append(_box(x0, y0, bottom_z,  fpl_b_l, fpl_s, side_h))
         # L=height, B=front filler width, D=front filler thickness
-        parts.append({"label": _tr("Front filler left"), "type": "filler", "part_id": "front_filler_left",
-                      "l": round(side_h, 1), "b": round(fpl_b_l, 1), "d": round(fpl_s, 1),
-                      "bounds": edge_band.axis_parallel_frame(x0, y0, bottom_z, fpl_b_l, fpl_s, side_h),
-                      "shape": "board"})
+        add("front_filler_left", (x0, y0, bottom_z, fpl_b_l, fpl_s, side_h), _tr("Front filler left"))
 
     if right:
         x0 = b - overlap
-        shapes.append(_box(x0, y0, bottom_z,  fpl_b_r, fpl_s, side_h))
-        parts.append({"label": _tr("Front filler right"), "type": "filler", "part_id": "front_filler_right",
-                      "l": round(side_h, 1), "b": round(fpl_b_r, 1), "d": round(fpl_s, 1),
-                      "bounds": edge_band.axis_parallel_frame(x0, y0, bottom_z, fpl_b_r, fpl_s, side_h),
-                      "shape": "board"})
+        add("front_filler_right", (x0, y0, bottom_z, fpl_b_r, fpl_s, side_h), _tr("Front filler right"))
 
     if top:
         z_top      = bottom_z + h - overlap
@@ -117,12 +119,7 @@ def build_front_filler_shapes(obj):
         x_start     = -outer_l if left else (-fpl_b_l if pl_left else 0)
         x_end       = b + outer_r if right else (b + fpl_b_r if pl_right else b)
         top_width = x_end - x_start
-
-        shapes.append(_box(x_start, y0, z_top,  top_width, fpl_s, fpl_b))
         # L=width, B=front filler width, D=front filler thickness
-        parts.append({"label": _tr("Front filler top"), "type": "filler", "part_id": "front_filler_top",
-                      "l": round(top_width, 1), "b": round(fpl_b, 1), "d": round(fpl_s, 1),
-                      "bounds": edge_band.axis_parallel_frame(x_start, y0, z_top, top_width, fpl_s, fpl_b),
-                      "shape": "board"})
+        add("front_filler_top", (x_start, y0, z_top, top_width, fpl_s, fpl_b), _tr("Front filler top"))
 
     return shapes, parts

@@ -61,12 +61,13 @@ class CmdCabinetNew:
             # editor opens (user-confirmed).
             return
         if reference is None:
-            # placed freely: which kind (cabinet_kinds.py, own start values)
-            kind = self._ask_kind()
-            if kind is None:
+            # placed freely: sizes and kind (cabinet_kinds.py, own start values)
+            asked = self._ask_new()
+            if asked is None:
                 return
+            kind, sizes = asked
         else:
-            kind = result["kind"]
+            kind, sizes = result["kind"], {}
 
         # New (E7, D20): the cabinet is created right away with the default
         # values (or those of the template), then the editor opens. Everything
@@ -172,6 +173,13 @@ class CmdCabinetNew:
                 if worktop.join_pl(new):
                     doc.recompute()
         elif new is not None:
+            if kind is None:
+                # own sizes: a plain standing cabinet, nothing else (user
+                # 2026-12-21: to build a sideboard or a wardrobe from)
+                for prop, value in dict(sizes, PlinthKind="none", KitchenFollows=False,
+                                        TopKind="board").items():
+                    setattr(new, prop, value)
+                doc.recompute()
             model.kitchen_start(new)          # height from the kitchen (point 4)
             if kind == "wall":
                 # hangs freely: its underside at the kitchen's hang height
@@ -205,43 +213,16 @@ class CmdCabinetNew:
 
     _last_kind = "base"
 
-    def _ask_kind(self):
-        """Kind of a freely placed new cabinet: base, tall or wall cabinet.
-        The last choice is preselected (Enter takes it). None = cancelled."""
-        try:
-            from PySide2 import QtWidgets
-        except ImportError:
-            from PySide6 import QtWidgets
-        tr = i18n.translator("commands")
-        dlg = QtWidgets.QDialog(FreeCADGui.getMainWindow())
-        dlg.setWindowTitle(tr("New cabinet"))
-        vbox = QtWidgets.QVBoxLayout(dlg)
-        grp = QtWidgets.QGroupBox(tr("Kind"))
-        vbox.addWidget(grp)
-        row = QtWidgets.QHBoxLayout(grp)
-        group = QtWidgets.QButtonGroup(dlg)
-        buttons = {}
-        for key, text in (("base", tr("Base cabinet")), ("tall", tr("Tall cabinet")),
-                          ("wall", tr("Wall cabinet"))):
-            rb = QtWidgets.QRadioButton(text)
-            rb.setObjectName("kind_" + key)
-            group.addButton(rb)
-            row.addWidget(rb)
-            buttons[key] = rb
-        buttons.get(CmdCabinetNew._last_kind, buttons["base"]).setChecked(True)
-        note = QtWidgets.QLabel(tr("Sizes and construction come from the settings of the cabinet kind."))
-        note.setWordWrap(True)
-        vbox.addWidget(note)
-        btns = QtWidgets.QDialogButtonBox(
-            QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
-        btns.accepted.connect(dlg.accept)
-        btns.rejected.connect(dlg.reject)
-        vbox.addWidget(btns)
-        if dlg.exec_() != QtWidgets.QDialog.Accepted:
+    def _ask_new(self):
+        """(kind, sizes) of a freely placed new cabinet (new_cabinet.py):
+        a preset (kind, {}) or own sizes (None, {Width, Height, Depth}). The
+        last choice comes again. None = cancelled."""
+        import new_cabinet
+        dlg = new_cabinet.NewCabinetDialog(CmdCabinetNew._last_kind, FreeCADGui.getMainWindow())
+        if not dlg.exec_():
             return None
-        kind = next(k for k, rb in buttons.items() if rb.isChecked())
-        CmdCabinetNew._last_kind = kind
-        return kind
+        CmdCabinetNew._last_kind = dlg.kind()
+        return dlg.kind(), dlg.sizes
 
     def _find_attach(self):
         """(reference, result) for the attach decision when creating.

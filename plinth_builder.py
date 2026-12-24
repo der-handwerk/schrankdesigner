@@ -139,12 +139,14 @@ def build_plinth_shapes(obj):
         if right:
             x_end = b - rr
         panel_b = x_end - x_start
-        shapes.append(_box(x_start, rs, 0, panel_b, s, sh))
-        # plinth front: L=width, B=height, D=thickness
-        parts.append({"label": _tr("Plinth panel"), "type": "plinth", "part_id": "plinth_front",
-                      "l": round(panel_b, 1), "b": round(sh, 1), "d": round(s, 1),
-                      "bounds": edge_band.axis_parallel_frame(x_start, rs, 0, panel_b, s, sh),
-                      "shape": "board"})
+        # plinth front: L=width, B=height, D=thickness; edge band per the
+        # Material page row "Plinth" (row_edges.py, M7/M9: the bottom edge
+        # against water on the floor)
+        import row_edges
+        for bx, p in row_edges.build("plinth_front", (x_start, rs, 0, panel_b, s, sh), _tr("Plinth panel"),
+                                     "plinth", row_edges.context(obj)):
+            shapes.append(_box(*bx))
+            parts.append(p)
 
         def _panel(label, tid, x, y, w, d):
             if w <= 0 or d <= 0:

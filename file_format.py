@@ -82,6 +82,26 @@ def stamp(obj, version=None):
     setattr(obj, PROP, int(FORMAT if version is None else version))
 
 
+CUT_TOKEN = "CutToken"
+
+
+def cut_token(obj):
+    """A random text of the cabinet, made once (hidden, read only, does not
+    touch the object). With FreeCAD's object ID it names this cabinet for the
+    cut records of the cutting plan: the ID alone comes back for a new object
+    after a deleted one once the file was saved and opened again, a copy
+    gets a new ID (user 2026-12-22)."""
+    import uuid
+    if not hasattr(obj, CUT_TOKEN):
+        # 4 hidden + 8 output (no recompute), FreeCAD Prop_Hidden | Prop_Output
+        obj.addProperty("App::PropertyString", CUT_TOKEN, "Base",
+                        "Names this cabinet for the cutting plan (automatic)", 12)
+        obj.setEditorMode(CUT_TOKEN, 2)
+    if not getattr(obj, CUT_TOKEN, ""):
+        setattr(obj, CUT_TOKEN, uuid.uuid4().hex[:12])
+    return getattr(obj, CUT_TOKEN)
+
+
 def restore(obj):
     """On opening a drawing: bring the object to the current format.
     Returns True when steps ran (the object is touched for a recompute)."""

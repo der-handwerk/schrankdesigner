@@ -9,7 +9,8 @@ Construction:
       flush with the frontmost visible front of the worktop's cabinets or the
       row; no fronts -> flush with the cabinet (worktop.outer_side_front)
   - scribe: optional extra at the back, top and bottom (cut to size on site)
-  - lipping on the front edge (if LippingThickness > 0)
+  - edge band per the Material page row "Outer sides" (row_edges.py),
+    front + top by default
 """
 
 import FreeCAD
@@ -50,11 +51,6 @@ def build_cover_panels_shapes(obj):
 
     b         = float(obj.Width)
     h         = float(obj.Height)
-    lip_k     = float(obj.LippingThickness)
-    # kind + decor of the lipping (front edge, D187)
-    import project
-    _lip_front = edge_band.default_read(
-        lambda p: project.get(getattr(obj, "Document", None), p))["front"]
     thickness   = float(obj.CoverPanelThickness)
     scribe = float(obj.CoverPanelScribeBack)
     at_top   = float(obj.CoverPanelScribeTop)
@@ -92,8 +88,9 @@ def build_cover_panels_shapes(obj):
     shapes = []
     parts  = []
 
-    labels = {"left": (_tr("Outer side left"), _tr("Lipping outer side left")),
-              "right": (_tr("Outer side right"), _tr("Lipping outer side right"))}
+    import row_edges
+    ctx = row_edges.context(obj)
+    labels = {"left": _tr("Outer side left"), "right": _tr("Outer side right")}
     for side, x0, key in [
         (left,  -thickness, "left"),
         (right,  b,       "right"),
@@ -115,29 +112,13 @@ def build_cover_panels_shapes(obj):
         # front_id/part_id in geometry_builder.py) - the lipping groups with its
         # panel (same part_id), gets no object of its own.
         outer_id = "cover_panel_" + key
-        label, lip_label = labels[key]
-        if lip_k > 0:
-            shapes.append(_box(x0, y_start, zs, thickness, lip_k, hs))
-            # cover panel lipping: L=height, B=thickness, D=lipping thickness
-            parts.append({"label": lip_label, "type": "lipping",
-                          "part_id": outer_id,
-                          "l": round(hs, 1), "b": round(thickness, 1), "d": round(lip_k, 1),
-                          "bounds": edge_band.axis_parallel_frame(x0, y_start, zs, thickness, lip_k, hs),
-                          "shape": "board", "edge": "front", **edge_band.stamp(_lip_front)})
-            d_panel = total_d - lip_k
-            shapes.append(_box(x0, y_start + lip_k, zs, thickness, d_panel, hs))
-            # cover panel: L=height, B=depth, D=thickness
-            parts.append({"label": label, "type": "cover_panel",
-                          "part_id": outer_id,
-                          "l": round(hs, 1), "b": round(d_panel, 1), "d": round(thickness, 1),
-                          "bounds": edge_band.axis_parallel_frame(x0, y_start + lip_k, zs, thickness, d_panel, hs),
-                          "shape": "board"})
-        else:
-            shapes.append(_box(x0, y_start, zs, thickness, total_d, hs))
-            parts.append({"label": label, "type": "cover_panel",
-                          "part_id": outer_id,
-                          "l": round(hs, 1), "b": round(total_d, 1), "d": round(thickness, 1),
-                          "bounds": edge_band.axis_parallel_frame(x0, y_start, zs, thickness, total_d, hs),
-                          "shape": "board"})
+        label = labels[key]
+        # edge band per the Material page row "Outer sides" (row_edges.py,
+        # M7/M9: front and top by default); replaces the cabinet's lipping
+        # on the front edge. Cover panel: L=height, B=depth, D=thickness
+        for bx, p in row_edges.build(outer_id, (x0, y_start, zs, thickness, total_d, hs), label,
+                                     "cover_panel", ctx):
+            shapes.append(_box(*bx))
+            parts.append(p)
 
     return shapes, parts

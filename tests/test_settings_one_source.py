@@ -51,3 +51,28 @@ class TestOneSource(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMaterialPage(unittest.TestCase):
+    """Every cell of the Material page writes a path the defaults have
+    (user 2026-12-22, M1)."""
+
+    def test_paths_in_standard(self):
+        import sys
+        sys.path.insert(0, ROOT)
+        import material_page
+        std = json.load(open(os.path.join(ROOT, "default_settings.json"), encoding="utf-8"))
+
+        def da(p):
+            k = std
+            for t in p.split("."):
+                if not isinstance(k, dict) or t not in k:
+                    return False
+                k = k[t]
+            return True
+        self.assertEqual([p for p in material_page.paths() if not da(p)], [])
+        # each row with own sides has one line per side the defaults know
+        for r in material_page.ROWS:
+            if r["key"] in material_page.SIDES and r["key"] != "cabinet":
+                self.assertEqual(set(std["materials"][r["key"]]["edges"]), set(material_page.SIDES[r["key"]]),
+                                 r["key"])

@@ -22,7 +22,7 @@ import fields
 # worktop values shared by every cabinet under one worktop: the editor
 # shows the carrying cabinet's (worktop.carrier); saving writes them to the
 # whole group
-WORKTOP_SHARED = ("Worktop", "WorktopThickness", "WorktopOverhangFront", "WorktopOverhangBack",
+WORKTOP_SHARED = ("Worktop", "WorktopMake", "WorktopThickness", "WorktopOverhangFront", "WorktopOverhangBack",
                   "WorktopOverhangLeft", "WorktopOverhangRight", "WorktopRoundFront",
                   "WorktopRoundCorners", "WorktopRadius")
 

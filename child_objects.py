@@ -45,7 +45,7 @@ def get_or_create_group(doc, name):
 
 def update_child(doc, group, name, shape, color=None,
                        label_suffix=None, prefix=None, transparency=None,
-                       frame=None, display=None):
+                       frame=None, display=None, fine=False):
     """Creates the child object if needed, else updates it IN PLACE (never
     delete and create again, see the module docstring).
 
@@ -54,6 +54,9 @@ def update_child(doc, group, name, shape, color=None,
       DESCRIPTIVE (selection, inspection, a future room/layout), NO geometry
       transformation: obj.Shape stays in local cabinet coordinates,
       obj.Placement follows the cabinet.
+
+    fine: show curves finely (fronts with a grip: FreeCAD's default drew an
+      S-curve on a 700 mm door as three straight lines, user 2026-12-21).
 
     label_suffix: the part of the label AFTER the cabinet label prefix - the
       front_id/part_id. Stored as its own hidden property (LabelSuffix) on the
@@ -113,6 +116,9 @@ def update_child(doc, group, name, shape, color=None,
         obj.Label = f"{prefix} – {text}" if prefix else text
     if transparency is not None and FreeCAD.GuiUp:
         obj.ViewObject.Transparency = transparency
+    if FreeCAD.GuiUp and fine and hasattr(obj.ViewObject, "Deviation"):
+        obj.ViewObject.Deviation = 0.02
+        obj.ViewObject.AngularDeflection = 6.0
     if frame is not None:
         if not hasattr(obj, "PartBounds"):
             obj.addProperty("App::PropertyPlacement", "PartBounds", "Base",

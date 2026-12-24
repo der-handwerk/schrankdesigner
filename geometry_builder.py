@@ -78,8 +78,9 @@ def _box(x, y, z, w, d, h):
 
 
 def _ap_max_length(obj):
-    """Longest worktop: own value, otherwise the length of the raw board
-    of its material (cutting plan board sizes, D309)."""
+    """Longest worktop: own value, otherwise the longest stock length of the
+    catalogs (bought worktops) or the length of the raw board of its material
+    (cutting plan board sizes, D309)."""
     own = float(obj.WorktopMaxLength or 0)
     if own > 0:
         return own
@@ -91,6 +92,16 @@ def _ap_max_length(obj):
         doc = getattr(obj, "Document", None)
         m = part_material.resolve("worktop", "worktop", lambda p: project.get(doc, p, ""),
                                    obj.CabinetMaterials, obj.PartMaterials)
+        # bought in stock lengths (catalog worktop, glued panel): the longest
+        # stock length of the catalogs (W2, S1)
+        make = str(getattr(obj, "WorktopMake", "") or "board")
+        import worktop_make
+        if make in worktop_make.LENGTHS:
+            import catalog
+            longest = worktop_make.max_length(catalog.shown(), m.get("decor", ""), make,
+                                              float(obj.WorktopThickness))
+            if longest:
+                return float(longest)
         boards = _ES.get("cutting.boards")
         return float(cutting_plan.board_format(boards, m.get("kind", ""))[0])
     except Exception:
@@ -144,8 +155,21 @@ def build_cabinet_shapes(obj):
         lambda p: project.get(_kb_doc, p))
     # edges the cabinet kind bands because you see them (wall cabinet:
     # the bottom edges; cabinet_kinds.visible_bands)
+    # the cabinet's Hinten / Oben / Unten (user 2026-12-23): its own, else the
+    # settings, Oben / Unten also from the cabinet kind; Oben / Unten band the
+    # edges on the outside of the top / bottom corners (cabinet_kinds.outer_bands)
     import cabinet_kinds
-    _kb_visible = cabinet_kinds.visible_bands(obj, lambda p: project.get(_kb_doc, p))
+    import part_material
+    _kb_get = lambda p: project.get(_kb_doc, p)
+    _kb_cab = edge_band.cabinet_setting(
+        _kb_get, part_material.from_text(getattr(obj, "CabinetMaterials", "") or ""),
+        cabinet_kinds.visible_edges(cabinet_kinds.kind_of(
+            {p: getattr(obj, p, None) for p in cabinet_kinds._VALUE_PROPS}), _kb_get))
+    _kb_visible = cabinet_kinds.outer_bands(obj, _kb_cab["top"]["active"], _kb_cab["bottom"]["active"])
+    # the front edge material: the cabinet's own, else the settings' (user 2026-12-24)
+    _kb_fk = part_material.front_edge_kind(_kb_get, getattr(obj, "CabinetMaterials", "") or "")
+    _kb_default["front"] = dict(_kb_default.get("front") or {}, kind=_kb_fk,
+                                material=edge_band.material_text(_kb_fk, ""))
 
     # Bottom Z depends on the plinth type
     bottom_z = 0.0
@@ -258,6 +282,18 @@ def build_cabinet_shapes(obj):
             e = (_kb_override.get("worktop") or {}).get(edge)
         return e if isinstance(e, dict) else None
 
+    _kb_solid_seen = {}
+
+    def _kb_solid(part_id):
+        """Is this part's board solid wood (E1, user 2026-12-24: then no edge
+        band unless the part sets one)?"""
+        if part_id not in _kb_solid_seen:
+            key = dict(part_material.PARTS).get(part_id, "side")
+            m = part_material.resolve(key, part_id, _kb_get, getattr(obj, "CabinetMaterials", "") or "",
+                                      getattr(obj, "PartMaterials", "") or "")
+            _kb_solid_seen[part_id] = m.get("board") == "solid"
+        return _kb_solid_seen[part_id]
+
     def _kb_thickness(part_id, edge):
         """Band thickness for a back/top/bottom panel edge: per-panel
         override (the active flag counts), otherwise the project/global default
@@ -265,11 +301,12 @@ def build_cabinet_shapes(obj):
         e = _kb_ov(part_id, edge)
         if e is not None and "active" in e:
             return float(e.get("thickness", 0.0) or 0.0) if e.get("active") else 0.0
-        d = _kb_default.get(edge, {})
-        if d.get("active"):
-            return d["thickness"]
+        if _kb_solid(part_id):
+            return 0.0
+        if edge == "back":
+            return _kb_cab["back"]["thickness"]
         seen = _kb_visible.get((part_id, edge))
-        return float(_kb_default.get(seen, {}).get("thickness") or 0.0) if seen else 0.0
+        return float(_kb_cab[seen]["thickness"]) if seen else 0.0
 
     def _kb_material(part_id, edge):
         """{"kind", "decor"} of an edge: own value on the part, otherwise the
@@ -277,10 +314,12 @@ def build_cabinet_shapes(obj):
         e = _kb_ov(part_id, edge)
         if e is not None and (e.get("kind") or e.get("decor")):
             return {"kind": str(e.get("kind") or ""), "decor": str(e.get("decor") or "")}
-        d = _kb_default.get(edge, {})
-        seen = _kb_visible.get((part_id, edge))
-        if seen and not d.get("active"):
-            d = _kb_default.get(seen, {})
+        if edge == "front":
+            d = _kb_default.get("front", {})
+        elif edge == "back":
+            d = _kb_cab["back"]
+        else:
+            d = _kb_cab.get(_kb_visible.get((part_id, edge)) or edge, {})
         return {"kind": d.get("kind", ""), "decor": d.get("decor", "")}
 
     def _panel_edges(front_thickness, *, part_id=None,
@@ -302,7 +341,7 @@ def build_cabinet_shapes(obj):
         if e is not None and "active" in e:
             v_d = float(e.get("thickness", 0.0) or 0.0) if e.get("active") else 0.0
         else:
-            v_d = front_thickness
+            v_d = 0.0 if _kb_solid(part_id) else front_thickness
         raw = {
             "front":  dict(_kb_material(part_id, "front"), thickness=v_d, exposed=True),
             "back": dict(_kb_material(part_id, "back"),
@@ -745,6 +784,7 @@ def build_cabinet_shapes(obj):
             kx, ky, kz, kwx, kwy, kwz = core_box
             shapes.append(_box(kx, ky, kz, kwx, kwy, kwz))
             parts.append({"label": name, "type": "cabinet", "part_id": "worktop",
+                          "worktop_make": str(getattr(obj, "WorktopMake", "") or "board"),
                           "l": round(kwx, 1), "b": round(kwy, 1), "d": round(adk, 1),
                           "bounds": edge_band.axis_parallel_frame(kx, ky, kz, kwx, kwy, kwz),
                           "shape": "board", "edges": edges_i})
@@ -782,7 +822,8 @@ def build_cabinet_shapes(obj):
             parts.append({"label": END_PANEL_LABEL[side], "type": "cabinet", "part_id": tid,
                           "l": round(kwz, 1), "b": round(kwy, 1), "d": round(kwx, 1),
                           "bounds": edge_band.axis_parallel_frame(kx, ky, kz, kwx, kwy, kwz),
-                          "shape": "board", "edges": wk, "worktop_end_panel": kind})
+                          "shape": "board", "edges": wk, "worktop_end_panel": kind,
+                          "worktop_make": str(getattr(obj, "WorktopMake", "") or "board")})
             if kind != "butt_end_panel":
                 parts[-1]["gap_edges"] = ["top"]
             _emit_strip(strip, kwx, END_PANEL_LIP_LABEL[side], tid)

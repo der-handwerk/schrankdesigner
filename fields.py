@@ -408,6 +408,9 @@ CABINET = (
     # 4b - worktop
     Field('Worktop', 'Bool', "4b - Worktop",
           "Worktop on top of the cabinet"),
+    Field('WorktopMake', 'Enumeration', "4b - Worktop",
+          "How the worktop is made: board with edge band, catalog worktop, glued panel, glued up",
+          setting='worktop.make', choices='choices.WORKTOP_MAKE'),
     Field('WorktopThickness', 'Length', "4b - Worktop",
           "Thickness of the worktop in mm",
           setting='worktop.thickness', sync=False),

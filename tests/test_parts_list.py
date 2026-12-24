@@ -81,7 +81,21 @@ class TestGrain(unittest.TestCase):
     def test_fillers(self):
         self.assertEqual(TL.grain("filler_top", "fillers", _STANDARD), "along")
         self.assertEqual(TL.grain("front_filler", "fillers", _STANDARD), "along")
-        self.assertEqual(TL.grain("front_filler_top", "fillers", _STANDARD), "across")
+        # front fillers like the fillers: along their length (user 2026-12-23)
+        self.assertEqual(TL.grain("front_filler_top", "fillers", _STANDARD), "along")
+
+    def test_material_rows(self):
+        """Rows of the Material page (M5): vertical/horizontal on the
+        installed part, fillers along/across their length."""
+        st = dict(_STANDARD, front_fillers="horizontal", plinth="vertical", cover_panels="none",
+                  fillers="across", drawers="along")
+        self.assertEqual(TL.grain("front_filler", "fillers", st), "across")
+        self.assertEqual(TL.grain("front_filler_top", "fillers", st), "along")
+        self.assertEqual(TL.grain("plinth_panel", "plinth", st), "across")
+        self.assertEqual(TL.grain("cover_panel", "cover_panels", st), "")
+        self.assertEqual(TL.grain("filler", "fillers", st), "across")
+        self.assertEqual(TL.grain("drawer_side", "drawers", st), "along")
+        self.assertEqual(TL.grain("drawer_bottom", "drawers", st), "")
 
     def test_drawer_any(self):
         t = TL.parts(_DATA["Schubkaesten"], "", dict(_STANDARD, cabinet="along"))
@@ -145,6 +159,22 @@ class TestMerge(unittest.TestCase):
         z = TL.merge(all_)
         self.assertEqual(sum(r["count"] for r in z), 10)
         self.assertEqual(next(r for r in z if r["normalized"] == "side")["count"], 4)
+
+    def test_pieces_per_cabinet(self):
+        a = TL.parts(_DATA["Leer"], "A", _STANDARD)
+        b = TL.parts(_DATA["Leer"], "A", _STANDARD)       # same label, other object
+        for t in a:
+            t["cabinet_id"] = 7
+        for t in b:
+            t["cabinet_id"] = 9
+        side = next(r for r in TL.merge(a + b) if r["normalized"] == "side")
+        self.assertEqual(len(side["pieces"]), side["count"])
+        self.assertEqual(len(set(side["pieces"])), 4)
+        self.assertIn("7/side_left/0", side["pieces"])
+        self.assertIn("9/side_left/0", side["pieces"])
+        # without a cabinet ID (planner, tests) nothing can be recorded
+        self.assertEqual(set(next(r for r in TL.merge(TL.parts(_DATA["Leer"], "A", _STANDARD))
+                                  if r["normalized"] == "side")["pieces"]), {None})
 
 
 class TestHardware(unittest.TestCase):
@@ -263,3 +293,83 @@ class TestBoardPositions(unittest.TestCase):
     def test_board_shows_its_name_alone(self):
         import cut_list
         self.assertEqual(cut_list.positions_text([("Cover hall", "board")]), "Cover hall")
+
+
+class TestBoardAndOwnGrain(unittest.TestCase):
+    """Grain per board (decor/material) and per part (user 2026-12-21, G1-G5)."""
+
+    def _parts(self, change, settings=None):
+        raw = json.loads(json.dumps(_DATA["Tueren"]))
+        for p in raw:
+            change(p)
+        return _to_id(TL.parts(raw, "", dict(settings or _STANDARD)))
+
+    def test_without_material_as_before(self):
+        t = self._parts(lambda p: None)
+        self.assertEqual(t["front_1"]["grain"], "along")
+        self.assertEqual(t["side_left"]["grain"], "")
+
+    def test_uni_decor_turns_everything(self):
+        # an own decor without Maserung (no letter rule, user 2026-12-24)
+        def white(p):
+            p["material_kind"], p["decor"] = "chipboard", "W1000 ST9"
+        t = self._parts(white, dict(_STANDARD, cabinet="along", sheets={"decors": {"w1000 st9": "none"}}))
+        self.assertTrue(all(x["grain"] == "" for x in t.values()))
+
+    def test_wood_decor_keeps_rules(self):
+        def oak(p):
+            p["material_kind"], p["decor"] = "chipboard", "H1145 ST10"
+        t = self._parts(oak, dict(_STANDARD, cabinet="along"))
+        self.assertEqual(t["front_1"]["grain"], "along")
+        self.assertEqual(t["side_left"]["grain"], "along")
+
+    def test_own_decor_before_rule(self):
+        def white(p):
+            p["material_kind"], p["decor"] = "chipboard", "W1000 ST9"
+        t = self._parts(white, dict(_STANDARD, sheets={"decors": {"w1000 st9": "along"}}))
+        self.assertEqual(t["front_1"]["grain"], "along")
+
+    def test_own_grain_on_part(self):
+        def own(p):
+            if p.get("part_id") == "side_left":
+                p["grain_own"] = "across"
+            if p.get("front_id") == "front_1" or p.get("part_id") == "front_1":
+                p["grain_own"] = "any"
+        t = self._parts(own)
+        self.assertEqual(t["side_left"]["grain"], "across")
+        self.assertEqual(t["side_right"]["grain"], "")
+        self.assertEqual(t["front_1"]["grain"], "")
+        self.assertEqual(t["front_2"]["grain"], "along")
+
+    def test_own_grain_ignored_without_board_grain(self):
+        def own(p):
+            p["material_kind"], p["decor"] = "mdf", ""
+            p["grain_own"] = "along"
+        t = self._parts(own)
+        self.assertTrue(all(x["grain"] == "" for x in t.values()))
+
+    def test_no_kind_is_the_carrier(self):
+        # a raw part without its own kind is the carrier (user 2026-12-25)
+        p = {"type": "board", "part_id": "back_panel", "board": "raw", "material_kind": "",
+             "l": 700.0, "b": 560.0, "d": 8.0}
+        t = TL.part(p, "", dict(_STANDARD, carrier="chipboard"))
+        self.assertEqual((t["material_kind"], t["grain"]), ("chipboard", ""))
+        self.assertEqual(TL.part(dict(p, material_kind="plywood"), "", dict(_STANDARD, carrier="chipboard"))["material_kind"], "plywood")
+        self.assertEqual(TL.part(dict(p, board="solid"), "", dict(_STANDARD, carrier="chipboard"))["material_kind"], "")
+
+
+class TestSameSize(unittest.TestCase):
+    """Parts up to 0.1 mm apart are one row, with the larger size (user 2026-12-22)."""
+
+    def _front(self, l):
+        return {"type": "front", "label": "Tür", "part_id": "front_1", "l": l, "b": 476.0, "d": 19.0}
+
+    def test_within_a_tenth(self):
+        z = TL.merge(TL.parts([self._front(493.2), self._front(493.3)], "K", _STANDARD))
+        self.assertEqual(len(z), 1)
+        self.assertEqual(z[0]["count"], 2)
+        self.assertEqual(max(z[0]["length"], z[0]["width"]), 493.3)
+
+    def test_more_than_a_tenth(self):
+        z = TL.merge(TL.parts([self._front(493.2), self._front(493.4)], "K", _STANDARD))
+        self.assertEqual(len(z), 2)

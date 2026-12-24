@@ -1,62 +1,50 @@
 """
-decor_color.py - colour of a board from its decor (D423/D426, user
-2026-11-25: "if a user enters that decor we know the color").
+decor_color.py - colour of a board from its decor (D423/D426).
 
-The table egger_dekore.json comes once from the EGGER Decorative
-Collection 2026 (EDC2026): per decor number (e.g. "H1145") the mean colour
-of its decor image (like Dekor::mittelfarbe in the Furnier-Planer) and the
-structures from the decor poster. The images themselves don't belong in
-the addon.
-
-If the decor text holds a known number ("H1145 ST10 Bardolino Eiche"),
-color() gives its colour; otherwise None (the part keeps its colour).
-Pure, no FreeCAD.
+User 2026-12-24 (EGGER's picture terms): no maker data in the addon, only
+the user's own. A decor's colour is the colour of the user's own decor of
+that name (settings materials.own_decors, "color", chosen in the "Eigenes
+Dekor" window), else None (the part keeps its colour).
+Pure, no FreeCAD (the settings are read only when no colours are given).
 """
 
-import json
-import os
 import re
 
-_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "egger_dekore.json")
-_table = None
-_NUMBER = re.compile(r"\b([A-Z]\d{3,4})\b")
+
+def key(decor):
+    """A decor name compared: lower case, single spaces; None without."""
+    t = " ".join(str(decor or "").split()).lower()
+    return t or None
 
 
-def table():
-    """{number: {kind, color "#rrggbb", structures}} (read once)."""
-    global _table
-    if _table is None:
+def valid(color):
+    return isinstance(color, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", color) is not None
+
+
+def own_colors(own_decors=None):
+    """{key: "#rrggbb"} of the own decors (from the settings without them)."""
+    if own_decors is None:
         try:
-            with open(_PATH, encoding="utf-8") as f:
-                _table = json.load(f).get("decors", {})
-        except (OSError, ValueError):
-            _table = {}
-    return _table
+            import settings
+            import part_material
+            own_decors = part_material.own_decors(settings.get)
+        except Exception:
+            return {}
+    return {key(d["name"]): d["color"] for d in own_decors
+            if isinstance(d, dict) and key(d.get("name")) and valid(d.get("color"))}
 
 
-def number(decor):
-    """First known decor number in the text, else None. Lower case counts too
-    ("h1145")."""
-    t = table()
-    for m in _NUMBER.finditer(str(decor or "").upper()):
-        if m.group(1) in t:
-            return m.group(1)
-    return None
+def own(decor, colors=None):
+    """The colour of the own decor ("#rrggbb"), else None."""
+    k = key(decor)
+    c = (own_colors() if colors is None else colors).get(k) if k else None
+    return c if valid(c) else None
 
 
-def suggestions():
-    """Egger numbers with their structures for the decor field ("H1145 ST10"),
-    so the text carries the number (color())."""
-    out = []
-    for n, d in sorted(table().items()):
-        out += [f"{n} {s}" for s in d.get("structures") or ()] or [n]
-    return out
-
-
-def color(decor):
-    """(r, g, b) in 0..1 for the decor number in the text, else None."""
-    n = number(decor)
-    if n is None:
+def color(decor, colors=None):
+    """(r, g, b) in 0..1 for the decor's own colour, else None."""
+    h = own(decor, colors)
+    if h is None:
         return None
-    h = table()[n]["color"].lstrip("#")
+    h = h.lstrip("#")
     return tuple(round(int(h[i:i + 2], 16) / 255.0, 4) for i in (0, 2, 4))

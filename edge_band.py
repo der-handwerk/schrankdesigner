@@ -24,8 +24,10 @@ the two big faces are never banded. Edge dict:
 - `active` follows `thickness > 0`, independent of `exposed`.
 - `kind` (from the list edge_band.kinds, e.g. ABS) + `decor` (free text)
   are the input (round Y step 3, D186-D188); `material` is only the text
-  made from them ("ABS U999 ST2") that build list and cut list read. No
-  inheriting of the board's decor (D188).
+  made from them ("ABS U999 ST2") that build list and cut list read. An
+  edge without its own decor gets the board's decor when the build stamps
+  the materials (part_material.edges_like_board, user 2026-12-22, replaces
+  D188 "no inheriting").
 
 Subtractive: panel + band = nominal size on the edge's axis. A band on an
 "l" edge shortens `b`, a band on a "b" edge shortens `l`. With bands on
@@ -53,6 +55,17 @@ CABINET_PARTS = (
     ("worktop", ("front", "back", "bottom", "top")),
     ("end_panel_left", ("front", "back", "top")),
     ("end_panel_right", ("front", "back", "top")),
+    # parts with their own row on the Material page (row_edges.py, M9):
+    # every edge, the editor writes them like the cabinet's
+    ("cover_panel_left", ("front", "back", "top", "bottom")),
+    ("cover_panel_right", ("front", "back", "top", "bottom")),
+    ("plinth_front", ("front", "back", "top", "bottom")),
+    ("filler_left", ("front", "back", "top", "bottom")),
+    ("filler_right", ("front", "back", "top", "bottom")),
+    ("filler_top", ("front", "back", "top", "bottom")),
+    ("front_filler_left", ("front", "back", "top", "bottom")),
+    ("front_filler_right", ("front", "back", "top", "bottom")),
+    ("front_filler_top", ("front", "back", "top", "bottom")),
 )
 
 
@@ -97,8 +110,29 @@ _STANDARD_GEOMETRY_MAP = {"front": "l", "back": "l", "top": "b", "bottom": "b"}
 # start list of edge kinds (D186), kept in the settings with + / -.
 # Built-in kinds: id (stored) -> display name (translated); own kinds are
 # stored as typed and shown as is (D2 a, user 2026-12-03).
-KIND_NAMES = {"abs": _tr("ABS"), "veneer": _tr("Veneer edge"),
-              "solid_wood": _tr("Solid wood"), "melamine": _tr("Melamine")}
+# no Melamin (user 2026-12-25: Papier is that edge)
+KIND_NAMES = {"abs": _tr("ABS"), "paper": _tr("Paper"),
+              "veneer": _tr("Veneer edge"), "solid_wood": _tr("Solid wood")}
+# edge model (user 2026-12-24): material + decor or wood. Wood edges take a
+# wood (free text), every other kind (own ones too) a decor from the list
+WOOD_KINDS = ("veneer", "solid_wood")
+
+
+def is_wood(kind):
+    """True for a wood edge (Furnier, Massivholz): its third field is "Holz"."""
+    return str(kind or "") in WOOD_KINDS
+
+
+def from_board(board):
+    """Start value of an edge without its own material (stored ""), from the
+    Plattenart of the board it sits on (part_material.BOARDS, E6): veneer
+    -> veneer edge, else ABS. A solid wood board has no edges (E1)."""
+    return "veneer" if str(board or "") == "veneer" else "abs"
+
+
+def kind_of(kind, board):
+    """The edge's material: its own, else from the board's Plattenart."""
+    return str(kind or "").strip() or from_board(board)
 
 
 def kind_name(kind):
@@ -231,12 +265,46 @@ def default_read(get):
         return v.strip() if isinstance(v, str) else ""
     out = {}
     for k in EDGES_NAMES:
-        e = {"kind": s(f"edge_band.{k}.kind"), "decor": s(f"edge_band.{k}.decor")}
+        # "" = like the board (E2/E3); the front edge's decor is
+        # materials.cabinet.edge_front (board / fronts / a decor)
+        # (part_material.front_edge_decor)
+        e = {"kind": s(f"edge_band.{k}.kind"), "decor": "" if k == "front" else s(f"edge_band.{k}.decor")}
         if k != "front":
             e["active"] = bool(get(f"edge_band.{k}.active"))
             e["thickness"] = float(get(f"edge_band.{k}.thickness") or 0.0)
         e["material"] = material_text(e["kind"], e["decor"])
         out[k] = e
+    return out
+
+
+# the cabinet's own edges (user 2026-12-23): Vorne is the lipping, the
+# picture switches Hinten / Oben / Unten; Oben / Unten band the edges on the
+# outside of the cabinet's top / bottom corners (cabinet_kinds.outer_bands)
+CABINET_SIDES = ("back", "top", "bottom")
+
+
+def cabinet_setting(get, cabinet_rows=None, kind_visible=None):
+    """{back|top|bottom: {active, thickness, kind, decor}} of a cabinet: per
+    edge its own values (CabinetMaterials.cabinet.edges.<edge>, each value
+    only when set), else the settings (edge_band.<edge>.*); Oben / Unten are
+    also on when the cabinet kind shows them (cabinet_kinds.visible_edges)
+    and the cabinet doesn't say otherwise."""
+    base = default_read(get)
+    row = (cabinet_rows or {}).get("cabinet") if isinstance(cabinet_rows, dict) else None
+    edges = row.get("edges") if isinstance(row, dict) and isinstance(row.get("edges"), dict) else {}
+    vis = kind_visible or {}
+    out = {}
+    for k in CABINET_SIDES:
+        b = base.get(k) or {}
+        own = edges.get(k) if isinstance(edges.get(k), dict) else {}
+        active = bool(own["active"]) if "active" in own else (bool(b.get("active")) or bool(vis.get(k)))
+        try:
+            th = float(own["thickness"]) if "thickness" in own else float(b.get("thickness") or 0.0)
+        except (TypeError, ValueError):
+            th = 0.0
+        out[k] = {"active": active and th > 0, "thickness": th if active else 0.0,
+                  "kind": str(own["kind"]) if "kind" in own else str(b.get("kind") or ""),
+                  "decor": str(own["decor"]) if "decor" in own else str(b.get("decor") or "")}
     return out
 
 
@@ -249,6 +317,10 @@ def default_values(lip, kb_default=None):
         d = (kb_default or {}).get(k) or {}
         if k == "front":
             thickness = float(lip or 0.0)
+        elif k in ("top", "bottom"):
+            # Oben / Unten band the cabinet's outer corners only
+            # (cabinet_setting), never the ends of the parts inside
+            thickness = 0.0
         else:
             thickness = float(d.get("thickness") or 0.0) if d.get("active") else 0.0
         kind, decor = str(d.get("kind") or ""), str(d.get("decor") or "")

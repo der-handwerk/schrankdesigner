@@ -270,6 +270,9 @@ def pdf_write(path, data):
                 y += _H["hardware_item"]
         text(width_mm - 60, height_mm - 5, 60, 5,
              _tr("Page {0} of {1}").format(nr, len(sides)), 8, color="#666666", right=True)
+        # on every page, like the drawings (user 2026-12-25)
+        import svg_builder
+        text(0, height_mm - 5, width_mm - 65, 5, svg_builder.NOTE_NO_LIABILITY(), 7, color="#666666")
     p.end()
     return len(sides)
 
@@ -350,14 +353,29 @@ class CutListDialog(QtWidgets.QDialog):
         self.btn_plan.clicked.connect(self._cutting_plan_click)
         buttons.addWidget(self.btn_plan)
         import feature_switches
+        import settings as _ES
         if not feature_switches.at("cutting_plan"):          # Release R3
             self.btn_plan.hide()
+        # leftovers in stock (user 2026-12-21): only with the setting on
+        self.btn_stock = QtWidgets.QPushButton(_tr("Stock …"))
+        self.btn_stock.setObjectName("zl_stock")
+        self.btn_stock.clicked.connect(self._stock_click)
+        buttons.addWidget(self.btn_stock)
+        self.btn_stock.setVisible(feature_switches.at("cutting_plan") and feature_switches.at("stock")
+                                  and bool(_ES.get("cutting.stock.on")))
         buttons.addStretch(1)
+        # CSV of the parts (user 2026-12-21): for a spreadsheet or another optimiser
+        self.btn_csv = QtWidgets.QPushButton(_tr("Save CSV …"))
+        self.btn_csv.setObjectName("zl_csv")
+        self.btn_csv.setToolTip(_tr("The parts as a table file (CSV) for a spreadsheet or another cutting "
+                                    "program."))
+        self.btn_csv.clicked.connect(self._csv_click)
         self.btn_pdf = QtWidgets.QPushButton(_tr("Save PDF …"))
         self.btn_pdf.setObjectName("zl_pdf")
         self.btn_pdf.clicked.connect(self._pdf_click)
         to = QtWidgets.QPushButton(_tr("Close"))
         to.clicked.connect(self.reject)
+        buttons.addWidget(self.btn_csv)
         buttons.addWidget(self.btn_pdf)
         buttons.addWidget(to)
         vb.addLayout(buttons)
@@ -461,23 +479,38 @@ class CutListDialog(QtWidgets.QDialog):
             plan.append(("hardware", None))
             plan += [("hardware_item", b) for b in self.hardware]
         t.setRowCount(len(plan))
+        import catalog
+        import settings as _ES
+        lists = catalog.shown()
+        self.catalog_notes = []           # (section title, notes) for checks
+        self.make_lines = []              # (section title, [(text, warning)]) worktops
         for r, (kind, d) in enumerate(plan):
             if kind == "section":
                 leg = " &nbsp; ".join(f"<span style='color:{f}'>&#9632;</span> {_html.escape(tx)}"
                                       for f, tx in ZL.legend(d))
+                notes = ZL.catalog_notes(d, lists) if _with_material() else []
+                lines = ZL.make_lines(d, lists, _ES.get) if _with_material() else []
                 text = (f"<b>{_html.escape(ZL.title(d, _with_material()))}</b>"
-                        + (f"<br><span style='font-size:small'>{leg}</span>" if leg else ""))
+                        + (f"<br><span style='font-size:small'>{leg}</span>" if leg else "")
+                        + "".join(f"<br><span style='font-size:small; color:#b45309'>&#9888; {_html.escape(x)}</span>"
+                                  for x in notes + [t for t, warn in lines if warn])
+                        + "".join(f"<br><span style='font-size:small'>{_html.escape(t)}</span>"
+                                  for t, warn in lines if not warn))
                 band = QtWidgets.QWidget()
                 band.setAutoFillBackground(True)
                 band.setStyleSheet(f"background: {fb['band']};")
                 hb = QtWidgets.QHBoxLayout(band)
                 hb.setContentsMargins(0, 0, 0, 0)
                 hb.addWidget(self._label(text), 1)
+                if _with_material() and not d.get("solid"):
+                    hb.addWidget(self._grain_choice(d))
                 hb.addWidget(self._label(_html.escape(ZL.sum_text(d)), right=True))
                 t.setSpan(r, 0, 1, n)
                 t.setCellWidget(r, 0, band)
-                t.setRowHeight(r, 44 if leg else 30)
+                t.setRowHeight(r, (44 if leg else 30) + 16 * (len(notes) + len(lines)))
                 self._rows.append(("section", {"title": ZL.title(d, _with_material()), "sum": ZL.sum_text(d)}))
+                self.catalog_notes.append((ZL.title(d, _with_material()), notes))
+                self.make_lines.append((ZL.title(d, _with_material()), lines))
             elif kind == "part":
                 z, i, colors = d
                 w = ZL.values(z, allowance)
@@ -533,7 +566,47 @@ class CutListDialog(QtWidgets.QDialog):
         t.setColumnWidth(column["parts"], 200)
         t.horizontalHeader().setStretchLastSection(True)
         self.btn_pdf.setEnabled(bool(self.sections))
+        self.btn_csv.setEnabled(bool(self.sections))
         self.btn_plan.setEnabled(bool(self.sections))
+
+    # ── Sheet Maserung, shown only (M6: set in Settings > Material) ───────
+    def _grain_choice(self, section):
+        """What Maserung the sheet of this section has: a grey note, so a
+        board without Maserung explains why every part may turn. Set on the
+        Material page (decor, own decor or sheet list), not here."""
+        import part_material
+        import settings as ES
+        z = section["rows"][0]
+        g = part_material.sheet_grain(z.get("material_kind", ""), z.get("decor", ""),
+                                      part_material.sheets(ES.get))
+        lbl = QtWidgets.QLabel({"none": _tr("Sheet without grain: every part may turn"),
+                                "along": _tr("Sheet grain along"),
+                                "across": _tr("Sheet grain across")}[g])
+        lbl.setObjectName("zl_board_grain")
+        lbl.setProperty("grain", g)
+        lbl.setProperty("decor", z.get("decor", ""))
+        lbl.setStyleSheet("color: #666;")
+        lbl.setToolTip(_tr("Set in Settings > Material: by the decor, an own decor or the sheet list."))
+        return lbl
+
+    # ── CSV ───────────────────────────────────────────────────────────────
+    def csv_text(self):
+        import i18n
+        return ZL.csv_text(self.sections, self.sb_allowance.value(),
+                           decimal_comma=i18n.language() != "en")
+
+    def _csv_click(self):
+        folder = os.path.dirname(getattr(self.doc, "FileName", "") or "") or os.path.expanduser("~")
+        suggestion = os.path.join(folder, _tr("Cut list_{0}.csv").format(self.doc.Label))
+        path, _f = QtWidgets.QFileDialog.getSaveFileName(
+            self, _tr("Cut list as CSV"), suggestion, "CSV (*.csv)")
+        if not path:
+            return
+        if not path.lower().endswith(".csv"):
+            path += ".csv"
+        # with BOM: Excel then reads the umlauts right
+        with open(path, "w", encoding="utf-8-sig", newline="") as f:
+            f.write(self.csv_text())
 
     # ── Cutting plan ──────────────────────────────────────────────────────
     def cutting_plan(self):
@@ -544,6 +617,10 @@ class CutListDialog(QtWidgets.QDialog):
 
     def _cutting_plan_click(self):
         self.cutting_plan().exec_()
+
+    def _stock_click(self):
+        import stock_dialog
+        stock_dialog.StockDialog(self).exec_()
 
     # ── PDF ───────────────────────────────────────────────────────────────
     def pdf_data(self):

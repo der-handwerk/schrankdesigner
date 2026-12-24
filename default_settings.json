@@ -7,7 +7,7 @@
         "lipping_thickness": 2.0
     },
     "cabinet": {
-        "grain": "none"
+        "grain": "along"
     },
     "cabinet_kinds": {
         "base": {
@@ -44,44 +44,184 @@
     },
     "materials": {
         "kinds": [
-            "mdf",
             "chipboard",
+            "mdf",
+            "hdf",
             "plywood",
             "blockboard",
-            "solid_wood"
+            "osb"
         ],
         "cabinet": {
+            "edge_front": "board",
             "kind": "",
-            "decor": ""
+            "decor": "",
+            "layer": {},
+            "board": ""
         },
         "back_panels": {
             "kind": "",
-            "decor": ""
+            "decor": "",
+            "layer": {},
+            "board": ""
         },
         "fronts": {
             "kind": "",
-            "decor": ""
+            "decor": "",
+            "layer": {},
+            "board": ""
         },
         "fillers": {
             "kind": "",
-            "decor": ""
+            "decor": "",
+            "grain": "along",
+            "layer": {},
+            "edges": {
+                "outer": {
+                    "active": false,
+                    "thickness": 2.0,
+                    "kind": "",
+                    "decor": ""
+                },
+                "inner": {
+                    "active": false,
+                    "thickness": 2.0,
+                    "kind": "",
+                    "decor": ""
+                },
+                "top": {
+                    "active": false,
+                    "thickness": 2.0,
+                    "kind": "",
+                    "decor": ""
+                },
+                "bottom": {
+                    "active": false,
+                    "thickness": 2.0,
+                    "kind": "",
+                    "decor": ""
+                }
+            },
+            "board": ""
+        },
+        "front_fillers": {
+            "kind": "like_fronts",
+            "decor": "",
+            "grain": "along",
+            "layer": {},
+            "edges": {
+                "outer": {
+                    "active": false,
+                    "thickness": 2.0,
+                    "kind": "",
+                    "decor": ""
+                },
+                "inner": {
+                    "active": true,
+                    "thickness": 2.0,
+                    "kind": "",
+                    "decor": ""
+                },
+                "top": {
+                    "active": false,
+                    "thickness": 2.0,
+                    "kind": "",
+                    "decor": ""
+                },
+                "bottom": {
+                    "active": false,
+                    "thickness": 2.0,
+                    "kind": "",
+                    "decor": ""
+                }
+            },
+            "board": ""
         },
         "plinth": {
             "kind": "like_cabinet",
-            "decor": ""
+            "decor": "",
+            "grain": "horizontal",
+            "layer": {},
+            "edges": {
+                "top": {
+                    "active": false,
+                    "thickness": 2.0,
+                    "kind": "",
+                    "decor": ""
+                },
+                "bottom": {
+                    "active": true,
+                    "thickness": 2.0,
+                    "kind": "",
+                    "decor": ""
+                },
+                "left": {
+                    "active": false,
+                    "thickness": 2.0,
+                    "kind": "",
+                    "decor": ""
+                },
+                "right": {
+                    "active": false,
+                    "thickness": 2.0,
+                    "kind": "",
+                    "decor": ""
+                }
+            },
+            "board": ""
         },
         "cover_panels": {
             "kind": "like_fronts",
-            "decor": ""
+            "decor": "",
+            "grain": "vertical",
+            "layer": {},
+            "edges": {
+                "front": {
+                    "active": true,
+                    "thickness": 2.0,
+                    "kind": "",
+                    "decor": ""
+                },
+                "back": {
+                    "active": false,
+                    "thickness": 2.0,
+                    "kind": "",
+                    "decor": ""
+                },
+                "top": {
+                    "active": true,
+                    "thickness": 2.0,
+                    "kind": "",
+                    "decor": ""
+                },
+                "bottom": {
+                    "active": false,
+                    "thickness": 2.0,
+                    "kind": "",
+                    "decor": ""
+                }
+            },
+            "board": ""
         },
         "drawers": {
             "kind": "solid_wood",
-            "decor": ""
+            "decor": "",
+            "grain": "along",
+            "layer": {},
+            "board": ""
         },
         "drawer_bottom": {
             "kind": "",
-            "decor": ""
-        }
+            "decor": "",
+            "grain": "none",
+            "layer": {},
+            "board": ""
+        },
+        "carrier": "chipboard",
+        "own_decors": []
+    },
+    "catalog": {
+        "order": [],
+        "off": []
     },
     "interior": {
         "eb_offset_front": 20.0,
@@ -182,37 +322,31 @@
             "shelf_support_row": {}
         }
     },
-    "server": {
-        "active": false,
-        "base_url": "",
-        "api_token": ""
-    },
     "edge_band": {
         "kinds": [
             "abs",
+            "paper",
             "veneer",
-            "solid_wood",
-            "melamine"
+            "solid_wood"
         ],
         "front": {
-            "kind": "",
-            "decor": ""
+            "kind": ""
         },
         "back": {
             "active": false,
-            "thickness": 1.0,
+            "thickness": 2.0,
             "kind": "",
             "decor": ""
         },
         "top": {
             "active": false,
-            "thickness": 1.0,
+            "thickness": 2.0,
             "kind": "",
             "decor": ""
         },
         "bottom": {
             "active": false,
-            "thickness": 1.0,
+            "thickness": 2.0,
             "kind": "",
             "decor": ""
         },
@@ -231,6 +365,7 @@
     "display": {
         "drawer_finger_joints": false,
         "hardware_3d": false,
+        "grip_inserts_3d": false,
         "fronts_transparent": false,
         "connectors_3d": false
     },
@@ -242,16 +377,115 @@
             "": [
                 2800.0,
                 2070.0
+            ],
+            "chipboard": [
+                2800.0,
+                2070.0
+            ],
+            "mdf": [
+                2800.0,
+                2070.0
+            ],
+            "hdf": [
+                2800.0,
+                2070.0
+            ],
+            "plywood": [
+                2500.0,
+                1250.0
+            ],
+            "blockboard": [
+                5100.0,
+                2050.0
+            ],
+            "hpl": [
+                2800.0,
+                1300.0
+            ],
+            "osb": [
+                2500.0,
+                1250.0
             ]
+        },
+        "stock": {
+            "on": false,
+            "min_length": 300.0,
+            "min_width": 100.0,
+            "edges": false,
+            "edge_extra": 40.0,
+            "file": ""
         }
     },
     "worktop": {
         "thickness": 19.0,
-        "radius": 5.0
+        "radius": 5.0,
+        "make": "board",
+        "end_allowance": 10.0
+    },
+    "solid_wood": {
+        "allowance_length": 20.0,
+        "allowance_width": 10.0,
+        "allowance_thickness": 5.0,
+        "strip_width": 70.0,
+        "strip_loss": 5.0,
+        "waste_percent": 30.0
     },
     "shelf_supports": {
         "margin_front": 37.0,
         "margin_back": 37.0,
         "extra_positions": 2
+    },
+    "grips": {
+        "bit": "KLE_C177_290",
+        "length": 200.0,
+        "reach": 25.0,
+        "lead": "45",
+        "s_radius": 25.0,
+        "insert_extra": 5.0,
+        "round_diameter": 50.0,
+        "edge_distance": 60.0,
+        "tall_height": 1000.0,
+        "bits": {
+            "KLE_C177_290": {
+                "name": "Klein C177-290-R",
+                "D": 29.0,
+                "NL": 20.0,
+                "S": 8.0,
+                "R": 4.8,
+                "r": 2.3,
+                "neck_d": 11.0,
+                "collar_d": 17.0,
+                "collar_height": 3.0,
+                "tip_from_back": 2.0
+            },
+            "ENT_E17100": {
+                "name": "ENT E-17100",
+                "D": 19.0,
+                "NL": 17.5,
+                "S": 8.0,
+                "R": 4.75,
+                "r": 2.4,
+                "neck_d": 11.0,
+                "collar_d": 19.0,
+                "collar_height": 2.0,
+                "tip_from_back": 3.5
+            }
+        }
+    },
+    "layers": {
+        "oversize": 10.0,
+        "board_thicknesses": [
+            8.0,
+            10.0,
+            12.0,
+            16.0,
+            19.0,
+            22.0,
+            25.0,
+            28.0,
+            30.0,
+            38.0
+        ],
+        "veneer_waste": 20.0
     }
 }

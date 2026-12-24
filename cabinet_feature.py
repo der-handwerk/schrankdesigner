@@ -43,6 +43,7 @@ _COLORS = {
     "lipping":     _c(174, 175, 175),
     "door":         _c(173, 175, 175),
     "door_lipping":_c(172, 175, 175),
+    "grip_insert": _c(173, 175, 175),
     "back_panel":    _c(175, 174, 175),
     "loose_shelf": _c(175, 173, 175),
     "plinth":       _c(175, 175, 174),
@@ -54,7 +55,8 @@ _COLORS = {
 }
 
 
-_FRONTS_TYPES = {"door", "door_lipping", "profile"}
+# grip_insert: the solid insert of a grip (grips.py), part of the door leaf
+_FRONTS_TYPES = {"door", "door_lipping", "profile", "grip_insert"}
 
 # Transparency value (0-100) for Front_N/IAFront_N objects when
 # FrontsTransparent is on; only the front panels, never the
@@ -404,9 +406,83 @@ def _runners_holes_3d(obj):
     return out
 
 
+def _outer_face(strip, core):
+    """Index of the strip's face that looks away from its board (the face
+    you see): the normal along the strip's thin axis, pointing away from
+    the board's centre."""
+    bs, bc = strip.BoundBox, core.BoundBox
+    sizes = (bs.XLength, bs.YLength, bs.ZLength)
+    axis = sizes.index(min(sizes))
+    away = (bs.Center - bc.Center)[axis]
+    best, best_v = None, 0.0
+    for i, f in enumerate(strip.Faces):
+        try:
+            n = f.normalAt(*f.Surface.parameter(f.CenterOfMass))
+        except Exception:
+            continue
+        v = n[axis] * (1.0 if away >= 0 else -1.0)
+        if v > best_v + 1e-6:
+            best, best_v = i, v
+    return best if best_v > 0.9 else None
+
+
+def _edge_faces_store(o, parts):
+    """Remember on a board's 3D object which face of the compound is the
+    outer face of which edge strip (hidden EdgeFaces: [[face, edge]]), for
+    the edge colour indicator (user 2026-12-23)."""
+    if o is None:
+        return
+    real = [(sh, p) for sh, p in parts if sh is not None]
+    core = next((sh for sh, p in real if p.get("type") != "lipping"), None)
+    out, offset = [], 0
+    for sh, p in real:
+        if core is not None and p.get("type") == "lipping" and p.get("edge"):
+            i = _outer_face(sh, core)
+            if i is not None:
+                out.append([offset + i, p["edge"]])
+        offset += len(sh.Faces)
+    text = json.dumps(out)
+    if not hasattr(o, "EdgeFaces"):
+        if not out:
+            return
+        o.addProperty("App::PropertyString", "EdgeFaces", "Base", "Outer faces of the edge strips (internal)")
+        o.setEditorMode("EdgeFaces", 2)
+    if o.EdgeFaces != text:
+        o.EdgeFaces = text
+
+
+def _edge_indicators(o, vo, list_, tid):
+    """Only the outer face of an edge strip in its decor colour, when that
+    colour differs from the board's (user 2026-12-23: an indicator, the
+    strip stays part of the board's object). Without one: one colour."""
+    import decor_color
+    faces = json.loads(getattr(o, "EdgeFaces", "") or "[]")
+    n = len(o.Shape.Faces) if faces else 0
+    base = tuple(vo.ShapeColor[:3])
+    marks = {}
+    for face, edge in faces:
+        strip = next((p for p in list_ if p.get("part_id") == tid and p.get("type") == "lipping"
+                      and p.get("edge") == edge), None)
+        c = decor_color.color(strip.get("decor")) if strip else None
+        if c is not None and face < n and tuple(round(x, 3) for x in c) != tuple(round(x, 3) for x in base):
+            marks[face] = c
+    try:
+        if marks:
+            # 4th value = opacity in FreeCAD 1.x (1.0 = solid, like _c);
+            # 0.0 made the board see-through (user 2026-12-24)
+            colors = [tuple(base) + (1.0,)] * n
+            for face, c in marks.items():
+                colors[face] = tuple(c) + (1.0,)
+            vo.DiffuseColor = colors
+        elif len(getattr(vo, "DiffuseColor", []) or []) > 1:
+            vo.ShapeColor = base           # one colour again
+    except Exception:
+        pass
+
+
 def _decor_colors(obj, list_):
     """Child objects (boards, fronts) in the colour of their decor, if it
-    contains an Egger number (decor_color.py, D426). Without a number: a
+    has an own colour (decor_color.py, user 2026-12-24). Without one: a
     colour that came from a decor before goes back to the default colour;
     a colour chosen by hand stays. Remembers the set colour on the object
     (hidden property DecorColor)."""
@@ -446,6 +522,23 @@ def _decor_colors(obj, list_):
                 vo.ShapeColor = _color(p.get("type", "cabinet"))[:3]
                 _lights(vo, None)
             o.DecorColor = ""
+        _edge_indicators(o, vo, list_, suffix)
+
+
+def recolor_all():
+    """Every cabinet of the open drawings in its decor colours again (an own
+    decor's colour changed); no rebuild."""
+    if not FreeCAD.GuiUp:
+        return
+    for doc in FreeCAD.listDocuments().values():
+        for obj in doc.Objects:
+            raw = getattr(obj, "BuildList", None)
+            if not raw or doc.getObject(f"{obj.Name}_Group") is None:
+                continue
+            try:
+                _decor_colors(obj, json.loads(raw))
+            except Exception:
+                pass
 
 
 def light_color(fc):
@@ -756,6 +849,7 @@ class CabinetFeature:
         model.start_rules(obj)
         import file_format
         file_format.stamp(obj)
+        file_format.cut_token(obj)
         obj.Proxy = self
 
     def execute(self, obj):
@@ -1008,7 +1102,7 @@ class CabinetFeature:
             except Exception as e:
                 FreeCAD.Console.PrintWarning(_tr("[Cabinet] Material per part skipped: {0}").format(e) + "\n")
             obj.BuildList = json.dumps(_list, ensure_ascii=False)
-            # Colour per board from its decor (Egger number, D426)
+            # Colour per board from its decor (own colour, decor_color.py)
             _decor_colors(obj, _list)
             # 3D connectors AFTER the build list: they read the depths of the
             # boards from it (connectors.depths_ranges); before, they were those
@@ -1100,11 +1194,15 @@ class CabinetFeature:
 
         front_groups  = {}
         box_groups = {}
+        inserts = []        # solid inserts of grips, only while shown
         for sh, p in ia_filtered:
             fid = p.get("front_id")
             if fid is None:
                 continue
-            if p.get("type") in _FRONTS_TYPES:
+            if p.get("type") == "grip_insert":
+                if sh is not None:
+                    inserts.append((fid, sh))
+            elif p.get("type") in _FRONTS_TYPES:
                 front_groups.setdefault(fid, []).append((sh, p))
             else:
                 box_groups.setdefault(fid, []).append(sh)
@@ -1133,7 +1231,22 @@ class CabinetFeature:
                                   label_suffix=fid, display=part_names.front_label(
                                       fid, next((p.get("piece") for _, p in parts if p.get("piece")), None)),
                                   prefix=obj.Label,
-                                  transparency=transparency, frame=front_frame)
+                                  transparency=transparency, frame=front_frame,
+                                  fine=any(p.get("grip") for _, p in parts))
+
+        # own colour, so it stands out in the front (user 2026-12-21)
+        active_inserts = []
+        for i, (fid, sh) in enumerate(inserts, start=1):
+            import grip3d
+            name = f"{obj.Name}_GripInsert_{i}"
+            active_inserts.append(name)
+            # as a compound: update_child sets the object's placement, which would
+            # replace the body's own one (user 2026-12-21: it stood beside the door)
+            KO.update_child(doc, group, name, Part.makeCompound([sh]), grip3d.INSERT_COLOR,
+                                  label_suffix=f"grip_insert_{i}", display=_tr("Grip insert"),
+                                  prefix=obj.Label, transparency=0, fine=True)
+        KO.remove_inactive_children(doc, active_inserts, [
+            o.Name for o in group.Group if o.Name.startswith(f"{obj.Name}_GripInsert_")])
 
         prefix = f"{obj.Name}_IAFront_"
         all_possible = [o.Name for o in group.Group if o.Name.startswith(prefix)]
@@ -1218,6 +1331,7 @@ class CabinetFeature:
                                   _color(main_typ)[:3], label_suffix=tid, display=part_names.name(tid),
                                   prefix=obj.Label,
                                   frame=main_frame)
+            _edge_faces_store(doc.getObject(name), parts)
 
         prefix = f"{obj.Name}_Part_"
         all_possible = [o.Name for o in group.Group if o.Name.startswith(prefix)]
@@ -1467,6 +1581,7 @@ class CabinetFeature:
         import fields
         fields.ensure(obj)
         file_format.restore(obj)
+        file_format.cut_token(obj)
 
 
 class CabinetViewProvider:

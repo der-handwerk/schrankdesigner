@@ -117,6 +117,12 @@ def output_dir(doc):
     return out
 
 
+def NOTE_NO_LIABILITY():
+    """The note above every title block (user 2026-12-25)."""
+    return _tr("All dimensions without guarantee. Carefully calculated and tested, "
+               "but please check them before you build.")
+
+
 def workshop_title_block(page, cabinet_label, title, s, sheet_nr, sheet_total,
                           page_w=297.0, w=150.0, h=16.0):
     """Title block 'workshop standard' (see the textbook "Bautechnik -
@@ -268,6 +274,9 @@ class SvgPage:
                 self.text(cx + 1.5, row_bot + 1.6, str(value), size=value_size,
                           anchor="start", cls="label")
                 cx += cw
+        # on every sheet (user 2026-12-25): the measures are checked by the
+        # workshop, no liability
+        self.text(x + w, y + h + 1.2, NOTE_NO_LIABILITY(), size=1.8, anchor="end", cls="label")
 
     def rect(self, x, y, w, h, cls="cut", id=None, **data):
         """x,y = BOTTOM left corner (page space, y up), w/h positive."""

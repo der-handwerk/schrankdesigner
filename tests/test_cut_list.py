@@ -59,17 +59,20 @@ class TestSections(unittest.TestCase):
 
     def test_per_material_and_thickness(self):
         title = [ZL.title(a) for a in self.sec]
-        self.assertEqual(title[0], "A  Spanplatte U999, 19 mm")
-        # doors (19) and back panel (8) without material: last, thick ones first
-        self.assertEqual(title[-2:], ["B  No material, 19 mm", "C  No material, 8 mm"])
+        # doors (19) and back panel (8) without own material: the carrier
+        # (materials.carrier, user 2026-12-25), thick ones first
+        self.assertEqual(title, ["A  Chipboard, 19 mm", "B  Chipboard, 8 mm", "C  Spanplatte U999, 19 mm"])
 
     def test_key(self):
         self.assertEqual([z["key"] for z in self.sec[0]["rows"]][:2], ["A1", "A2"])
         self.assertEqual(self.sec[1]["rows"][0]["key"], "B1")
         self.assertEqual((ZL.letter(0), ZL.letter(25), ZL.letter(26)), ("A", "Z", "AA"))
 
+    def _u999(self):
+        return next(a for a in self.sec if a["material"] == "Spanplatte U999")
+
     def test_sides_from_two_cabinets_one_row(self):
-        a = self.sec[0]
+        a = self._u999()
         side = next(z for z in a["rows"] if z["normalized"] == "side")
         self.assertEqual(side["count"], 4)
         w = ZL.values(side, 0)
@@ -78,7 +81,7 @@ class TestSections(unittest.TestCase):
         self.assertEqual(w["parts"], "T: Left side, Right side; L: Left side, Right side")
 
     def test_sums(self):
-        a = self.sec[0]
+        a = self._u999()
         expected = sum(z["cut_length"] * z["cut_width"] * z["count"]
                        for z in a["rows"]) / 1e6
         self.assertAlmostEqual(a["face_m2"], round(expected, 2))
@@ -153,3 +156,30 @@ class TestEdgeImage(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCsv(unittest.TestCase):
+    """CSV of the cut list (user 2026-12-21)."""
+
+    def _sections(self):
+        import cut_list as ZL
+        row = {"designation": "Seite", "normalized": "side", "category": "cabinet", "positions": [("K1", "side_left")],
+               "count": 2, "length": 720.0, "width": 552.0, "d": 19.0, "cut_length": 720.0, "cut_width": 550.5,
+               "material": "Spanplatte H1145; Eiche", "material_kind": "chipboard", "grain": "along",
+               "edges_lw": {"L": [("abs", 2.0, "H1145")], "B": []}}
+        return ZL.sections([row])
+
+    def test_german(self):
+        import cut_list as ZL
+        t = ZL.csv_text(self._sections(), 0)
+        lines = t.split("\r\n")
+        self.assertEqual(len(lines[0].split(";")), 13)       # without pre-cut
+        self.assertIn("550,5", lines[1])
+        self.assertIn('"Spanplatte H1145; Eiche"', lines[1])  # the ; inside is quoted
+
+    def test_english_with_pre_cut(self):
+        import cut_list as ZL
+        t = ZL.csv_text(self._sections(), 5, decimal_comma=False)
+        lines = t.split("\r\n")
+        self.assertEqual(len(lines[0].split(",")), 15)
+        self.assertIn("560.5", lines[1])                     # 550.5 + 2 x 5
