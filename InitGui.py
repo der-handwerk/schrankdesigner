@@ -11,6 +11,20 @@ except Exception as _e:      # noqa: BLE001 - never disturb the start
 
 _tr = i18n.translator("InitGui")
 
+# crash recorder (crash_log.py, 2026-12-25): the Python stack goes into a file
+# when FreeCAD dies; a crashed last start is kept and named in the Report view
+try:
+    import crash_log
+    _last = crash_log.start()
+    if _last:
+        import FreeCAD
+        FreeCAD.Console.PrintWarning(
+            _tr("[SchrankDesigner] FreeCAD closed unexpectedly last time. Please report it with "
+                "the Feedback button: the crash report is attached there. Details: {0}").format(_last) + "\n")
+except Exception as _e:      # noqa: BLE001 - never disturb the start
+    import FreeCAD
+    FreeCAD.Console.PrintWarning(f"[SchrankDesigner] crash log: {_e}\n")
+
 
 class SchrankDesignerWorkbench(FreeCADGui.Workbench):
     MenuText = "SchrankDesigner"

@@ -19,14 +19,16 @@ _ICON_DIR = os.path.join(os.path.dirname(__file__), "icons")
 # ── Command: new cabinet ──────────────────────────────────────────────────────
 
 def _show_3d_now():
-    """Fit the view to everything and redraw the 3D view right away (without
-    the event loop: no waiting timers run in between)."""
+    """Fit the view to everything. FreeCAD draws it at its normal moment: the
+    editor is opened one event-loop step later (CmdCabinetNew), so the 3D
+    view is painted before the editor is built.
+
+    No forced viewport().repaint() any more (2026-12-25): two Linux users on
+    FreeCAD 26.3 had FreeCAD close without a message right after OK in the
+    new-cabinet window; a forced paint while that window is still being torn
+    down was the most likely place (not reproduced here)."""
     import view3d
     view3d.fit()
-    try:
-        FreeCADGui.ActiveDocument.ActiveView.graphicsView().viewport().repaint()
-    except Exception:
-        pass
 
 
 class CmdCabinetNew:
@@ -72,12 +74,28 @@ class CmdCabinetNew:
         # New (E7, D20): the cabinet is created right away with the default
         # values (or those of the template), then the editor opens. Everything
         # is ONE undo step; Cancel in the editor removes the cabinet.
+        if FreeCADGui.Control.activeDialog():
+            FreeCADGui.Control.showTaskView()     # close the open editor first
+            return
+        # The rest runs one event-loop step later, outside FreeCAD's command
+        # (2026-12-25): the asked window is gone first, and FreeCAD 1.1 closes
+        # an open undo step when a command returns without an open task
+        # dialog (the editor now opens one more step later), so Cancel
+        # removed nothing.
+        try:
+            from PySide6 import QtCore as _QC
+        except ImportError:
+            from PySide2 import QtCore as _QC
+        _QC.QTimer.singleShot(0, lambda: self._build(reference, result, kind, sizes))
+
+    def _build(self, reference, result, kind, sizes):
+        """Create the cabinet (ONE undo step) and open its editor."""
         import FreeCAD as App
         import cabinet_editor
         import model
         from cabinet_feature import create_cabinet
         if FreeCADGui.Control.activeDialog():
-            FreeCADGui.Control.showTaskView()     # close the open editor first
+            FreeCADGui.Control.showTaskView()
             return
         doc = App.activeDocument() or App.newDocument("Cabinet")
         template = reference if (reference is not None and result["take_over"]) else None
@@ -204,10 +222,27 @@ class CmdCabinetNew:
             except ImportError:
                 from PySide2 import QtCore as _QC
             import view3d
+
+            def _open_editor():
+                # one event-loop step later: the document or the cabinet may
+                # be gone by now (closed, undone)
+                try:
+                    alive = doc.getObject(new.Name) is new
+                except (ReferenceError, RuntimeError):
+                    alive = False
+                if not alive:
+                    try:
+                        doc.commitTransaction()
+                    except (ReferenceError, RuntimeError):
+                        pass
+                    return
+                if cabinet_editor.open_(new, new=True) is None:
+                    doc.commitTransaction()
+            # first the event loop: the new-cabinet window is gone and 3D is
+            # drawn, then the editor (its build blocks ~1.5 s); the fit comes
+            # after it, as before (queued in this order)
+            _QC.QTimer.singleShot(0, _open_editor)
             _QC.QTimer.singleShot(0, view3d.fit)
-        if new is not None:
-            if cabinet_editor.open_(new, new=True) is None:
-                doc.commitTransaction()
         else:
             doc.abortTransaction()
 

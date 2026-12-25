@@ -132,10 +132,8 @@ class FeedbackDialog(QtWidgets.QDialog):
         self._body.setMinimumHeight(110)
         self._body_label = QtWidgets.QLabel()
         form.addRow(self._body_label, self._body)
-        body_hint = self._hint(_tr(
-            "Please do not write names, addresses or customer data in the text. "
-            "Public reports cannot be fully removed again."))
-        form.addRow("", body_hint)
+        # slim window (user 2026-12-25): the hint is the placeholder, details in (i)
+        self._body.setPlaceholderText(_tr("No names, addresses or customer data."))
         self._steps = QtWidgets.QPlainTextEdit()
         self._steps.setMinimumHeight(70)
         self._steps.setPlaceholderText(_tr("1. New cabinet\n2. ..."))
@@ -151,6 +149,36 @@ class FeedbackDialog(QtWidgets.QDialog):
         form.addRow(_tr("E-mail (optional)"), self._email)
         lay.addLayout(form)
 
+        # the last crash (crash_log.py): ticked, its text behind "Show" (2026-12-25)
+        self._crash = self._crash_text = None
+        try:
+            import crash_log
+            self._crash_report = crash_log.last_report()
+        except Exception:       # noqa: BLE001 - the window opens anyway
+            self._crash_report = None
+        self._crash_row = None
+        if self._crash_report:
+            _path, text, when = self._crash_report
+            self._crash = QtWidgets.QCheckBox(
+                _tr("Attach the crash report from {0}.").format(when.strftime("%d.%m.%Y, %H:%M")))
+            self._crash.setChecked(True)
+            show = QtWidgets.QPushButton(_tr("Show"))
+            show.setFlat(True)
+            show.setCheckable(True)
+            show.setCursor(QtCore.Qt.PointingHandCursor)
+            self._crash_row = self._row(lay, self._crash, _tr(
+                "It shows where FreeCAD stopped. Your home folder and login name are hidden. "
+                "The crash report is never published."), show)
+            self._crash_text = QtWidgets.QPlainTextEdit(text)
+            self._crash_text.setReadOnly(True)
+            # about 8 lines, long lines wrapped (user 2026-12-25: too small)
+            self._crash_text.setMinimumHeight(self._crash_text.fontMetrics().lineSpacing() * 8 + 12)
+            self._crash_text.setLineWrapMode(QtWidgets.QPlainTextEdit.WidgetWidth)
+            self._crash_text.setVisible(False)
+            lay.addWidget(self._crash_text)
+            show.toggled.connect(lambda on: self._crash_text.setVisible(on and self.kind() == "problem"))
+            self._crash_show = show
+
         name = _open_file_name()
         self._attach = QtWidgets.QCheckBox()
         if name:
@@ -158,25 +186,22 @@ class FeedbackDialog(QtWidgets.QDialog):
         else:
             self._attach.setText(_tr("Attach the open file (no file open)."))
             self._attach.setEnabled(False)
-        lay.addWidget(self._attach)
         # the file may hold customers' names (user 2026-12-13, privacy page)
-        self._attach_hint = self._hint(_tr(
+        self._attach_row = self._row(lay, self._attach, _tr(
             "The file is only used to find the error and is never published. "
             "Please remove customer names and other personal data first, also in cabinet names. "
             "File name, author and company are removed when sending."))
-        self._attach_hint.setContentsMargins(24, 0, 0, 0)
-        lay.addWidget(self._attach_hint)
 
         try:
             import planner_client
             self._installation = planner_client.installation()
         except Exception:
             self._installation = ""
-        lay.addWidget(self._hint(_tr(
+        self._row(lay, QtWidgets.QLabel(_tr("Technical details are sent along.")), _tr(
             "Sent along: SchrankDesigner {0}, FreeCAD {1}, Python {2}, {3}, language {4}, "
             "installation id {5}.").format(
             self._info["addon_version"] or "?", self._info["freecad_version"], self._info["python"],
-            self._info["os"], self._info["language"], self._installation or "?")))
+            self._info["os"], self._info["language"], self._installation or "?"))
 
         # two separate consents, neither ticked in advance (privacy text 2026-12-13):
         # 1 handling the report (needed to send), 2 publishing it on GitHub (optional)
@@ -185,7 +210,8 @@ class FeedbackDialog(QtWidgets.QDialog):
             'Details: <a href="{0}">privacy policy</a>. I can withdraw this at any time.').format(PRIVACY_URL))
         self._public = self._consent_row(lay, _tr(
             "My report (title, description, steps, technical details) may appear publicly on GitHub. "
-            "E-mail, file and IP address stay private."))
+            "E-mail, file and IP address stay private."),
+            tip=_tr("Public reports cannot be fully removed again."))
 
         buttons = QtWidgets.QDialogButtonBox()
         self._send = buttons.addButton(_tr("Send"), QtWidgets.QDialogButtonBox.AcceptRole)
@@ -212,7 +238,41 @@ class FeedbackDialog(QtWidgets.QDialog):
         return label
 
     @staticmethod
-    def _consent_row(lay, text):
+    def _info_icon(tip):
+        """A small drawn (i) with the hint as its tooltip (like the editor's)."""
+        size = 14
+        icon = QtWidgets.QLabel()
+        pm = QtGui.QPixmap(size, size)
+        pm.fill(QtCore.Qt.transparent)
+        p = QtGui.QPainter(pm)
+        p.setRenderHint(QtGui.QPainter.Antialiasing)
+        color = icon.palette().color(QtGui.QPalette.WindowText)
+        p.setPen(QtGui.QPen(color, 1.2))
+        p.drawEllipse(QtCore.QRectF(1, 1, size - 2, size - 2))
+        p.setBrush(color)
+        p.drawEllipse(QtCore.QRectF(size / 2 - 1, 3.2, 2, 2))
+        p.drawRect(QtCore.QRectF(size / 2 - 0.8, 6, 1.6, 5))
+        p.end()
+        icon.setPixmap(pm)
+        icon.setToolTip(tip)
+        return icon
+
+    def _row(self, lay, widget, tip, extra=None):
+        """widget (i) [extra] in one line; the hint also as the widget's tooltip.
+        Returns the row (to hide it as a whole)."""
+        row = QtWidgets.QWidget()
+        h = QtWidgets.QHBoxLayout(row)
+        h.setContentsMargins(0, 0, 0, 0)
+        h.addWidget(widget)
+        widget.setToolTip(tip)
+        h.addWidget(self._info_icon(tip))
+        if extra is not None:
+            h.addWidget(extra)
+        h.addStretch(1)
+        lay.addWidget(row)
+        return row
+
+    def _consent_row(self, lay, text, tip=None):
         """A checkbox with a wrapping text (and a working link) next to it."""
         box = QtWidgets.QCheckBox()
         label = QtWidgets.QLabel(text)
@@ -221,6 +281,9 @@ class FeedbackDialog(QtWidgets.QDialog):
         row = QtWidgets.QHBoxLayout()
         row.addWidget(box, 0, QtCore.Qt.AlignTop)
         row.addWidget(label, 1)
+        if tip:
+            label.setToolTip(tip)
+            row.addWidget(self._info_icon(tip), 0, QtCore.Qt.AlignTop)
         lay.addLayout(row)
         return box
 
@@ -230,8 +293,11 @@ class FeedbackDialog(QtWidgets.QDialog):
     def _kind_changed(self, *_):
         problem = self.kind() == "problem"
         self._body_label.setText(_tr("What happened?") if problem else _tr("What would help you?"))
-        for w in (self._steps, self._steps_label, self._attach, self._attach_hint):
-            w.setVisible(problem)
+        for w in (self._steps, self._steps_label, self._attach_row, self._crash_row):
+            if w is not None:
+                w.setVisible(problem)
+        if self._crash_text is not None:
+            self._crash_text.setVisible(problem and self._crash_show.isChecked())
         self._ready()
 
     def _ready(self, *_):
@@ -246,10 +312,22 @@ class FeedbackDialog(QtWidgets.QDialog):
             "body": self._body.toPlainText().strip(),
             "steps": self._steps.toPlainText().strip() if problem else None,
             "email": self._email.text().strip() or None,
-            "info": self._info,
+            "info": self._info_sent(),
             "public": "1" if self._public.isChecked() else "0",
             "consent_version": CONSENT_VERSION,
         }
+
+    def _crash_sent(self):
+        """Is the crash report part of this report?"""
+        return bool(self._crash is not None and self._crash.isChecked() and self.kind() == "problem")
+
+    def _info_sent(self):
+        """The technical details, with the crash report when ticked (the server
+        never publishes it: only versions, system and language go to GitHub)."""
+        info = dict(self._info)
+        if self._crash_sent():
+            info["crash_report"] = self._crash_report[1]
+        return info
 
     def _do_send(self):
         import planner_client
@@ -268,6 +346,9 @@ class FeedbackDialog(QtWidgets.QDialog):
             if path:
                 shutil.rmtree(os.path.dirname(path), ignore_errors=True)
         QtWidgets.QApplication.restoreOverrideCursor()
+        if self._crash_sent():
+            import crash_log
+            crash_log.mark_sent(self._crash_report[0])
         QtWidgets.QMessageBox.information(self, _tr("Feedback"),
                                           answer.get("message") or _tr("Thank you! Your feedback has arrived."))
         self.accept()

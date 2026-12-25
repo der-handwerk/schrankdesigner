@@ -8,6 +8,10 @@
             <translation>Schrankkorpusse parametrisch erstellen</translation>
         </message>
         <message>
+            <source>[SchrankDesigner] FreeCAD closed unexpectedly last time. Please report it with the Feedback button: the crash report is attached there. Details: {0}</source>
+            <translation>[SchrankDesigner] FreeCAD wurde beim letzten Mal unerwartet beendet. Bitte melde es über den Feedback-Knopf: der Absturzbericht ist dort schon angehängt. Details: {0}</translation>
+        </message>
+        <message>
             <source>[SchrankDesigner] Observer: {0}</source>
             <translation>[SchrankDesigner] Beobachter: {0}</translation>
         </message>
@@ -4700,8 +4704,8 @@ Verbindung lösen und verschieben?</translation>
             <translation>Titel</translation>
         </message>
         <message>
-            <source>Please do not write names, addresses or customer data in the text. Public reports cannot be fully removed again.</source>
-            <translation>Bitte schreibe keine Namen, Adressen oder Kundendaten in den Text. Öffentliche Meldungen lassen sich nicht vollständig wieder entfernen.</translation>
+            <source>No names, addresses or customer data.</source>
+            <translation>Keine Namen, Adressen oder Kundendaten.</translation>
         </message>
         <message>
             <source>1. New cabinet
@@ -4734,8 +4738,24 @@ Verbindung lösen und verschieben?</translation>
             <translation>Senden</translation>
         </message>
         <message>
+            <source>Show</source>
+            <translation>Anzeigen</translation>
+        </message>
+        <message>
+            <source>It shows where FreeCAD stopped. Your home folder and login name are hidden. The crash report is never published.</source>
+            <translation>Er zeigt, wo FreeCAD stehen geblieben ist. Dein Benutzerordner und dein Anmeldename sind ausgeblendet. Der Absturzbericht wird nie veröffentlicht.</translation>
+        </message>
+        <message>
             <source>Attach the open file (no file open).</source>
             <translation>Offene Datei anhängen (keine Datei offen).</translation>
+        </message>
+        <message>
+            <source>Technical details are sent along.</source>
+            <translation>Technische Angaben werden mitgesendet.</translation>
+        </message>
+        <message>
+            <source>Public reports cannot be fully removed again.</source>
+            <translation>Öffentliche Meldungen lassen sich nicht vollständig wieder entfernen.</translation>
         </message>
         <message>
             <source>What happened?</source>
@@ -4750,16 +4770,20 @@ Verbindung lösen und verschieben?</translation>
             <translation>Danke! Dein Feedback ist angekommen.</translation>
         </message>
         <message>
+            <source>Sent along: SchrankDesigner {0}, FreeCAD {1}, Python {2}, {3}, language {4}, installation id {5}.</source>
+            <translation>Wird mitgesendet: SchrankDesigner {0}, FreeCAD {1}, Python {2}, {3}, Sprache {4}, Installationskennung {5}.</translation>
+        </message>
+        <message>
             <source>I agree that my details are processed to handle my report. Details: &lt;a href="{0}"&gt;privacy policy&lt;/a&gt;. I can withdraw this at any time.</source>
             <translation>Ich willige ein, dass meine Angaben zur Bearbeitung meiner Meldung verarbeitet werden. Details: &lt;a href="{0}"&gt;Datenschutzerklärung&lt;/a&gt;. Ich kann das jederzeit widerrufen.</translation>
         </message>
         <message>
-            <source>Attach the open file ({0}).</source>
-            <translation>Die offene Datei anhängen ({0}).</translation>
+            <source>Attach the crash report from {0}.</source>
+            <translation>Absturzbericht vom {0} mitsenden.</translation>
         </message>
         <message>
-            <source>Sent along: SchrankDesigner {0}, FreeCAD {1}, Python {2}, {3}, language {4}, installation id {5}.</source>
-            <translation>Wird mitgesendet: SchrankDesigner {0}, FreeCAD {1}, Python {2}, {3}, Sprache {4}, Installationskennung {5}.</translation>
+            <source>Attach the open file ({0}).</source>
+            <translation>Die offene Datei anhängen ({0}).</translation>
         </message>
         <message>
             <source>Sending did not work: {0}</source>
