@@ -1042,20 +1042,10 @@ class CabinetFeature:
                 # not a real empty state.
                 obj.Shape = Part.makeCompound([])
 
-                # DiffuseColor: per face the colour of the shape it belongs to
+                # No DiffuseColor here: the empty compound has no faces, and
+                # setting an empty colour list aborted FreeCAD 26.3 (Flatpak,
+                # Fedora, crash report 2026-12-26: "Fatal Python error: Aborted").
                 if FreeCAD.GuiUp:
-                    colors = []
-                    for shape, part in zip(vis_shapes, vis_parts):
-                        if shape is None:
-                            continue
-                        color = _color(part.get("type", "cabinet"))
-                        colors += [color] * len(shape.Faces)
-                    # Only set if the count matches exactly (otherwise fallback rendering)
-                    n_faces = len(obj.Shape.Faces)
-                    if len(colors) == n_faces:
-                        obj.ViewObject.DiffuseColor = colors
-                    else:
-                        obj.ViewObject.DiffuseColor = [_COLORS["cabinet"]] * n_faces
                     # Transparency>0 on THIS compound (cabinet/lipping/back panel/...)
                     # was tried and dropped (2026-08-20): in Coin3D it makes the WHOLE
                     # compound shape messily transparent, because opaque and partly
