@@ -181,8 +181,8 @@ class TestHardware(unittest.TestCase):
     def test_doors(self):
         b = {x["designation"]: x["count"] for x in TL.hardware(_DATA["Tueren"], "T")}
         self.assertEqual(b["Topfband Ø35"], 4)
-        # 6 corners with 4 dowels + screw each (count on the connector entry)
-        self.assertEqual(sum(n for l, n in b.items() if l.startswith("Verbinder: Dübel")), 24)
+        # 6 corners with 4 screws + dowel each (count on the connector entry)
+        self.assertEqual(sum(n for l, n in b.items() if l.startswith("Verbinder: Schraube")), 24)
 
     def test_actro_pair(self):
         b = TL.hardware(_DATA["Schubkaesten"], "S")

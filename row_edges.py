@@ -186,11 +186,17 @@ def context(obj):
             part_material.from_text(getattr(obj, "CabinetMaterials", "") or ""))
 
 
-def build(part_id, box, label, typ, ctx, extra=None):
+def build(part_id, box, label, typ, ctx, extra=None, bare=()):
     """[(box, part dict)] of a part with its row's edge band: the core first
     (l/b/d of the core, "edges"), then the strips. extra: more keys for the
-    core's dict."""
+    core's dict. bare: ends without band, "x_min" / "x_max" (a seam of a
+    piece over a row, user 2026-12-29: no band at the cut)."""
     ed = edges(part_id, *ctx)
+    if bare:
+        _row, (_axes, location) = PARTS[part_id]
+        for slot, (axis, at_min) in location.items():
+            if axis == "x" and ("x_min" if at_min else "x_max") in bare and slot in ed:
+                ed[slot] = dict(ed[slot], active=False, thickness=0.0)
     core, strips = split(part_id, box, ed)
     l, b, d = sizes(part_id, core)
     p = {"label": label, "type": typ, "part_id": part_id,

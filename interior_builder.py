@@ -306,6 +306,11 @@ def build_interior(obj, bounds, shapes, parts):
     # only with shelves and a door (the extra front pass costs time)
     def _has(k, f):
         return isinstance(k, dict) and (f(k) or _has(k.get("sub_a"), f) or _has(k.get("sub_b"), f))
+    # the only hinge (Sensys 8645i) fits doors from 15 to 24 mm (user 2026-12-25)
+    import hinge_calc
+    if hinge_calc.door_too_thin(p["thickness"]) and _has(root, lambda k: k.get("front") in choices.DOORS):
+        _report_once(_tr("[Interior] The door is {0:g} mm thick. The hinge fits doors from {1:g} to {2:g} mm.").format(
+            p["thickness"], hinge_calc.HINGE_DOOR_MIN, hinge_calc.HINGE_DOOR_MAX) + "\n")
     if _has(root, lambda k: (k.get("shelves") or {}).get("mode") in ("even", "single")) \
             and _has(root, lambda k: k.get("front") in choices.DOORS):
         try:
@@ -406,7 +411,7 @@ def _hettich_box(system, h, nl, x0, lb, y0, z0, kd):
     if box_sides:
         shapes.append(Part.makeCompound(box_sides))
         parts.append({"label": HS.hardware_text(system, h, nl), "type": "hardware_item",
-                      "unit_name": "Paar", "nl": nl, "l": 0, "b": 0, "d": 0, "system": system})
+                      "unit_name": _tr("pair"), "nl": nl, "l": 0, "b": 0, "d": 0, "system": system})
     return shapes, parts
 
 
@@ -459,7 +464,8 @@ def _read_sk_params(obj):
 def _door_key(node, path, slot, side):
     """Where a door lives in the tree and its own hinge setting (point 3):
     key = door number from the bottom of its stack (1 = lowest) plus L/R for
-    "2 doors"; node["hinges"][key] = {"kind": "grid"|"free", "z": [...]}."""
+    "2 doors"; node["hinges"][key] = {"kind": "grid"|"free", "z": [...]}
+    or {"kind": "none"} (no hinges, door on an appliance door)."""
     key = f"{int(slot) + 1}{side}"
     own = ((node or {}).get("hinges") or {}).get(key)
     return {"path": list(path or ()), "key": key,
@@ -1365,7 +1371,7 @@ def _make_front(front_typ, bounds, p, shapes, parts, ax0, ax1, az0, az1,
             # the runner sits on the spacer there.
             parts.append({"label": f"Hettich Actro 5D {series_short} {nl}mm",
                           "series": series, "nl": nl, "l": nl, "b": 0, "d": 0,
-                          "unit_name": "Paar", "type": "hardware_item", "front_id": front_id,
+                          "unit_name": _tr("pair"), "type": "hardware_item", "front_id": front_id,
                           "runner": {
                               **place,
                               "z": round(actro_calc.hole_z(z + BH), 1),
@@ -1509,6 +1515,8 @@ def _hinge_space(zs, bounds):
             continue
         if t["z_bot"] > bounds["z1"] or t["z_bot"] + t["h"] < bounds["z0"]:
             continue
+        if hinge_calc.without_hinges(t.get("hinges")):
+            continue        # no hinges: the shelves need not keep clear
         own = hinge_calc.own_check(t["h"], t["z_bot"], r0, t.get("hinges"))[0] \
             if t.get("hinges") else None
         if own:

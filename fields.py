@@ -292,6 +292,8 @@ CABINET = (
     Field('FillerKindTop', 'Enumeration', "3b - Fillers",
           "Filler top: none, filler or front filler",
           default='none', choices='choices.FILLER_KIND'),
+    Field('FillerTopWholeRow', 'Bool', "3b - Fillers",
+          "Filler top in one piece over the whole row (row_pieces.py)"),
     Field('FillerKindRight', 'Enumeration', "3b - Fillers",
           "Filler right: none, filler or front filler",
           default='none', choices='choices.FILLER_KIND'),
@@ -404,6 +406,8 @@ CABINET = (
     Field('PlinthKind', 'Enumeration', "4 - Plinth",
           "Kind of plinth",
           setting='plinth.type', choices='choices.PLINTH_KIND'),
+    Field('PlinthWholeRow', 'Bool', "4 - Plinth",
+          "Plinth panel in one piece over the whole row (row_pieces.py)"),
 
     # 4b - worktop
     Field('Worktop', 'Bool', "4b - Worktop",

@@ -282,6 +282,26 @@ class _ShowWhenCustom(QtCore.QObject):
         self._row.setVisible(i == 1)
 
 
+def _first_run(state):
+    """A rule's first run, while its fields have no parent yet (the page
+    places them after): setVisible(True) on a widget without a parent shows
+    it as its own small window, top left, until the page takes it (user
+    2026-12-29: "the little popup in the left corner"). Then it only clears
+    the hide; the field shows with the page."""
+    orig = QtWidgets.QWidget.setVisible
+
+    def visible(w, on):
+        if on and w.parentWidget() is None:
+            w.setAttribute(QtCore.Qt.WA_WState_ExplicitShowHide, False)
+            return
+        orig(w, on)
+    QtWidgets.QWidget.setVisible = visible
+    try:
+        state()
+    finally:
+        QtWidgets.QWidget.setVisible = orig
+
+
 def _hidden(w):
     """Explicitly hidden? A new widget that was never shown also reports
     isHidden() True; that is how the page's own fields disappeared (parts,
@@ -479,33 +499,31 @@ class _Borrowed:
 
 
 def _icon_delete(w):
-    """Bin for "remove" (user 2026-11-13: the − did not look nice). Theme
-    icon, otherwise Qt's, otherwise a red ✕."""
-    icon = QtGui.QIcon.fromTheme("edit-delete")
-    if icon.isNull():
-        sp = getattr(QtWidgets.QStyle, "SP_TrashIcon", None)
-        if sp is not None:
-            icon = w.style().standardIcon(sp)
-    if icon.isNull():
-        pm = QtGui.QPixmap(16, 16)
-        pm.fill(QtCore.Qt.transparent)
-        p = QtGui.QPainter(pm)
-        p.setRenderHint(QtGui.QPainter.Antialiasing)
-        p.setPen(QtGui.QPen(QtGui.QColor(200, 40, 40), 2))
-        p.drawLine(4, 4, 12, 12)
-        p.drawLine(12, 4, 4, 12)
-        p.end()
-        icon = QtGui.QIcon(pm)
-    return icon
+    """Red cross for "remove" (user 2026-12-25: the theme bin could not be
+    recognised and looks different on every system; before 2026-11-13 a
+    minus). Drawn at 32 px so it stays sharp on high-DPI screens."""
+    pm = QtGui.QPixmap(32, 32)
+    pm.fill(QtCore.Qt.transparent)
+    p = QtGui.QPainter(pm)
+    p.setRenderHint(QtGui.QPainter.Antialiasing)
+    pen = QtGui.QPen(QtGui.QColor(200, 40, 40), 4)
+    pen.setCapStyle(QtCore.Qt.RoundCap)
+    p.setPen(pen)
+    p.drawLine(8, 8, 24, 24)
+    p.drawLine(24, 8, 8, 24)
+    p.end()
+    return QtGui.QIcon(pm)
 
 
 class CutOutBlock(QtWidgets.QWidget):
     """Cut-outs of a board (user 2026-11-13). At the top the drawing of the
     board with dimension lines (step 2, D201 A: click a number, type,
-    Enter), below it buttons per shape for a new cut-out, then per cut-out
-    the fields: shape, size, distance to two edges, "durch alles" / "nur
-    dieses Brett". Writes into the list ed.panels.cutouts, the editor takes
-    that over like any other input."""
+    Enter). In the panel (user 2026-12-25) one row per cut-out, the selected
+    one filled (also selected by a click in the drawing), "+ Ausschnitt"
+    with the shapes in its menu, below the fields of the selected one:
+    shape, size, distance to two edges and one tick per part it goes
+    through. Writes into the list ed.panels.cutouts, the editor takes that
+    over like any other input."""
 
     SHAPES = (("rect", _tr("Rectangle")), ("round", _tr("Round")), ("rect_rounded", _tr("Rectangle with radius")))
 
@@ -535,27 +553,6 @@ class CutOutBlock(QtWidgets.QWidget):
         outer = QtWidgets.QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(4)
-        # New cut-outs here in the task panel (D358 point 5, user
-        # 2026-11-24: before, first "Ausschnitt zeichnen", then the buttons
-        # at the top of the drawing); one click creates it and shows the
-        # drawing large in the main window
-        buttons = QtWidgets.QHBoxLayout()
-        buttons.setContentsMargins(0, 0, 0, 0)
-        # Labels For/View/New equally wide: the buttons line up
-        # (user 2026-11-29)
-        lbl_new = QtWidgets.QLabel(_tr("New:"))
-        buttons.addWidget(lbl_new)
-        buttons.addSpacing(6)
-        for form, text, name in (("rect", _tr("Rectangle"), "cut_out_plus"),
-                                 ("round", _tr("Round"), "cut_out_plus_round"),
-                                 ("rect_rounded", _tr("With radius"), "cut_out_plus_radius")):
-            b = QtWidgets.QPushButton(_tr(text))
-            b.setObjectName(name)
-            b.setAutoDefault(False)
-            b.clicked.connect(lambda _c=False, f=form: self._new_and_show(f))
-            buttons.addWidget(b)
-        buttons.addStretch(1)
-        outer.addLayout(buttons)
         # 3D | 2D: switch the main window between 3D and the drawing of the board
         # (user 2026-11-24, instead of "In der Zeichnung zeigen" and
         # "Zur 3D-Ansicht" in the drawing)
@@ -588,7 +585,7 @@ class CutOutBlock(QtWidgets.QWidget):
         zz.addWidget(self._btn_drawing)
         zz.addStretch(1)
         outer.insertLayout(0, zz)
-        lbls = [lbl_to, lbl_new]
+        lbls = [lbl_to]
         if targets and len(targets) > 1:
             fz = QtWidgets.QHBoxLayout()
             fz.setSpacing(0)
@@ -609,9 +606,12 @@ class CutOutBlock(QtWidgets.QWidget):
             fz.addStretch(1)
             outer.insertLayout(0, fz)
             lbls.append(lbl_for)
-        wide = max(l_.sizeHint().width() for l_ in lbls)
+        # Labels For/View and the field labels below equally wide: the
+        # buttons line up (user 2026-11-29)
+        probe = [QtWidgets.QLabel(_tr(t)) for t in ("Shape:", "Size:", "Radius:", "Distance:", "Through:")]
+        self._wide = max(l_.sizeHint().width() for l_ in lbls + probe)
         for l_ in lbls:
-            l_.setFixedWidth(wide)
+            l_.setFixedWidth(self._wide)
         own = self._own()
         if own:
             self.sel = own[0][0]
@@ -703,8 +703,12 @@ class CutOutBlock(QtWidgets.QWidget):
                 self._drawings.remove(z)
 
     def select(self, i):
+        """Selected in the drawing: the list follows (user 2026-12-25)."""
+        changed = i != self.sel
         self.sel = i
         self._drawings_new()
+        if changed:
+            QtCore.QTimer.singleShot(0, self.new)
 
     def take_over(self, i, new):
         """New value from the drawing (click on a dimension figure)."""
@@ -741,9 +745,71 @@ class CutOutBlock(QtWidgets.QWidget):
         own = self._own()
         if self.sel not in [i for i, _e in own]:
             self.sel = own[-1][0] if own else None
+        # one row per cut-out, the selected one filled (user 2026-12-25)
+        self._rows = {}
+        group = QtWidgets.QButtonGroup(self._list)
+        group.setExclusive(True)
+        style = editor_style.style_selected(self, "QPushButton")
         for nr, (i, e) in enumerate(own, start=1):
-            self._vb.addWidget(self._entry(nr, i, e, k1, k2))
+            row = QtWidgets.QWidget()
+            h = QtWidgets.QHBoxLayout(row)
+            h.setContentsMargins(0, 0, 0, 0)
+            h.setSpacing(2)
+            b = QtWidgets.QPushButton(self.row_text(nr, e))
+            b.setObjectName(f"cut_out_row_{nr}")
+            b.setCheckable(True)
+            b.setAutoDefault(False)
+            b.setChecked(i == self.sel)
+            b.setStyleSheet("QPushButton { text-align: left; min-width: 0px; padding: 3px 8px; }" + style)
+            b.clicked.connect(lambda _c=False, x=i: self._row_click(x))
+            group.addButton(b)
+            away = QtWidgets.QToolButton()
+            away.setIcon(_icon_delete(away))
+            away.setAutoRaise(True)
+            away.setToolTip(_tr("Remove cut-out"))
+            away.setObjectName(f"cut_out_away_{nr}")
+            away.clicked.connect(lambda _c=False, x=i: self._away(x))
+            h.addWidget(b, 1)
+            h.addWidget(away)
+            self._rows[i] = (nr, b)
+            self._vb.addWidget(row)
+        # one button for a new cut-out, the shapes in its menu
+        plus = QtWidgets.QPushButton(_tr("+ Cut-out"))
+        plus.setObjectName("cut_out_plus")
+        plus.setAutoDefault(False)
+        plus.setStyleSheet("QPushButton { min-width: 0px; padding: 3px 12px; }")
+        menu = QtWidgets.QMenu(plus)
+        for form, text in self.SHAPES:
+            act = menu.addAction(_tr(text))
+            act.setObjectName("cut_out_plus_" + form)
+            act.triggered.connect(lambda _c=False, f=form: self._new_and_show(f))
+        plus.setMenu(menu)
+        pr = QtWidgets.QHBoxLayout()
+        pr.setContentsMargins(0, 0, 0, 0)
+        pr.addWidget(plus)
+        pr.addStretch(1)
+        pw = QtWidgets.QWidget()
+        pw.setLayout(pr)
+        self._vb.addWidget(pw)
+        if self.sel is not None:
+            self._vb.addWidget(self._entry(self.sel, self.entry(self.sel), k1, k2))
         self.view_state()
+        self._drawings_new()
+
+    def row_text(self, nr, e):
+        """"Ausschnitt 1: Rechteck 100 × 60" (user 2026-12-25)."""
+        names = dict(self.SHAPES)
+        form = e.get("shape") if e.get("shape") in names else "rect"
+        if form == "round":
+            dim = "Ø{0:g}".format(float(e.get("diameter") or 0))
+        else:
+            dim = "{0:g} × {1:g}".format(float(e.get("width") or 0), float(e.get("height") or 0))
+        return _tr("Cut-out {0}:").format(nr) + " " + _tr(names[form]) + " " + dim
+
+    def _row_click(self, i):
+        if i != self.sel:
+            self.sel = i
+            QtCore.QTimer.singleShot(0, self.new)
         self._drawings_new()
 
     def view_state(self):
@@ -758,6 +824,11 @@ class CutOutBlock(QtWidgets.QWidget):
         self._btn_drawing.setChecked(two)
         self._btn_3d.setChecked(not two)
 
+    def _label(self, text):
+        lab = QtWidgets.QLabel(text)
+        lab.setFixedWidth(getattr(self, "_wide", lab.sizeHint().width()))
+        return lab
+
     def _spin(self, value, name, minimum=0):
         sb = QtWidgets.QSpinBox()
         sb.setRange(minimum, 5000)
@@ -767,102 +838,83 @@ class CutOutBlock(QtWidgets.QWidget):
         sb.setFixedWidth(84)
         return sb
 
-    def _entry(self, nr, i, e, k1, k2):
+    def hit_list(self, e):
+        """[(token, offset)] of the parts the cut-out e can go through, the
+        board first (cut_out_parts, the same as the build)."""
+        import cut_out_parts as CP
+        box = self.box()
+        if not box or not e:
+            return []
+        t = CP.host(self.ed.obj, self.part_id)
+        its = CP.items(t, self.part_id, t)
+        _pr, hit = CP.ordered(e, self.part_id, its, box, box, divider=self.path is not None)
+        return hit
+
+    def _entry(self, i, e, k1, k2):
         w = QtWidgets.QWidget()
+        w.setObjectName("cut_out_fields")
         g = QtWidgets.QGridLayout(w)
         g.setContentsMargins(0, 4, 0, 0)
         g.setHorizontalSpacing(6)
         g.setVerticalSpacing(2)
-        head = QtWidgets.QLabel(_tr("Cut-out {0}:").format(nr))
-        head.setStyleSheet("font-weight: 600;")
         form = QtWidgets.QComboBox()
-        form.setObjectName(f"cut_out_form_{nr}")
+        form.setObjectName("cut_out_form")
         for mat_key, text in self.SHAPES:
             form.addItem(_tr(text), mat_key)
         form.setCurrentIndex(max(0, form.findData(e.get("shape") or "rect")))
-        away = QtWidgets.QToolButton()
-        away.setIcon(_icon_delete(away))
-        away.setAutoRaise(True)
-        away.setToolTip(_tr("Remove cut-out"))
-        away.setObjectName(f"cut_out_away_{nr}")
-        g.addWidget(head, 0, 0)
+        g.addWidget(self._label(_tr("Shape:")), 0, 0)
         g.addWidget(form, 0, 1, 1, 3)
-        g.addWidget(away, 0, 4)
         round_ = (e.get("shape") == "round")
-        sb_b = self._spin(e.get("diameter") if round_ else e.get("width"), f"cut_out_b_{nr}", 1)
-        sb_h = self._spin(e.get("height"), f"cut_out_h_{nr}", 1)
-        sb_r = self._spin(e.get("radius"), f"cut_out_r_{nr}")
-        g.addWidget(QtWidgets.QLabel(_tr("Ø:") if round_ else _tr("Size:")), 1, 0)
+        sb_b = self._spin(e.get("diameter") if round_ else e.get("width"), "cut_out_b", 1)
+        sb_h = self._spin(e.get("height"), "cut_out_h", 1)
+        sb_r = self._spin(e.get("radius"), "cut_out_r")
+        g.addWidget(self._label(_tr("Ø:") if round_ else _tr("Size:")), 1, 0)
         g.addWidget(sb_b, 1, 1)
         if not round_:
             g.addWidget(QtWidgets.QLabel("×"), 1, 2)
             g.addWidget(sb_h, 1, 3)
         if e.get("shape") == "rect_rounded":
-            g.addWidget(QtWidgets.QLabel(_tr("Radius:")), 2, 0)
+            g.addWidget(self._label(_tr("Radius:")), 2, 0)
             g.addWidget(sb_r, 2, 1)
-        sb_a = self._spin(e.get("a"), f"cut_out_a_{nr}")
-        sb_bb = self._spin(e.get("b"), f"cut_out_bb_{nr}")
+        sb_a = self._spin(e.get("a"), "cut_out_a")
+        sb_bb = self._spin(e.get("b"), "cut_out_bb")
         ref_a, ref_b = QtWidgets.QComboBox(), QtWidgets.QComboBox()
         for cb, edges, value in ((ref_a, k1, e.get("a_ref")), (ref_b, k2, e.get("b_ref"))):
             cb.addItem(_tr("from {0}").format(_tr(choices.SIDE_NAMES[edges[0]])), "min")
             cb.addItem(_tr("from {0}").format(_tr(choices.SIDE_NAMES[edges[1]])), "max")
             cb.setCurrentIndex(1 if value == "max" else 0)
-        ref_a.setObjectName(f"cut_out_aref_{nr}")
-        ref_b.setObjectName(f"cut_out_bref_{nr}")
-        g.addWidget(QtWidgets.QLabel(_tr("Distance:")), 3, 0)
+        ref_a.setObjectName("cut_out_aref")
+        ref_b.setObjectName("cut_out_bref")
+        g.addWidget(self._label(_tr("Distance:")), 3, 0)
         g.addWidget(sb_a, 3, 1)
         g.addWidget(ref_a, 3, 2, 1, 2)
         g.addWidget(sb_bb, 4, 1)
         g.addWidget(ref_b, 4, 2, 1, 2)
-        through = QtWidgets.QComboBox()
-        through.setObjectName(f"cut_out_through_{nr}")
-        if self.part_id == "worktop":
-            # user 2026-11-22: only the worktop or also the board below
-            through.addItem(_tr("only the worktop"), "part")
-            through.addItem(_tr("also through the top below"), "lid")
-            through.setToolTip(_tr("The top of every cabinet under the cut-out gets the same hole. Shelves and "
-                                   "drawers stay whole."
-                                 ))
-        elif str(self.part_id).startswith("end_panel_"):
-            # End panel (user 2026-11-29): only itself or also the side behind it
-            through.addItem(_tr("only the end panel"), "part")
-            through.addItem(_tr("also through the side"), "side")
-            through.setToolTip(_tr("Also through the side of the cabinet behind the end panel, e.g. for a "
-                                   "cable. Shelves and drawers stay whole."
-                                 ))
-        elif self.path is None:
-            through.addItem(_tr("through everything"), "all")
-            # user 2026-11-14: not "Brett", but the part by its name
-            tid = str(self.part_id or "")
-            only = (_tr("only this side") if tid.startswith("side_")
-                   else _tr("only this top") if tid == "top"
-                   else _tr("only this bottom") if tid == "bottom"
-                   else _tr("only this back panel") if tid.startswith("back_panel")
-                   else _tr("only this part"))
-            through.addItem(only, "part")
-            through.setToolTip(_tr("Through everything: every cabinet board on the way. Drawers and fronts stay whole."
-                                 ))
-        else:
-            # inner board (user 2026-11-14): through all inner ones, never
-            # top/bottom; for that, draw on the top or bottom
-            import cut_out
-            side = cut_out.inner_group(self.part_id) == "side"
-            through.addItem(_tr("only this side") if side else _tr("only this bottom"), "part")
-            through.addItem(_tr("through all partitions") if side
-                          else _tr("through all divider boards and shelves"), "inner")
-            through.setToolTip(_tr("Top, bottom and sides stay whole. For a cut-out through everything, draw "
-                                   "on the top or bottom."
-                                 ))
-        through.setCurrentIndex(max(0, through.findData(e.get("through") or "all")))
-        g.addWidget(QtWidgets.QLabel(_tr("Depth:")), 5, 0)
-        g.addWidget(through, 5, 1, 1, 3)
-        g.setColumnStretch(5, 1)
+        # the parts it goes through, one tick each (user 2026-12-25)
+        lab_through = self._label(_tr("Through:"))
+        lab_through.setAlignment(QtCore.Qt.AlignLeft | QtCore.Qt.AlignTop)
+        lab_through.setToolTip(_tr("Every part behind the cut-out. Drawers and fronts stay whole."))
+        g.addWidget(lab_through, 5, 0)
+        parts_box = QtWidgets.QWidget()
+        parts_box.setObjectName("cut_out_parts")
+        pv = QtWidgets.QVBoxLayout(parts_box)
+        pv.setContentsMargins(0, 2, 0, 0)
+        pv.setSpacing(0)
+        g.addWidget(parts_box, 5, 1, 1, 4)
+        g.setColumnStretch(4, 1)
+
+        def keep(new):
+            """Fields of the entry that the size fields don't touch."""
+            old = self._data()[i]
+            for k in ("through_parts", "through", "wall_item"):
+                if k in old:
+                    new[k] = old[k]
+            return new
 
         def write(*_):
-            new = {"shape": form.currentData(),
-                   "a": sb_a.value(), "a_ref": ref_a.currentData(),
-                   "b": sb_bb.value(), "b_ref": ref_b.currentData(),
-                   "through": through.currentData()}
+            new = keep({"shape": form.currentData(),
+                        "a": sb_a.value(), "a_ref": ref_a.currentData(),
+                        "b": sb_bb.value(), "b_ref": ref_b.currentData()})
             if new["shape"] == "round":
                 new["diameter"] = sb_b.value()
             else:
@@ -871,11 +923,60 @@ class CutOutBlock(QtWidgets.QWidget):
                     new["radius"] = sb_r.value() or 10
             self._data()[i] = self._with_part(new)
             self.sel = i
+            nr_b = self._rows.get(i)
+            if nr_b:
+                nr_b[1].setText(self.row_text(nr_b[0], new))
+            fill()
             self._drawings_new()
         for sb in (sb_b, sb_h, sb_r, sb_a, sb_bb):
             sb.valueChanged.connect(write)
-        for cb in (ref_a, ref_b, through):
+        for cb in (ref_a, ref_b):
             cb.currentIndexChanged.connect(write)
+
+        def fill():
+            """The tick list for the current position (the parts hit change
+            when the cut-out moves)."""
+            import cut_out
+            import cut_out_parts as CP
+            while pv.count():
+                x = pv.takeAt(0).widget()
+                if x is not None:
+                    x.deleteLater()
+            e_now = self._data()[i]
+            hit = self.hit_list(e_now)
+            host = self.part_id
+            if not hit:
+                hit = [(host, 0.0)]
+            cut = cut_out.resolve(e_now, host, hit)
+            t = CP.host(self.ed.obj, host)
+            for tk, _o in hit:
+                cb = QtWidgets.QCheckBox(CP.name(t, tk))
+                cb.setObjectName("cut_out_part_" + str(tk))
+                cb.setChecked(tk in cut)
+                if tk == host:
+                    cb.setEnabled(False)        # the board itself, always
+                else:
+                    cb.toggled.connect(lambda on, x=tk: ticked(x, on))
+                pv.addWidget(cb)
+            if cut_out.gaps(hit, cut):
+                note = QtWidgets.QLabel(_tr("Then a board stays standing behind the cut-out."))
+                note.setObjectName("cut_out_gap_note")
+                note.setWordWrap(True)
+                pv.addWidget(note)
+
+        def ticked(tk, on):
+            import cut_out
+            e_now = self._data()[i]
+            hit = self.hit_list(e_now)
+            cut = cut_out.resolve(e_now, self.part_id, hit)
+            new = dict(e_now)
+            new.pop("through", None)
+            new["through_parts"] = cut_out.tick(hit, cut, tk, on)
+            self._data()[i] = new
+            QtCore.QTimer.singleShot(0, fill)
+            self._drawings_new()
+
+        fill()
 
         def form_new(*_):
             old = self._data()[i]
@@ -885,9 +986,12 @@ class CutOutBlock(QtWidgets.QWidget):
                 new["diameter"] = int(min(old.get("width") or 60, old.get("height") or 60))
             elif new["shape"] != "round" and old.get("shape") == "round":
                 new["width"] = new["height"] = int(old.get("diameter") or 60)
+            # round counts to the centre: the cut-out stays where it is
+            if (new["shape"] == "round") != (old.get("shape") == "round"):
+                import cut_out
+                new.update(cut_out.keep_place(old, new))
             QtCore.QTimer.singleShot(0, self.new)     # other fields per shape
         form.currentIndexChanged.connect(form_new)
-        away.clicked.connect(lambda _c=False: self._away(i))
         return w
 
     def _new_and_show(self, form):
@@ -897,13 +1001,15 @@ class CutOutBlock(QtWidgets.QWidget):
         self.ed._show_cut_outs(self)
 
     def _extra(self, form="rect"):
-        # on the divider (D209) the cut-out only applies to this board
+        import cut_out
+        # on the divider (D209), worktop and end panel the cut-out first only
+        # goes through this board, elsewhere through everything (as before)
         e = {"shape": form, "a": 50, "a_ref": "min", "b": 50, "b_ref": "min",
-             "through": "part" if self.path is not None or str(self.part_id).startswith(("worktop", "end_panel_"))
-             else "all"}
+             "through_parts": cut_out.default_parts(self.part_id, self.path is not None)}
         self._with_part(e)
         if form == "round":
             e["diameter"] = 60
+            e["a"] = e["b"] = 80        # to the centre: same place as a 60 square
         else:
             e["width"], e["height"] = 100, 60
             if form == "rect_rounded":
@@ -917,6 +1023,8 @@ class CutOutBlock(QtWidgets.QWidget):
         data = self._data()
         if 0 <= i < len(data):
             data.pop(i)
+        if self.sel is not None and self.sel >= i:
+            self.sel = max(0, self.sel - 1) if data else None
         QtCore.QTimer.singleShot(0, self.new)
 
 
@@ -1312,9 +1420,25 @@ class CabinetEditor:
         if not new:
             self.doc.openTransaction(_tr("Edit cabinet"))
         self._timer.start()
+        self._select_own()
         self._selection = _Selection(self)
         FreeCADGui.Selection.addObserver(self._selection)
         self._depth = _Depth(self)
+
+    def _select_own(self):
+        """Tree and 3D show the cabinet being edited (user 2026-12-29: a new
+        cabinet's editor was open while the one selected before stayed
+        highlighted). A selection inside this cabinet stays."""
+        name = self.obj.Name
+        try:
+            sel = FreeCADGui.Selection.getSelectionEx(self.doc.Name)
+            if any(x.ObjectName == name or x.ObjectName.startswith(name + "_")
+                   or any(str(n).startswith(name + "_") for n in x.SubElementNames) for x in sel):
+                return
+            FreeCADGui.Selection.clearSelection()
+            FreeCADGui.Selection.addSelection(self.doc.Name, name)
+        except Exception:
+            pass
 
     # ── Aufbau ────────────────────────────────────────────────────────────
 
@@ -2099,7 +2223,10 @@ class CabinetEditor:
                                       (("bottom", _tr("Left:")), ("top", _tr("Right:")))))
         if p == "ob" and _at("fillers"):
             row_list += [(_tr("Fillers"), None),
-                       (_tr("Filler:"), self._pl_top())] + self._pl_dims() + self._filler_material() \
+                       (_tr("Filler:"), self._pl_top()),
+                       ("", self._row_tick("FillerTopWholeRow",
+                                           lambda: self.model.get("FillerKindTop") != "none"))] \
+                + self._pl_dims() + self._filler_material() \
                 + self._filler_edge_rows("top")
         return row_list + self._cut_out_rows(part_id)
 
@@ -2410,6 +2537,18 @@ class CabinetEditor:
         self._rule(state)
         return [(_tr("Width:"), width), (_tr("Thickness:", "panel"), row), (_tr("Overlap:"), over)]
 
+    def _row_tick(self, prop, shown):
+        """'Über die ganze Reihe' (row_pieces.py, user 2026-12-29): the piece in
+        one part over all cabinets of the row that have the tick too."""
+        cb = self.binder.check(prop, _tr("Over the whole row"))
+        cb.setToolTip(_tr("One piece over all cabinets of the row. The tick goes for the whole row. "
+                          "Longer than {0:.0f} mm: split at a cabinet edge.").format(2780))
+
+        def state():
+            cb.setVisible(bool(shown()))
+        self._rule(state)
+        return cb
+
     def _pl_top(self):
         """Filler on top: not with a worktop (user 2026-11-20), only on the
         sloped piece of a cut corner (2026-11-21)."""
@@ -2507,6 +2646,7 @@ class CabinetEditor:
             # only the row of the selected type is visible (K4)
             (_tr("Height:"), [height, _tr("Setback:"), rs]),
             ("", flush),
+            ("", self._row_tick("PlinthWholeRow", lambda: self.model.get("PlinthKind") == "plinth_front")),
             # also left/right/back, each its own setback (D301 a, D306 b, D307)
         ] + [(texts[s], [(cb, ""), _tr("Setback:"), sb]) for s, cb, sb in sides] + [
             (_tr("Height:"), [f_h, _tr("Ø:"), f_d]),
@@ -5638,7 +5778,7 @@ class CabinetEditor:
         """state() sets visibility/enabled state of bound inputs from the model:
         now and after every change (until their page is closed)."""
         self._rules.append(state)
-        state()
+        _first_run(state)
 
     def _states(self):
         for state in list(self._rules):

@@ -31,8 +31,9 @@ _tr = i18n.translator("feature_switches")
 # Name, commands, default (on/off) per feature. Change here before a
 # release. R1 (D334-D340, user 2026-12-13): cabinet editor + simple cut
 # list; R2 (0.2.0, 2026-12-17): worktop/fillers/attach on; R3 (0.2.4, user
-# 2026-12-24): drawings/material/cutting plan on. Still off: R4 connectors/cut-outs, R5 room, R6 planner; single drawer, appliance
-# space and single board stay private.
+# 2026-12-24): drawings/material/cutting plan on; R4 (0.3.0, user 2026-12-25):
+# connectors/cut-outs on. Still off: R5 room, R6 planner; single drawer,
+# appliance space and single board stay private.
 FUNCTIONS = {
     "drawer": (_tr("Drawer"), ["SchrankDesigner_DrawerNew", "SchrankDesigner_DrawerEdit"], False),
     "appliance_space":    (_tr("Appliance space"), ["SchrankDesigner_ApplianceSpaceNew", "SchrankDesigner_ApplianceSpaceEdit"], False),
@@ -42,7 +43,7 @@ FUNCTIONS = {
     "worktop": (_tr("Worktop over several cabinets"), [], True),
     "room":        (_tr("Room and roof slopes"), ["SchrankDesigner_RoofSlope"], False),
     "cutting":   (_tr("Cut list"), ["SchrankDesigner_CutList"], True),
-    "drawings":   (_tr("Drawings"), ["SchrankDesigner_Svg", "SchrankDesigner_OverallSvg"], True),
+    "drawings":   (_tr("Drawings"), ["SchrankDesigner_Svg"], True),
     # off until the Planer goes live (16.01.2027, user 2026-12-12); feedback stays on
     "planner":     (_tr("Send to Furnier-Planer"), ["SchrankDesigner_PlannerSend"], False),
     # without own commands: only rows, buttons, tabs and settings pages in
@@ -59,8 +60,8 @@ FUNCTIONS = {
     # HPL or veneer on a board ("Belag", plan material-katalog.md H, user
     # 2026-12-24): off until the user has clicked it through; needs material
     "layers": (_tr("HPL and veneer on boards"), [], False),
-    "connectors":   (_tr("Set up connectors"), [], False),
-    "cut_outs": (_tr("Cut-outs"), [], False),
+    "connectors":   (_tr("Set up connectors"), [], True),
+    "cut_outs": (_tr("Cut-outs"), [], True),
     # grips on doors and drawer fronts (plan rahmentuer-griffe.md, user 2026-12-20): prototype, off
     "grips": (_tr("Grips"), [], False),
 }

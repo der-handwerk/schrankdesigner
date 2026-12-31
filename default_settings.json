@@ -299,15 +299,10 @@
     "connectors": {
         "default_type_cabinet": "dowel_screw",
         "types": {
-            "dowel": {
-                "size": "8x40"
-            },
             "dowel_screw": {
-                "sizes": {
-                    "8x40": {
-                        "guide_mm": 150.0
-                    }
-                }
+                "guide_mm": 150.0,
+                "dowel": true,
+                "screw": true
             },
             "biscuit": {},
             "minifix": {},

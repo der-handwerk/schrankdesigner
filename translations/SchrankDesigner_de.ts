@@ -186,10 +186,6 @@
             <translation>Rechteck mit Radius</translation>
         </message>
         <message>
-            <source>New:</source>
-            <translation>Neu:</translation>
-        </message>
-        <message>
             <source>3D</source>
             <translation>3D</translation>
         </message>
@@ -210,8 +206,16 @@
             <translation>Ansicht:</translation>
         </message>
         <message>
-            <source>Remove cut-out</source>
-            <translation>Ausschnitt entfernen</translation>
+            <source>+ Cut-out</source>
+            <translation>+ Ausschnitt</translation>
+        </message>
+        <message>
+            <source>Through:</source>
+            <translation>Durch:</translation>
+        </message>
+        <message>
+            <source>Every part behind the cut-out. Drawers and fronts stay whole.</source>
+            <translation>Jedes Teil hinter dem Ausschnitt. Schubkästen und Fronten bleiben ganz.</translation>
         </message>
         <message>
             <source>Click a joint. The settings are in the task panel.</source>
@@ -385,6 +389,10 @@
         <message>
             <source>Which way this part lies on a board with grain. Along = along its long visible edge, like the cabinet setting. Like the cabinet = the cabinet's grain setting.</source>
             <translation>Wie dieses Teil auf einer Platte mit Maserung liegt. Längs heißt entlang seiner langen sichtbaren Kante, wie bei der Korpus-Einstellung. Wie Korpus heißt: die Maserung des Korpus gilt.</translation>
+        </message>
+        <message>
+            <source>Over the whole row</source>
+            <translation>Über die ganze Reihe</translation>
         </message>
         <message>
             <source>From the cabinet front edge. Negative: further forward.</source>
@@ -716,32 +724,20 @@
             <translation>Nur geleimt. Keine Bohrung.</translation>
         </message>
         <message>
-            <source>With radius</source>
-            <translation>Mit Radius</translation>
-        </message>
-        <message>
             <source>For:</source>
             <translation>Für:</translation>
         </message>
         <message>
+            <source>Remove cut-out</source>
+            <translation>Ausschnitt entfernen</translation>
+        </message>
+        <message>
+            <source>Shape:</source>
+            <translation>Form:</translation>
+        </message>
+        <message>
             <source>Distance:</source>
             <translation>Abstand:</translation>
-        </message>
-        <message>
-            <source>only the worktop</source>
-            <translation>nur die Abdeckplatte</translation>
-        </message>
-        <message>
-            <source>also through the top below</source>
-            <translation>auch durch den Deckel darunter</translation>
-        </message>
-        <message>
-            <source>The top of every cabinet under the cut-out gets the same hole. Shelves and drawers stay whole.</source>
-            <translation>Der Deckel jedes Schranks unter dem Ausschnitt bekommt dasselbe Loch. Fachböden und Schubkästen bleiben ganz.</translation>
-        </message>
-        <message>
-            <source>Depth:</source>
-            <translation>Tiefe:</translation>
         </message>
         <message>
             <source>Edit cabinet</source>
@@ -882,10 +878,6 @@
         <message>
             <source>Takes the worktop off all its cabinets, also around the corner. The tick above only takes it off this cabinet.</source>
             <translation>Nimmt die Abdeckplatte von allen ihren Schränken, auch über Eck. Das Häkchen oben nimmt sie nur von diesem Schrank.</translation>
-        </message>
-        <message>
-            <source>Over the whole row</source>
-            <translation>Über die ganze Zeile</translation>
         </message>
         <message>
             <source>One worktop over all cabinets that stand side by side here.</source>
@@ -1072,6 +1064,10 @@
             <translation>Luft hinter innenliegender Tür:</translation>
         </message>
         <message>
+            <source>Depth:</source>
+            <translation>Tiefe:</translation>
+        </message>
+        <message>
             <source>Loose shelf gap front:</source>
             <translation>Einlegeboden Luft vorne:</translation>
         </message>
@@ -1128,10 +1124,6 @@
             <translation>Ohne Verbinder. Keine Bohrung.</translation>
         </message>
         <message>
-            <source>Cut-out {0}:</source>
-            <translation>Ausschnitt {0}:</translation>
-        </message>
-        <message>
             <source>Ø:</source>
             <translation>Ø:</translation>
         </message>
@@ -1140,16 +1132,8 @@
             <translation>Radius:</translation>
         </message>
         <message>
-            <source>only the end panel</source>
-            <translation>nur die Wange</translation>
-        </message>
-        <message>
-            <source>also through the side</source>
-            <translation>auch durch die Seite</translation>
-        </message>
-        <message>
-            <source>Also through the side of the cabinet behind the end panel, e.g. for a cable. Shelves and drawers stay whole.</source>
-            <translation>Auch durch die Seite des Schranks hinter der Wange, z.B. für ein Kabel. Fachböden und Schubkästen bleiben ganz.</translation>
+            <source>Then a board stays standing behind the cut-out.</source>
+            <translation>Dann bleibt hinter dem Ausschnitt eine Platte stehen.</translation>
         </message>
         <message>
             <source>Width</source>
@@ -1194,6 +1178,10 @@
         <message>
             <source>Overhang</source>
             <translation>Überstand</translation>
+        </message>
+        <message>
+            <source>One piece over all cabinets of the row. The tick goes for the whole row. Longer than {0:.0f} mm: split at a cabinet edge.</source>
+            <translation>Ein Stück über alle Korpusse der Reihe. Der Haken gilt für die ganze Reihe. Länger als {0:.0f} mm: an einer Korpuskante geteilt.</translation>
         </message>
         <message>
             <source>Not with a worktop.</source>
@@ -1458,22 +1446,6 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>von {0}</translation>
         </message>
         <message>
-            <source>through everything</source>
-            <translation>durch alles</translation>
-        </message>
-        <message>
-            <source>only this side</source>
-            <translation>nur diese Seite</translation>
-        </message>
-        <message>
-            <source>Through everything: every cabinet board on the way. Drawers and fronts stay whole.</source>
-            <translation>Durch alles: jedes Korpus-Brett auf dem Weg. Schubkästen und Fronten bleiben ganz.</translation>
-        </message>
-        <message>
-            <source>Top, bottom and sides stay whole. For a cut-out through everything, draw on the top or bottom.</source>
-            <translation>Deckel, Boden und Seiten bleiben ganz. Für einen Ausschnitt durch alles auf Deckel oder Boden zeichnen.</translation>
-        </message>
-        <message>
             <source>New cabinet: {0}</source>
             <translation>Neuer Korpus: {0}</translation>
         </message>
@@ -1654,22 +1626,6 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>Unterkante {0} = Arbeitshöhe {1} + Abstand {2}</translation>
         </message>
         <message>
-            <source>only this top</source>
-            <translation>nur dieser Deckel</translation>
-        </message>
-        <message>
-            <source>only this bottom</source>
-            <translation>nur dieser Boden</translation>
-        </message>
-        <message>
-            <source>through all partitions</source>
-            <translation>durch alle Zwischenseiten</translation>
-        </message>
-        <message>
-            <source>through all divider boards and shelves</source>
-            <translation>durch alle Zwischen- und Fachböden</translation>
-        </message>
-        <message>
             <source>Connector {0}</source>
             <translation>Verbinder {0}</translation>
         </message>
@@ -1774,6 +1730,10 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>Die Arbeitsplatte ist nicht gezeichnet. {0} mm bleiben für sie frei.</translation>
         </message>
         <message>
+            <source>Cut-out {0}:</source>
+            <translation>Ausschnitt {0}:</translation>
+        </message>
+        <message>
             <source>Dimensions &amp; allowances</source>
             <translation>Maße &amp; Zugaben</translation>
         </message>
@@ -1812,14 +1772,6 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
         <message>
             <source>[CabinetEditor] {0}</source>
             <translation>[KorpusEditor] {0}</translation>
-        </message>
-        <message>
-            <source>only this back panel</source>
-            <translation>nur diese Rückwand</translation>
-        </message>
-        <message>
-            <source>only this part</source>
-            <translation>nur dieses Teil</translation>
         </message>
         <message>
             <source>Material</source>
@@ -1883,6 +1835,10 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
         <message>
             <source>Holes hardware</source>
             <translation>Bohrungen Beschläge</translation>
+        </message>
+        <message>
+            <source>Hinge dowels</source>
+            <translation>Topfband-Dübel</translation>
         </message>
         <message>
             <source>Grip insert</source>
@@ -1976,6 +1932,10 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>Topf</translation>
         </message>
         <message>
+            <source>Hinge dowel</source>
+            <translation>Topfband-Dübel</translation>
+        </message>
+        <message>
             <source>Shelf supports</source>
             <translation>Bodenträger</translation>
         </message>
@@ -2040,12 +2000,20 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>L×B×D</translation>
         </message>
         <message>
+            <source>without hinges</source>
+            <translation>ohne Scharniere</translation>
+        </message>
+        <message>
             <source>Overview</source>
             <translation>Übersicht</translation>
         </message>
         <message>
             <source>Cabinet</source>
             <translation>Korpus</translation>
+        </message>
+        <message>
+            <source>Worktop</source>
+            <translation>Abdeckplatte</translation>
         </message>
         <message>
             <source> through</source>
@@ -2076,6 +2044,10 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>schräge Kante</translation>
         </message>
         <message>
+            <source>Mitre 45° {0}, length to the long point.</source>
+            <translation>Gehrung 45° {0}, Länge bis zur langen Spitze.</translation>
+        </message>
+        <message>
             <source> × height × thickness</source>
             <translation> × Höhe × Dicke</translation>
         </message>
@@ -2090,18 +2062,6 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
         <message>
             <source>see connectors</source>
             <translation>siehe Verbinder</translation>
-        </message>
-        <message>
-            <source>{0}_drawings.html</source>
-            <translation>{0}_Zeichnungen.html</translation>
-        </message>
-        <message>
-            <source>Drawings {0}</source>
-            <translation>Zeichnungen {0}</translation>
-        </message>
-        <message>
-            <source>Outer contour W×H×D {0:.0f}×{1:.0f}×{2:.0f} mm (incl. plinth/feet &amp; fronts)  |  cabinet net {3:.0f}×{4:.0f}×{5:.0f} mm  |  cabinet thickness {6:.0f} mm  |  plinth: {7}  |  fronts: {8}  |  {9} part types</source>
-            <translation>Außenkontur B×H×T {0:.0f}×{1:.0f}×{2:.0f} mm (inkl. Sockel/Füße &amp; Fronten)  |  Korpus netto {3:.0f}×{4:.0f}×{5:.0f} mm  |  Korpusstärke {6:.0f} mm  |  Sockel: {7}  |  Fronten: {8}  |  {9} Teiltypen</translation>
         </message>
         <message>
             <source>{0}_{1:02d}_overview.svg</source>
@@ -2146,6 +2106,10 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
         <message>
             <source>Print only this sheet</source>
             <translation>Nur dieses Blatt drucken</translation>
+        </message>
+        <message>
+            <source>Drawings {0}</source>
+            <translation>Zeichnungen {0}</translation>
         </message>
         <message>
             <source>Every sheet as wide as the window</source>
@@ -2204,12 +2168,20 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>1 Schubkastenfront</translation>
         </message>
         <message>
+            <source>Outer contour W×H×D {0:.0f}×{1:.0f}×{2:.0f} mm (incl. plinth/feet &amp; fronts)  |  cabinet net {3:.0f}×{4:.0f}×{5:.0f} mm  |  cabinet thickness {6:.0f} mm  |  plinth: {7}  |  fronts: {8}  |  {9} part types</source>
+            <translation>Außenkontur B×H×T {0:.0f}×{1:.0f}×{2:.0f} mm (inkl. Sockel/Füße &amp; Fronten)  |  Korpus netto {3:.0f}×{4:.0f}×{5:.0f} mm  |  Korpusstärke {6:.0f} mm  |  Sockel: {7}  |  Fronten: {8}  |  {9} Teiltypen</translation>
+        </message>
+        <message>
             <source>[CabinetSVG] '{0}' created  |  scale {1}</source>
             <translation>[KorpusSVG] '{0}' erstellt  |  Maßstab {1}</translation>
         </message>
         <message>
             <source>{0:g} × {1:g}, D {2:g}</source>
             <translation>{0:g} × {1:g}, T {2:g}</translation>
+        </message>
+        <message>
+            <source> + dowel {0}</source>
+            <translation> + Dübel {0}</translation>
         </message>
         <message>
             <source>Cabinet {0} {1:.0f}×{2:.0f} mm – {3}</source>
@@ -2226,6 +2198,10 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
         <message>
             <source>Rounded: {0}.</source>
             <translation>Gerundet: {0}.</translation>
+        </message>
+        <message>
+            <source>Dowel {0} ({1:g} mm beside it)</source>
+            <translation>Dübel {0} ({1:g} mm daneben)</translation>
         </message>
         <message>
             <source>Connectors – {0}</source>
@@ -2246,6 +2222,10 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
         <message>
             <source>[CabinetSVG] {0}: no drawable parts in the build list.</source>
             <translation>[KorpusSVG] {0}: keine zeichenbaren Teile in der Stückliste.</translation>
+        </message>
+        <message>
+            <source>{0}: see {2} sheet {1}</source>
+            <translation>{0}: siehe {2} Blatt {1}</translation>
         </message>
         <message>
             <source>[CabinetSVG] {0}: no part carries frame dimensions (recompute the cabinet), overview skipped.</source>
@@ -2288,12 +2268,44 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>Zeigen:</translation>
         </message>
         <message>
+            <source>[CabinetSVG] Worktop share: {0}</source>
+            <translation>[KorpusSVG] Anteil Abdeckplatte: {0}</translation>
+        </message>
+        <message>
+            <source>{0} over the whole row: see the drawing set {1}</source>
+            <translation>{0} über die ganze Reihe: siehe Zeichnungssatz {1}</translation>
+        </message>
+        <message>
+            <source>{0} over the whole row: {1} mm, see sheet {2}</source>
+            <translation>{0} über die ganze Reihe: {1} mm, siehe Blatt {2}</translation>
+        </message>
+        <message>
+            <source>{0} over the whole row: {1} mm, see {3} sheet {2}</source>
+            <translation>{0} über die ganze Reihe: {1} mm, siehe {3} Blatt {2}</translation>
+        </message>
+        <message>
             <source>{0} doors</source>
             <translation>{0} Türen</translation>
         </message>
         <message>
             <source>{0} drawer fronts</source>
             <translation>{0} Schubkastenfronten</translation>
+        </message>
+        <message>
+            <source>{0}× hole Ø{1:g}</source>
+            <translation>{0}× Bohrung Ø{1:g}</translation>
+        </message>
+        <message>
+            <source>{0}× hole</source>
+            <translation>{0}× Bohrung</translation>
+        </message>
+        <message>
+            <source>{0}× hole Ø{1:g} {2}</source>
+            <translation>{0}× Bohrung Ø{1:g} {2}</translation>
+        </message>
+        <message>
+            <source>{0}× hole {1}</source>
+            <translation>{0}× Bohrung {1}</translation>
         </message>
         <message>
             <source>[CabinetSVG] HTML: {0}</source>
@@ -2821,12 +2833,8 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>Englisch</translation>
         </message>
         <message>
-            <source>Dowel</source>
-            <translation>Dübel</translation>
-        </message>
-        <message>
-            <source>Dowel + screw</source>
-            <translation>Dübel + Schraube</translation>
+            <source>Dowel / screw</source>
+            <translation>Dübel / Schraube</translation>
         </message>
         <message>
             <source>Lamello (biscuit)</source>
@@ -2849,40 +2857,20 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>Nur Leim</translation>
         </message>
         <message>
+            <source>Dowel</source>
+            <translation>Dübel</translation>
+        </message>
+        <message>
+            <source>Screw</source>
+            <translation>Schraube</translation>
+        </message>
+        <message>
             <source>– no Actro</source>
             <translation>– kein Actro</translation>
         </message>
     </context>
     <context>
         <name>commands</name>
-        <message>
-            <source>Drawing as SVG</source>
-            <translation>Zeichnung als SVG</translation>
-        </message>
-        <message>
-            <source>Open in the browser afterwards</source>
-            <translation>Danach im Browser öffnen</translation>
-        </message>
-        <message>
-            <source>Create</source>
-            <translation>Erstellen</translation>
-        </message>
-        <message>
-            <source>Cancel</source>
-            <translation>Abbrechen</translation>
-        </message>
-        <message>
-            <source>Double click opens the sheet.</source>
-            <translation>Doppelklick öffnet das Blatt.</translation>
-        </message>
-        <message>
-            <source>Open folder</source>
-            <translation>Ordner öffnen</translation>
-        </message>
-        <message>
-            <source>Close</source>
-            <translation>Schließen</translation>
-        </message>
         <message>
             <source>New cabinet</source>
             <translation>Neuer Korpus</translation>
@@ -3009,52 +2997,12 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>Ausgewählte Platte bearbeiten</translation>
         </message>
         <message>
-            <source>Which sheets do you want to create?</source>
-            <translation>Welche Blätter willst du erstellen?</translation>
+            <source>Drawings ...</source>
+            <translation>Zeichnungen ...</translation>
         </message>
         <message>
-            <source>All</source>
-            <translation>Alle</translation>
-        </message>
-        <message>
-            <source>None</source>
-            <translation>Keine</translation>
-        </message>
-        <message>
-            <source>Error</source>
-            <translation>Fehler</translation>
-        </message>
-        <message>
-            <source>No SVG file created.</source>
-            <translation>Keine SVG-Datei erstellt.</translation>
-        </message>
-        <message>
-            <source>Open in the browser</source>
-            <translation>Im Browser öffnen</translation>
-        </message>
-        <message>
-            <source>All sheets on one page. With ticks you hide connectors, hinges and more. What you see is printed.</source>
-            <translation>Alle Blätter auf einer Seite. Mit Haken blendest du Verbinder, Bänder und mehr aus. Gedruckt wird, was du siehst.</translation>
-        </message>
-        <message>
-            <source>Overall drawing as SVG</source>
-            <translation>Gesamtzeichnung als SVG</translation>
-        </message>
-        <message>
-            <source>All cabinets of the file on one sheet: floor plan, view per wall, iso view</source>
-            <translation>Alle Schränke der Datei auf einem Blatt: Grundriss, Ansicht je Wand, Iso-Ansicht</translation>
-        </message>
-        <message>
-            <source>Overall drawing created</source>
-            <translation>Gesamtzeichnung erstellt</translation>
-        </message>
-        <message>
-            <source>Create a workshop drawing as SVG file(s) (own generator, no TechDraw)</source>
-            <translation>Werkstattzeichnung als SVG-Datei(en) erstellen (eigener Generator, kein TechDraw)</translation>
-        </message>
-        <message>
-            <source>SVG created</source>
-            <translation>SVG erstellt</translation>
+            <source>Workshop drawings of the cabinets as web pages, with a start page and the overall drawing</source>
+            <translation>Werkstattzeichnungen der Korpusse als Webseiten, mit Startseite und Gesamtzeichnung</translation>
         </message>
         <message>
             <source>Cut list</source>
@@ -3141,10 +3089,6 @@ Sollen sie ebenfalls auf {value} mm gesetzt werden?</translation>
             <translation>Gleiche Materialien wie „{0}“</translation>
         </message>
         <message>
-            <source>The SVG drawing does not support this object type yet.</source>
-            <translation>Objekttyp wird von der SVG-Zeichnung noch nicht unterstützt.</translation>
-        </message>
-        <message>
             <source>Attach „{0}“ to „{1}“. A corner is found automatically (matching filler on both sides).</source>
             <translation>„{0}“ an „{1}“ anhängen. Eine Ecke wird automatisch erkannt (passende Passleiste auf beiden Seiten).</translation>
         </message>
@@ -3181,10 +3125,6 @@ Verbindung lösen und verschieben?</translation>
         <message>
             <source>Top edge level with „{0}“, plus</source>
             <translation>Oberkante bündig mit „{0}“, plus</translation>
-        </message>
-        <message>
-            <source>{0} SVG sheets created</source>
-            <translation>{0} SVG-Blätter erstellt</translation>
         </message>
         <message>
             <source> (wall)</source>
@@ -3226,6 +3166,10 @@ Verbindung lösen und verschieben?</translation>
             <translation>Frei</translation>
         </message>
         <message>
+            <source>None</source>
+            <translation>Keine</translation>
+        </message>
+        <message>
             <source>Hinges (cup centre from the bottom edge of the door)</source>
             <translation>Scharniere (Topfmitte ab Unterkante Tür)</translation>
         </message>
@@ -3240,6 +3184,10 @@ Verbindung lösen und verschieben?</translation>
         <message>
             <source>For:</source>
             <translation>Für:</translation>
+        </message>
+        <message>
+            <source>No hinges: no holes in the door and the side, no hinges in the parts list.</source>
+            <translation>Keine Scharniere: keine Bohrungen in Tür und Seite, keine Scharniere in der Stückliste.</translation>
         </message>
         <message>
             <source>Count:</source>
@@ -3580,12 +3528,12 @@ Verbindung lösen und verschieben?</translation>
             <translation>oben</translation>
         </message>
         <message>
-            <source>Hits {0} in the board: {1:g} + {2:g} mm.</source>
-            <translation>Trifft im Brett auf {0}: {1:g} + {2:g} mm.</translation>
-        </message>
-        <message>
             <source>Cabineo needs a board from {0:g} mm.</source>
             <translation>Cabineo braucht ein Brett ab {0:g} mm.</translation>
+        </message>
+        <message>
+            <source>Hits {0} in the board: {1:g} + {2:g} mm.</source>
+            <translation>Trifft im Brett auf {0}: {1:g} + {2:g} mm.</translation>
         </message>
     </context>
     <context>
@@ -3655,6 +3603,30 @@ Verbindung lösen und verschieben?</translation>
             <translation>Abstand hinten:</translation>
         </message>
         <message>
+            <source>Dowel</source>
+            <translation>Dübel</translation>
+        </message>
+        <message>
+            <source>Dowel size:</source>
+            <translation>Dübelgröße:</translation>
+        </message>
+        <message>
+            <source>Screw</source>
+            <translation>Schraube</translation>
+        </message>
+        <message>
+            <source>Screw size:</source>
+            <translation>Schraubengröße:</translation>
+        </message>
+        <message>
+            <source>Dowel distance:</source>
+            <translation>Abstand Dübel:</translation>
+        </message>
+        <message>
+            <source>From the middle of the connector to the middle of the dowel.</source>
+            <translation>Von der Mitte des Verbinders bis zur Mitte des Dübels.</translation>
+        </message>
+        <message>
             <source>Height position in the board:</source>
             <translation>Höhen-Position im Brett:</translation>
         </message>
@@ -3673,6 +3645,10 @@ Verbindung lösen und verschieben?</translation>
         <message>
             <source>Reset to the global values</source>
             <translation>Auf die globalen Werte zurücksetzen</translation>
+        </message>
+        <message>
+            <source>with dowel</source>
+            <translation>mit Dübel</translation>
         </message>
         <message>
             <source>Distance bottom:</source>
@@ -3701,6 +3677,10 @@ Verbindung lösen und verschieben?</translation>
         <message>
             <source>Distance from the outer face</source>
             <translation>Abstand ab Außenseite</translation>
+        </message>
+        <message>
+            <source>Dowel {0} ({1:g} mm beside it)</source>
+            <translation>Dübel {0} ({1:g} mm daneben)</translation>
         </message>
     </context>
     <context>
@@ -3736,6 +3716,10 @@ Verbindung lösen und verschieben?</translation>
         <message>
             <source>{0} does not work at the slanted corner. A Lamello sits here.</source>
             <translation>{0} geht an der schrägen Ecke nicht. Hier sitzt ein Lamello.</translation>
+        </message>
+        <message>
+            <source> + dowel {0}</source>
+            <translation> + Dübel {0}</translation>
         </message>
     </context>
     <context>
@@ -4359,6 +4343,10 @@ Verbindung lösen und verschieben?</translation>
             <source>Drawer</source>
             <translation>Schubkasten</translation>
         </message>
+        <message>
+            <source>pair</source>
+            <translation>Paar</translation>
+        </message>
     </context>
     <context>
         <name>drawer_panel</name>
@@ -4526,6 +4514,10 @@ Verbindung lösen und verschieben?</translation>
             <translation>[SchubkastenSVG] Sub-Shape {0} nicht verfügbar.</translation>
         </message>
         <message>
+            <source>[DrawerSVG] HTML: {0}</source>
+            <translation>[SchubkastenSVG] HTML: {0}</translation>
+        </message>
+        <message>
             <source>[DrawerSVG] Open browser: {0}</source>
             <translation>[SchubkastenSVG] Browser öffnen: {0}</translation>
         </message>
@@ -4544,6 +4536,108 @@ Verbindung lösen und verschieben?</translation>
         <message>
             <source>Mounting bottom Z {0:.0f} mm  |  wall thickness {1:.0f} mm</source>
             <translation>Montage-UK Z {0:.0f} mm  |  Wandstärke {1:.0f} mm</translation>
+        </message>
+    </context>
+    <context>
+        <name>drawing_dialog</name>
+        <message>
+            <source>Drawings</source>
+            <translation>Zeichnungen</translation>
+        </message>
+        <message>
+            <source>Change ...</source>
+            <translation>Ändern ...</translation>
+        </message>
+        <message>
+            <source>Overall drawing and start page</source>
+            <translation>Gesamtzeichnung und Startseite</translation>
+        </message>
+        <message>
+            <source>One page with the floor plan, the views and all cabinets with a link to their drawings.</source>
+            <translation>Eine Seite mit Grundriss, Ansichten und allen Korpussen mit Link zu ihren Zeichnungen.</translation>
+        </message>
+        <message>
+            <source>Also save single SVG files</source>
+            <translation>Einzelne SVG-Dateien mitspeichern</translation>
+        </message>
+        <message>
+            <source>The HTML pages hold every sheet. The SVG files are only needed for other programs.</source>
+            <translation>Die HTML-Seiten enthalten alle Blätter. Die SVG-Dateien brauchst du nur für andere Programme.</translation>
+        </message>
+        <message>
+            <source>Open in the browser afterwards</source>
+            <translation>Danach im Browser öffnen</translation>
+        </message>
+        <message>
+            <source>Create</source>
+            <translation>Erstellen</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Abbrechen</translation>
+        </message>
+        <message>
+            <source>Folder for the drawings</source>
+            <translation>Ordner für die Zeichnungen</translation>
+        </message>
+        <message>
+            <source>Folder:</source>
+            <translation>Ordner:</translation>
+        </message>
+        <message>
+            <source>Which cabinets and sheets?</source>
+            <translation>Welche Korpusse und Blätter?</translation>
+        </message>
+        <message>
+            <source>All</source>
+            <translation>Alle</translation>
+        </message>
+        <message>
+            <source>None</source>
+            <translation>Keine</translation>
+        </message>
+        <message>
+            <source>Overwrite?</source>
+            <translation>Überschreiben?</translation>
+        </message>
+        <message>
+            <source>Yes</source>
+            <translation>Ja</translation>
+        </message>
+        <message>
+            <source>Into a new folder</source>
+            <translation>In neuen Ordner</translation>
+        </message>
+        <message>
+            <source>No</source>
+            <translation>Nein</translation>
+        </message>
+        <message>
+            <source>Overwrite them?</source>
+            <translation>Überschreiben?</translation>
+        </message>
+        <message>
+            <source>There are already drawings in this folder:</source>
+            <translation>In diesem Ordner gibt es schon Zeichnungen:</translation>
+        </message>
+    </context>
+    <context>
+        <name>drawing_export</name>
+        <message>
+            <source>Start page</source>
+            <translation>Startseite</translation>
+        </message>
+        <message>
+            <source>[Drawing] {0} pages written to {1}</source>
+            <translation>[Zeichnung] {0} Seiten gespeichert in {1}</translation>
+        </message>
+        <message>
+            <source>[Drawing] Worktop sets: {0}</source>
+            <translation>[Zeichnung] Abdeckplatten-Sätze: {0}</translation>
+        </message>
+        <message>
+            <source>[Drawing] Open: {0}</source>
+            <translation>[Zeichnung] Öffnen: {0}</translation>
         </message>
     </context>
     <context>
@@ -5080,6 +5174,10 @@ Verbindung lösen und verschieben?</translation>
             <translation>Griffeinleimer</translation>
         </message>
         <message>
+            <source>pair</source>
+            <translation>Paar</translation>
+        </message>
+        <message>
             <source>Grip {0}, edge {1}</source>
             <translation>Griff {0}, Kante {1}</translation>
         </message>
@@ -5130,6 +5228,10 @@ Verbindung lösen und verschieben?</translation>
         <message>
             <source>Divider board</source>
             <translation>Zwischenboden</translation>
+        </message>
+        <message>
+            <source>[Interior] The door is {0:g} mm thick. The hinge fits doors from {1:g} to {2:g} mm.</source>
+            <translation>[Innenausbau] Die Tür ist {0:g} mm dick. Das Topfband passt für Türen von {1:g} bis {2:g} mm.</translation>
         </message>
         <message>
             <source>Lipping adjustable shelf</source>
@@ -6157,6 +6259,18 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
             <translation>je Ansicht</translation>
         </message>
         <message>
+            <source>Cabinet</source>
+            <translation>Korpus</translation>
+        </message>
+        <message>
+            <source>Width × height × depth (mm)</source>
+            <translation>Breite × Höhe × Tiefe (mm)</translation>
+        </message>
+        <message>
+            <source>Drawings of the cabinets</source>
+            <translation>Zeichnungen der Korpusse</translation>
+        </message>
+        <message>
             <source>[OverallSVG] No cabinets in the file.</source>
             <translation>[GesamtSVG] Keine Schränke in der Datei.</translation>
         </message>
@@ -6167,6 +6281,14 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
         <message>
             <source>{0} – overall drawing</source>
             <translation>{0} – Gesamtzeichnung</translation>
+        </message>
+        <message>
+            <source>Overview</source>
+            <translation>Übersicht</translation>
+        </message>
+        <message>
+            <source>no drawing yet</source>
+            <translation>noch keine Zeichnung</translation>
         </message>
         <message>
             <source>[OverallSVG] Projection: {0}</source>
@@ -6222,6 +6344,10 @@ UK {1:.0f} · Kasten {2:.0f}</translation>
         <message>
             <source>Cup Ø{0:g} ({1})</source>
             <translation>Topf Ø{0:g} ({1})</translation>
+        </message>
+        <message>
+            <source>Hinge dowel ({0})</source>
+            <translation>Topfband-Dübel ({0})</translation>
         </message>
     </context>
     <context>
@@ -8618,6 +8744,18 @@ Fenster, Türen, Steckdosen, Pfeiler, Abflüsse ...: „In 3D“ unten rechts im
             <translation>Die Höhe im Brett legt das System fest.</translation>
         </message>
         <message>
+            <source>Dowel size</source>
+            <translation>Dübelgröße</translation>
+        </message>
+        <message>
+            <source>Screw size</source>
+            <translation>Schraubengröße</translation>
+        </message>
+        <message>
+            <source>Dowel distance</source>
+            <translation>Abstand Dübel</translation>
+        </message>
+        <message>
             <source>Follows the kitchen (worktop height, top edge).</source>
             <translation>Folgt der Küche (Arbeitshöhe, Oberkante).</translation>
         </message>
@@ -8724,6 +8862,18 @@ Fenster, Türen, Steckdosen, Pfeiler, Abflüsse ...: „In 3D“ unten rechts im
         <message>
             <source>by board thickness</source>
             <translation>nach Brettdicke</translation>
+        </message>
+        <message>
+            <source>Dowel</source>
+            <translation>Dübel</translation>
+        </message>
+        <message>
+            <source>Screw</source>
+            <translation>Schraube</translation>
+        </message>
+        <message>
+            <source>with dowel</source>
+            <translation>mit Dübel</translation>
         </message>
         <message>
             <source>Reset to factory setting ({0})</source>
@@ -9120,6 +9270,10 @@ Fenster, Türen, Steckdosen, Pfeiler, Abflüsse ...: „In 3D“ unten rechts im
     <context>
         <name>svg_builder</name>
         <message>
+            <source>Drawn with SchrankDesigner for FreeCAD · open source · github.com/der-handwerk/schrankdesigner</source>
+            <translation>Gezeichnet mit SchrankDesigner für FreeCAD · Open Source · github.com/der-handwerk/schrankdesigner</translation>
+        </message>
+        <message>
             <source>All dimensions without guarantee. Carefully calculated and tested, but please check them before you build.</source>
             <translation>Alle Maße ohne Gewähr. Sorgfältig berechnet und geprüft, vor der Fertigung bitte selbst kontrollieren.</translation>
         </message>
@@ -9194,6 +9348,10 @@ Fenster, Türen, Steckdosen, Pfeiler, Abflüsse ...: „In 3D“ unten rechts im
         <message>
             <source>File</source>
             <translation>Datei</translation>
+        </message>
+        <message>
+            <source>SchrankDesigner_Drawings</source>
+            <translation>SchrankDesigner_Zeichnungen</translation>
         </message>
     </context>
     <context>
@@ -9374,6 +9532,53 @@ Fenster, Türen, Steckdosen, Pfeiler, Abflüsse ...: „In 3D“ unten rechts im
         <message>
             <source>Front corners R{0:g}</source>
             <translation>Ecken vorne R{0:g}</translation>
+        </message>
+    </context>
+    <context>
+        <name>worktop_svg</name>
+        <message>
+            <source>butt joint</source>
+            <translation>Stoß</translation>
+        </message>
+        <message>
+            <source>mitre</source>
+            <translation>Gehrung</translation>
+        </message>
+        <message>
+            <source>Worktop overview</source>
+            <translation>Übersicht Abdeckplatte</translation>
+        </message>
+        <message>
+            <source>Worktop L ({0})</source>
+            <translation>Abdeckplatte L ({0})</translation>
+        </message>
+        <message>
+            <source>  |  seen from above, dashed = end panel below</source>
+            <translation>  |  von oben gesehen, gestrichelt = Wange darunter</translation>
+        </message>
+        <message>
+            <source>{0}_{1:02d}_overview.svg</source>
+            <translation>{0}_{1:02d}_Uebersicht.svg</translation>
+        </message>
+        <message>
+            <source>Worktop overview – {0}</source>
+            <translation>Übersicht Abdeckplatte – {0}</translation>
+        </message>
+        <message>
+            <source>Worktop around the corner over {0}  |  thickness {1:g} mm  |  corner: {2}</source>
+            <translation>Abdeckplatte über Eck über {0}  |  Stärke {1:g} mm  |  Ecke: {2}</translation>
+        </message>
+        <message>
+            <source>Drawings {0}</source>
+            <translation>Zeichnungen {0}</translation>
+        </message>
+        <message>
+            <source>Sheet {0}</source>
+            <translation>Blatt {0}</translation>
+        </message>
+        <message>
+            <source>[WorktopSVG] Open browser: {0}</source>
+            <translation>[AbdeckplatteSVG] Browser öffnen: {0}</translation>
         </message>
     </context>
 </TS>

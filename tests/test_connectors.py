@@ -81,11 +81,27 @@ class TestComputePositions(unittest.TestCase):
 
 
 class TestResolve(unittest.TestCase):
+    def test_dowel_screw_ticks(self):
+        # "Dowel / screw" (user 2026-12-27): the ticks give the part the build uses
+        r = lambda **e: connectors.resolve_from_override(dict(type="dowel_screw", **e), "cabinet", 19.0)
+        both = r()
+        self.assertEqual((both["type"], both["size"], both["dowel"], both["family"]),
+                         ("screw", "4x50", True, "dowel_screw"))
+        self.assertEqual(connectors.designation(both), "Screw 4x50 + dowel 8x40")
+        self.assertEqual((r(screw=False)["type"], r(screw=False)["size"]), ("dowel", "8x40"))
+        self.assertEqual((r(dowel=False, screw_size="5x60")["type"], r(dowel=False, screw_size="5x60")["size"]),
+                         ("screw", "5x60"))
+        self.assertEqual(r(dowel=False, screw=False)["type"], "none")
+        # sloped corner: dowel only stays, with the screw a Lamello
+        m = lambda **e: connectors.resolve_from_override(dict(type="dowel_screw", **e), "cabinet", 19.0,
+                                                        mitre=True)["type"]
+        self.assertEqual((m(), m(screw=False)), ("biscuit", "dowel"))
+
     def test_no_override_follows_category_standard(self):
         obj = _Obj()
         joint = {"joint_id": "corner_top_left", "category": "cabinet"}
         result = connectors.resolve(obj, joint)
-        self.assertEqual(result["type"], "dowel_screw")
+        self.assertEqual(result["type"], "screw")
         self.assertIn("guide_mm", result)      # D439: distance instead of count
         self.assertIn("height_mode", result)
 
@@ -106,7 +122,7 @@ class TestResolve(unittest.TestCase):
         obj = _Obj({"corner_top_left": {"height_mode": "distance_from_bottom", "height_value_mm": 3.0}})
         joint = {"joint_id": "corner_top_left", "category": "cabinet"}
         result = connectors.resolve(obj, joint)
-        self.assertEqual(result["type"], "dowel_screw")
+        self.assertEqual(result["type"], "screw")
         self.assertEqual(result["height_mode"], "distance_from_bottom")
         self.assertEqual(result["height_value_mm"], 3.0)
 
@@ -125,7 +141,7 @@ class TestResolve(unittest.TestCase):
         obj = _Obj({"corner_top_left": {"type": "minifix"}})
         joint = {"joint_id": "corner_top_right", "category": "cabinet"}
         result = connectors.resolve(obj, joint)
-        self.assertEqual(result["type"], "dowel_screw")
+        self.assertEqual(result["type"], "screw")
 
 
 class TestSetOverride(unittest.TestCase):

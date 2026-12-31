@@ -165,6 +165,10 @@ class CutOutDrawing(QtWidgets.QWidget):
             path = QtGui.QPainterPath()
             if e.get("shape") == "round":
                 path.addEllipse(rect)
+                # centre lines a little past the circle (user 2026-12-25)
+                c, k = rect.center(), rect.width() / 2.0 + 4
+                plan["lines"] += [(QtCore.QPointF(c.x() - k, c.y()), QtCore.QPointF(c.x() + k, c.y())),
+                                  (QtCore.QPointF(c.x(), c.y() - k), QtCore.QPointF(c.x(), c.y() + k))]
             elif e.get("shape") == "rect_rounded" and float(e.get("radius") or 0) > 0:
                 rr = min(float(e["radius"]), w / 2.0, h / 2.0) * s
                 # square at the board edge (like in 3D)
@@ -329,13 +333,13 @@ class CutOutDrawing(QtWidgets.QWidget):
             return
         du, dv = d.x() / s, -d.y() / s
         e = z["e"]
-        w, h = cut_out.dims(e)
         new = dict(e)
         a, b = float(e.get("a") or 0), float(e.get("b") or 0)
         a = a - du if e.get("a_ref") == "max" else a + du
         b = b - dv if e.get("b_ref") == "max" else b + dv
-        new["a"] = int(round(min(max(0.0, a), max(0.0, U - w))))
-        new["b"] = int(round(min(max(0.0, b), max(0.0, V - h))))
+        for key, value, size in (("a", a, U), ("b", b, V)):
+            lo, hi = cut_out.limits(e, key, size)
+            new[key] = int(round(min(max(lo, value), hi)))
         z["new"] = new
         self.update()
 

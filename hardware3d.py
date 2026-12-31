@@ -1,6 +1,6 @@
 """
 hardware3d.py - hardware in 3D (D312 a, user 2026-11-22): cup hinges (cup
-in the door, arm), mounting plates (cross or linear, D313 a) with their
+and its two dowel holes in the door, arm), mounting plates (cross or linear, D313 a) with their
 screw holes and the drawer runners. Switch "Show hardware" per file,
 off by default (3D stays fast).
 
@@ -14,7 +14,8 @@ import json
 IN_3D_PATH = "display.hardware_3d"
 
 COLORS = {"cup": (0.55, 0.57, 0.6), "board": (0.45, 0.47, 0.5),
-          "runner": (0.6, 0.62, 0.66), "hole": (0.15, 0.15, 0.15)}
+          "runner": (0.6, 0.62, 0.66), "hole": (0.15, 0.15, 0.15),
+          "dowel": (0.15, 0.15, 0.15)}
 
 _BOARD_THICKNESS = 10.0     # mm, mounting plate on the side
 _ARM_WIDTH = 16.0
@@ -72,7 +73,7 @@ def body(obj):
             b = _frame_box(p)
             if b and p.get("front_id"):
                 door_boxes.setdefault(p["front_id"], b)
-    out = {"cup": [], "board": [], "runner": [], "hole": []}
+    out = {"cup": [], "board": [], "runner": [], "hole": [], "dowel": []}
 
     def extra(k, sh):
         if sh is not None:
@@ -98,6 +99,11 @@ def body(obj):
             # cup in the door, arm from there to the plate
             extra("cup", _cylinder(r_cup, float(cup["depth"]),
                                    (cx, y_door - float(cup["depth"]), cz), (0, 1, 0)))
+            # the two dowel holes of the cup (Sensys 8645i, TH 52 x 5,5)
+            for dw in cup.get("dowels") or ():
+                extra("dowel", _cylinder(float(dw["d"]) / 2.0, float(dw["depth"]),
+                                         (float(dw["x"]), y_door - float(dw["depth"]), float(dw["z"])),
+                                         (0, 1, 0)))
             holes = band["board"]["holes"]
             ys = [float(l["y"]) for l in holes]
             zs = [float(l["z"]) for l in holes]

@@ -23,6 +23,15 @@ _tr = i18n.translator("hinge_calc")
 CUP_DIAMETER  = 35.0   # mm Topfbohrung Ø
 CUP_DEPTH        = 13.5   # mm depth of the cup hole
 CUP_D            = 4.5    # mm distance door edge -> hole rim (= d, common practice)
+# Hettich Sensys 8645i, hole pattern TH 52 x 5,5, quick mounting Flash
+# (expanding dowels) Ø10 x 11, art. 9073611 (overlay; half overlay 9073612).
+# The only hinge (user 2026-12-25): two dowel holes per cup.
+DOWEL_DIAMETER   = 10.0   # mm dowel hole Ø
+DOWEL_DEPTH      = 11.0   # mm depth of the dowel hole
+DOWEL_SPACING    = 52.0   # mm between the two dowels, along the hinge edge
+DOWEL_OFFSET     = 5.5    # mm cup centre -> dowel line, towards the door middle
+HINGE_DOOR_MIN   = 15.0   # mm door thickness range of the hinge
+HINGE_DOOR_MAX   = 24.0
 CROSS_PLATE_Y_OVERLAY   = 37.0   # mm cross plate Y for an overlay door
 CROSS_PLATE_Y_INSET = 57.0   # mm cross plate Y for an inset door (19 mm door)
 DOOR_THICKNESS_STANDARD        = 19.0   # mm reference thickness for an inset door
@@ -137,6 +146,23 @@ def hole_row_in_range(z_from, z_until, z_hole0=HOLE_ROW_START):
 def cup_middle(d=CUP_D):
     """Distance door edge -> hole centre: d + r."""
     return d + CUP_DIAMETER / 2
+
+
+def dowels(cup_x, cup_z, z_door, left):
+    """The two dowel holes of one cup (Sensys 8645i, TH 52 x 5,5): 26 below
+    and above the cup centre along the hinge edge, 5.5 from it towards the
+    door middle. left: hinge edge on the left (DIN L), the door middle lies
+    at +x."""
+    x = cup_x + (DOWEL_OFFSET if left else -DOWEL_OFFSET)
+    edge = cup_middle() + DOWEL_OFFSET
+    return [{"x": x, "z": cup_z + dz, "z_door": z_door + dz, "edge_distance": edge,
+             "d": DOWEL_DIAMETER, "depth": DOWEL_DEPTH}
+            for dz in (-DOWEL_SPACING / 2, DOWEL_SPACING / 2)]
+
+
+def door_too_thin(thickness):
+    """True if the hinge does not fit the door (thinner than 15 mm)."""
+    return float(thickness) < HINGE_DOOR_MIN - 1e-6
 
 
 def compute_cup_hinge_count(door_h, door_b=0):
@@ -313,6 +339,14 @@ def compute_cup_hinge_positions(door_h, door_b=0, z_bot=0, used_holes=None,
 BOARD_HALF = HOLE_ROW_RASTER / 2          # plate holes +-16 around the cup
 MIN_BAND_DISTANCE = 2 * HOLE_ROW_RASTER     # 64: the plates must not touch (S6)
 OWN_KINDS = ("grid", "free")
+# no hinges at all (user 2026-12-29, H1-H3): a door mounted on the door of an
+# appliance (fridge); no cup or dowel holes, no mounting plate, no hinge in
+# the parts list
+NONE_KIND = "none"
+
+
+def without_hinges(own):
+    return isinstance(own, dict) and own.get("kind") == NONE_KIND
 
 
 def band_limits(door_h):
@@ -447,7 +481,8 @@ def door_hardware(obj, door, used=None):
       door           {x_start, z_bot, w, h} of the finished door,
       mounting_plate "cross" or "linear",
       hinges         per hinge {cup, plate, warning?}:
-        cup    {x, z, z_door (from the door bottom), edge_distance, d, depth}
+        cup    {x, z, z_door (from the door bottom), edge_distance, d, depth,
+                dowels: 2x {x, z, z_door, edge_distance, d, depth}}
         plate  {type, holes: [{y, z, d, depth}]}
     """
     if used is None:
@@ -470,8 +505,11 @@ def door_hardware(obj, door, used=None):
         return {"y": y, "z": z, "d": BOARD_HOLE_D, "depth": BOARD_HOLE_DEPTH}
 
     own = door.get("hinges")
-    positions = own_positions(h, z_bot, first_hole_z(obj), own, occupied) if own else None
-    kind = own.get("kind") if positions is not None else "auto"
+    if without_hinges(own):
+        positions, kind = [], NONE_KIND
+    else:
+        positions = own_positions(h, z_bot, first_hole_z(obj), own, occupied) if own else None
+        kind = own.get("kind") if positions is not None else "auto"
     if positions is None:
         positions = compute_cup_hinge_positions(h, w, z_bot=z_bot, used_holes=occupied,
                                                   z_hole0=first_hole_z(obj),
@@ -485,7 +523,8 @@ def door_hardware(obj, door, used=None):
         else:
             holes = [hole(ky, z_bot + float(p["hole1"])), hole(ky, z_bot + float(p["hole2"]))]
         band = {"cup": {"x": cup_x, "z": z, "z_door": z_door, "edge_distance": edge,
-                         "d": CUP_DIAMETER, "depth": CUP_DEPTH},
+                         "d": CUP_DIAMETER, "depth": CUP_DEPTH,
+                         "dowels": dowels(cup_x, z, z_door, left)},
                 "board": {"type": board, "holes": holes}}
         if p.get("warning"):
             band["warning"] = p["warning"]

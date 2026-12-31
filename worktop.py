@@ -560,6 +560,7 @@ POCKET_DISTANCE = 65.0           # middle of the pocket from the seam
 LAMELLO = "biscuit"
 LAMELLO_TEXT = _tr("Lamello no. 20")
 LAMELLO_LENGTH, LAMELLO_DEPTH = 56.0, 10.0
+LAMELLO_WIDTH = 4.0      # slot width of the biscuit cutter (part sheet top / end view)
 
 
 def corner_seam(obj):
@@ -627,8 +628,11 @@ def connector_stamp(obj, list_):
                           "length_u": LAMELLO_LENGTH, "depth": LAMELLO_DEPTH,
                           "type": LAMELLO, "text": LAMELLO_TEXT})
         elif kind == "butt":
+            # w (from the face) and width_w like every other edge slot: the
+            # part sheet's top and end views need them (KeyError 'w', 2026-12-30)
             feats.append({"kind": "edge", "end": -1 if side == "left" else 1,
                           "v": round(y - cy, 1), "length_v": LAMELLO_LENGTH, "depth": LAMELLO_DEPTH,
+                          "w": round(float(m[2]) / 2.0, 2), "width_w": LAMELLO_WIDTH,
                           "type": LAMELLO, "text": LAMELLO_TEXT})
     piece["marks"] = feats
     # Hardware only once: on the panel that runs through, with a mitre on
@@ -1098,9 +1102,8 @@ def _cut_outs_split(t, old, parts, x_obj, width):
             for e in lists[m.Name]:
                 if not (isinstance(e, dict) and e.get("part") == "worktop"):
                     continue
-                w, _h = cut_out.dims(e)
-                a = float(e.get("a") or 0)
-                x = old[1] - a - w / 2.0 if e.get("a_ref") == "max" else old[0] + a + w / 2.0
+                a = cut_out.to_centre(e, "a")
+                x = old[1] - a if e.get("a_ref") == "max" else old[0] + a
                 i = 0 if x < x_obj else 2 if x > x_obj + width else 1
                 if new[i] is None:
                     i = 1

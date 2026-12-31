@@ -567,7 +567,10 @@ class CuttingPlanDialog(QtWidgets.QDialog):
             band.setAutoFillBackground(True)
             # half transparent: readable in light and dark theme (user 2026-11-15,
             # like the cut list); the PDF stays light
-            band.setStyleSheet("background: rgba(70, 130, 200, 60);")
+            # only the band itself: without the selector every label in it
+            # painted the colour again (darker boxes behind the texts, user 2026-12-25)
+            band.setObjectName("sp_band")
+            band.setStyleSheet("#sp_band { background: rgba(70, 130, 200, 60); }")
             hb = QtWidgets.QHBoxLayout(band)
             hb.setContentsMargins(8, 4, 8, 4)
             t = QtWidgets.QLabel(f"<b>{_html.escape(ZL.title(a))}</b>")

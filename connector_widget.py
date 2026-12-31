@@ -95,10 +95,13 @@ class _Detail(QtWidgets.QWidget):
     in the task panel (W4, user 2026-11-24: instead of zooming the big
     drawing). Paints with the owner, only with its area."""
 
-    def __init__(self, owner):
+    def __init__(self, owner, part="main"):
         super().__init__()
         self._owner = owner
-        self.setObjectName("connector_detail")
+        # "beside": the section through the dowel beside a screw/Minifix,
+        # below the first one (user 2026-12-27)
+        self._part = part
+        self.setObjectName("connector_detail" if part == "main" else "connector_detail_dowel")
         self.setMinimumHeight(300)     # Minifix/Cabineo: cup depth readable (user 2026-11-24)
         self.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Fixed)
 
@@ -108,17 +111,21 @@ class _Detail(QtWidgets.QWidget):
     def paintEvent(self, event):
         o = self._owner
         joint = o._current_joint()
-        window = o._cut_out(joint) if joint is not None and joint.get("pos") is not None else None
+        o._section_part = self._part
+        try:
+            window = o._cut_out(joint) if joint is not None and joint.get("pos") is not None else None
+        finally:
+            o._section_part = "main"
         p = QtGui.QPainter(self)
         if window is None:
             p.end()
             return
         old = o._zoom
-        o._zoom, o._in_detail = window, True
+        o._zoom, o._in_detail, o._section_part = window, True, self._part
         try:
             o._paint(p, self.width(), self.height())
         finally:
-            o._zoom, o._in_detail = old, False
+            o._zoom, o._in_detail, o._section_part = old, False, "main"
             p.end()
 
 
@@ -159,6 +166,7 @@ class ConnectorWidget(QtWidgets.QWidget):
         self._outlines  = {}           # {board: [(x, z)]} real outline (D429)
         self._overrides = {}
         self._sel      = None
+        self._section_part = "main"   # detail of the dowel: "beside" (_Detail)
         # Zoom to the selected joint (x0, z0, x1, z1 in mm), None =
         # whole cabinet (N3, D60: connectors in the drawing instead of dots)
         self._zoom     = None
@@ -333,6 +341,58 @@ class ConnectorWidget(QtWidgets.QWidget):
         self._lbl_share.setVisible(False)
         form.addWidget(self._lbl_share, 13, 0, 1, 3)   # below "Actual distance"
 
+        # "Dowel / screw": tick boxes Dübel and Schraube, each with its size;
+        # Minifix: "mit Dübel" (user 2026-12-27, E1-E7)
+        self._cb_dowel = QtWidgets.QCheckBox(_tr("Dowel"))
+        self._cb_dowel.setObjectName("connector_dowel")
+        self._cb_dowel.toggled.connect(lambda v: self._on_tick("dowel", bool(v)))
+        self._dowel_reset = self._reset_btn("dowel")
+        form.addWidget(self._cb_dowel, 14, 1)
+        form.addWidget(self._dowel_reset, 14, 2)
+        self._combo_dowel_size = QtWidgets.QComboBox()
+        self._combo_dowel_size.setObjectName("connector_dowel_size")
+        self._combo_dowel_size.addItems(connector_catalog.sizes("dowel"))
+        self._combo_dowel_size.currentTextChanged.connect(
+            lambda v: v and self._on_field_changed("dowel_size", v))
+        self._lbl_dowel_size = QtWidgets.QLabel(_tr("Dowel size:"))
+        _ds_reset = self._reset_btn("dowel_size")
+        form.addWidget(self._lbl_dowel_size, 15, 0)
+        form.addWidget(self._combo_dowel_size, 15, 1)
+        form.addWidget(_ds_reset, 15, 2)
+        self._cb_screw = QtWidgets.QCheckBox(_tr("Screw"))
+        self._cb_screw.setObjectName("connector_screw")
+        self._cb_screw.toggled.connect(lambda v: self._on_tick("screw", bool(v)))
+        _sc_reset = self._reset_btn("screw")
+        form.addWidget(self._cb_screw, 16, 1)
+        form.addWidget(_sc_reset, 16, 2)
+        self._combo_screw_size = QtWidgets.QComboBox()
+        self._combo_screw_size.setObjectName("connector_screw_size")
+        self._combo_screw_size.addItems(connector_catalog.sizes("screw"))
+        self._combo_screw_size.currentTextChanged.connect(
+            lambda v: v and self._on_field_changed("screw_size", v))
+        self._lbl_screw_size = QtWidgets.QLabel(_tr("Screw size:"))
+        _ss_reset = self._reset_btn("screw_size")
+        form.addWidget(self._lbl_screw_size, 17, 0)
+        form.addWidget(self._combo_screw_size, 17, 1)
+        form.addWidget(_ss_reset, 17, 2)
+        self._sb_dowel_distance = QtWidgets.QDoubleSpinBox()
+        self._sb_dowel_distance.setObjectName("connector_dowel_distance")
+        self._sb_dowel_distance.setRange(5, 500)
+        self._sb_dowel_distance.setSuffix(" mm")
+        self._sb_dowel_distance.valueChanged.connect(
+            lambda v: self._on_field_changed("dowel_distance_mm", v))
+        self._lbl_dowel_distance = QtWidgets.QLabel(_tr("Dowel distance:"))
+        self._lbl_dowel_distance.setToolTip(_tr("From the middle of the connector to the middle of the dowel."))
+        _dd_reset = self._reset_btn("dowel_distance_mm")
+        form.addWidget(self._lbl_dowel_distance, 18, 0)
+        form.addWidget(self._sb_dowel_distance, 18, 1)
+        form.addWidget(_dd_reset, 18, 2)
+        self._dowel_tick_row = (self._cb_dowel, self._dowel_reset)
+        self._dowel_size_row = (self._lbl_dowel_size, self._combo_dowel_size, _ds_reset)
+        self._screw_tick_row = (self._cb_screw, _sc_reset)
+        self._screw_size_row = (self._lbl_screw_size, self._combo_screw_size, _ss_reset)
+        self._dowel_distance_row = (self._lbl_dowel_distance, self._sb_dowel_distance, _dd_reset)
+
         self._combo_height_mode = QtWidgets.QComboBox()
         for mode in connectors.HEIGHT_MODES:
             self._combo_height_mode.addItem(_tr(connectors.HEIGHT_MODES_LABEL[mode]), mode)
@@ -361,9 +421,19 @@ class ConnectorWidget(QtWidgets.QWidget):
         self._height_row = (self._lbl_height_mode, self._combo_height_mode, _hm_reset,
                              self._lbl_height_value, self._sb_height_value, _hw_reset)
 
-        # Detail of the selected joint below the fields (W4)
+        # Detail of the selected joint below the fields (W4); with a dowel
+        # beside the screw/Minifix a second one through the dowel below it
+        # (user 2026-12-27), each with a title
+        self._lbl_detail = QtWidgets.QLabel("")
+        self._lbl_detail.setStyleSheet("color:#444;")
+        outer.addWidget(self._lbl_detail)
         self._detail = _Detail(self)
         outer.addWidget(self._detail)
+        self._lbl_detail_dowel = QtWidgets.QLabel("")
+        self._lbl_detail_dowel.setStyleSheet("color:#444;")
+        outer.addWidget(self._lbl_detail_dowel)
+        self._detail_dowel = _Detail(self, "beside")
+        outer.addWidget(self._detail_dowel)
         # free height at the bottom, not between the rows: otherwise the
         # detail slides down and gets cut off (user 2026-11-25)
         outer.addStretch(1)
@@ -373,6 +443,9 @@ class ConnectorWidget(QtWidgets.QWidget):
         # (slim editor for adjustable shelves) must NOT reflow the layout,
         # otherwise the canvas above rescales on every click (user report
         # 2026-09-08 "svg jumping in size, rescaling w/h ratio").
+        # the dowel detail only with a dowel: not part of the fixed height
+        for w in (self._lbl_detail, self._lbl_detail_dowel, self._detail_dowel):
+            w.setVisible(False)
         self._panel.setMinimumHeight(self._panel.sizeHint().height())
 
     def _reset_btn(self, field):
@@ -681,7 +754,7 @@ class ConnectorWidget(QtWidgets.QWidget):
         if joint_id == self._sel:
             joint = self._current_joint()
             self._widgets_from_resolve_fill(joint["category"])
-            self._detail.update()
+            self._details_update()
         self._canvas.update()
 
     def _box_from(self, joint, cut):
@@ -760,6 +833,10 @@ class ConnectorWidget(QtWidgets.QWidget):
         self._btn_whole.setVisible(False)
         self._canvas.update()
 
+    def _details_update(self):
+        self._detail.update()
+        self._detail_dowel.update()
+
     def _cut_out(self, joint):
         """(x0, z0, x1, z1) in mm around a joint, None without a drawing.
         Tight around the connector including dimensions (user 2026-11-24: in
@@ -779,7 +856,7 @@ class ConnectorWidget(QtWidgets.QWidget):
     def _zoom_on(self, joint):
         """No more zoom in the big drawing (W4): the detail below the fields
         shows the joint large."""
-        self._detail.update()
+        self._details_update()
 
     def _select(self, joint_id):
         self._sel = joint_id
@@ -794,7 +871,7 @@ class ConnectorWidget(QtWidgets.QWidget):
         self._panel.setVisible(True)
         self._widgets_from_resolve_fill(joint["category"])
         self._detail.setVisible(joint.get("pos") is not None)
-        self._detail.update()
+        self._details_update()
         self._canvas.update()
 
     def _current_joint(self):
@@ -835,10 +912,14 @@ class ConnectorWidget(QtWidgets.QWidget):
             w.setVisible(category != "shelf")
         for w in (self._combo_typ, self._sb_count, self._sb_front, self._sb_back,
                   self._combo_height_mode, self._sb_height_value, self._combo_size,
-                  self._combo_drill_side, self._sb_guide):
+                  self._combo_drill_side, self._sb_guide, self._cb_dowel,
+                  self._sb_dowel_distance, self._combo_dowel_size, self._cb_screw,
+                  self._combo_screw_size):
             w.blockSignals(True)
-        self._combo_typ.setCurrentIndex(max(0, self._combo_typ.findData(values["type"])))
-        names = connector_catalog.sizes(values["type"])
+        chosen = values.get("family") or values["type"]
+        self._combo_typ.setCurrentIndex(max(0, self._combo_typ.findData(chosen)))
+        # "Dowel / screw": its sizes in the tick box rows
+        names = [] if values.get("family") else connector_catalog.sizes(values["type"])
         self._combo_size.clear()
         self._combo_size.addItems(names)
         self._combo_size.setCurrentText(values.get("size", ""))
@@ -866,6 +947,34 @@ class ConnectorWidget(QtWidgets.QWidget):
         self._combo_drill_side.setCurrentIndex(max(0, idx))
         for w in (self._lbl_drill_side, self._combo_drill_side, self._drill_side_reset):
             w.setVisible(values["type"] in ("minifix", "cabineo"))
+        family = bool(values.get("family"))
+        minifix = values["type"] == "minifix"
+        dowel, screw = bool(values.get("dowel")), bool(values.get("screw"))
+        self._cb_dowel.setText(_tr("Dowel") if family else _tr("with dowel"))
+        self._cb_dowel.setChecked(dowel)
+        self._cb_screw.setChecked(screw)
+        self._sb_dowel_distance.setValue(float(values.get("dowel_distance_mm") or 15.0))
+        self._combo_dowel_size.setCurrentText(values.get("dowel_size") or "8x40")
+        self._combo_screw_size.setCurrentText(values.get("screw_size") or "4x50")
+        # Titles of the details; the dowel detail only with a dowel beside it
+        beside = connector_catalog.with_dowel(values)
+        part = connector_catalog.label(values["type"])
+        self._lbl_detail.setText(f"{part} {values.get('size', '')}".strip() if beside else "")
+        self._lbl_detail.setVisible(beside)
+        self._lbl_detail_dowel.setText(_tr("Dowel {0} ({1:g} mm beside it)").format(
+            values.get("dowel_size", ""), float(values.get("dowel_distance_mm") or 0)) if beside else "")
+        for w in (self._lbl_detail_dowel, self._detail_dowel):
+            w.setVisible(beside)
+        # rows by type; a tick box only greys its fields out (hiding them made
+        # the panel jump when unticking, user 2026-12-27)
+        for row, show, on in ((self._dowel_tick_row, family or minifix, True),
+                              (self._dowel_size_row, family or minifix, dowel),
+                              (self._screw_tick_row, family, True),
+                              (self._screw_size_row, family, screw),
+                              (self._dowel_distance_row, family or minifix, dowel and (screw or minifix))):
+            for w in row:
+                w.setVisible(show)
+                w.setEnabled(on)
         cut = self._cut_shapes(values)
         warning = cut["warning"] if cut else values.get("warning")
         # Connectors from both sides of the same board (D70)
@@ -922,7 +1031,9 @@ class ConnectorWidget(QtWidgets.QWidget):
             w.setToolTip(tip)
         for w in (self._combo_typ, self._sb_count, self._sb_front, self._sb_back,
                   self._combo_height_mode, self._sb_height_value, self._combo_size,
-                  self._combo_drill_side, self._sb_guide):
+                  self._combo_drill_side, self._sb_guide, self._cb_dowel,
+                  self._sb_dowel_distance, self._combo_dowel_size, self._cb_screw,
+                  self._combo_screw_size):
             w.blockSignals(False)
 
     def _cut_for(self, joint, values=None):
@@ -943,7 +1054,8 @@ class ConnectorWidget(QtWidgets.QWidget):
             values = connectors.resolve_from_override(
                 self._override_for(joint["joint_id"]), joint["category"], self._s,
                 mitre=bool(joint.get("mitre")), typ_selected=self._typ_selected(joint["joint_id"]), **self._share(joint["joint_id"]))
-        return connector_section.cut_in_cabinet(values, lg)
+        part = self._section_part if joint.get("joint_id") == self._sel else "main"
+        return connector_section.cut_in_cabinet(values, lg, part)
 
     def _collisions(self):
         """{joint_id: text} for connectors whose holes meet in the same
@@ -975,8 +1087,24 @@ class ConnectorWidget(QtWidgets.QWidget):
         self._overrides[target] = entry
         joint = self._current_joint()
         self._widgets_from_resolve_fill(joint["category"])
-        self._detail.update()
+        self._details_update()
         self._canvas.update()
+
+    def _on_tick(self, field, value):
+        """Dübel / Schraube tick box. Unticking the last of both: the joint
+        becomes "without connector" (user 2026-12-27, E1 b)."""
+        if self._sel is None:
+            return
+        values = connectors.resolve_from_override(self._override_for(self._sel), "cabinet", self._s)
+        other = "screw" if field == "dowel" else "dowel"
+        if values.get("family") and not value and not values.get(other):
+            target = self._target(self._sel)
+            entry = {k: v for k, v in self._overrides.get(target, {}).items()
+                     if k not in ("dowel", "screw")}
+            self._overrides[target] = entry
+            self._on_field_changed("type", connector_catalog.WITHOUT)
+            return
+        self._on_field_changed(field, value)
 
     def _on_height_mode_changed(self, index):
         mode = self._combo_height_mode.itemData(index)
@@ -994,5 +1122,5 @@ class ConnectorWidget(QtWidgets.QWidget):
             self._overrides.pop(target, None)
         joint = self._current_joint()
         self._widgets_from_resolve_fill(joint["category"])
-        self._detail.update()
+        self._details_update()
         self._canvas.update()

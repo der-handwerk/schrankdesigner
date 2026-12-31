@@ -109,6 +109,19 @@ class TestDoorHardware(unittest.TestCase):
             self.assertTrue(all(l["d"] == 5.0 and l["depth"] == 12.0
                                 for l in band["board"]["holes"]))
 
+    def test_dowels_beside_the_cup(self):
+        # Sensys 8645i TH 52 x 5,5: two Ø10 x 11, cup z ± 26, 5.5 towards the door middle
+        for din, side in (("DIN L", 1.0), ("DIN R", -1.0)):
+            b = T.door_hardware(self._obj(), dict(self.DOOR, din=din), self.EMPTY)
+            for band in b["hinge_list"]:
+                cup = band["cup"]
+                self.assertEqual([(d["x"], d["z"], d["z_door"], d["d"], d["depth"]) for d in cup["dowels"]],
+                                 [(cup["x"] + side * 5.5, cup["z"] + dz, cup["z_door"] + dz, 10.0, 11.0)
+                                  for dz in (-26.0, 26.0)])
+                self.assertEqual({d["edge_distance"] for d in cup["dowels"]}, {T.cup_middle() + 5.5})
+        self.assertTrue(T.door_too_thin(14.9))
+        self.assertFalse(T.door_too_thin(15.0))
+
     def test_linear_inset_right(self):
         o = self._obj(MountingPlate="linear", DoorPosition="inset", DoorThickness=22.0,
                       DoorSetbackInset=3.0)

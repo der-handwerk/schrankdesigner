@@ -66,24 +66,28 @@ def _t_in_board(values, d_butt_joint):
                                        values.get("height_value_mm", 0.0), d_butt_joint)
 
 
-def _op(board, side, kind, width, depth, t=None, x=None, role="connectors", frm="inner"):
+def _op(board, side, kind, width, depth, t=None, x=None, role="connectors", frm="inner",
+        beside=False):
     """One machining. side "face"/"edge"; t = position across the butting
     board (face of the through board or edge of the butting board), x =
     distance from the butt edge (housing in the face of the butting board),
-    frm = side from which the housing is drilled ("inner"/"outer")."""
+    frm = side from which the housing is drilled ("inner"/"outer"),
+    beside = the dowel beside every screw/Minifix (positions()[1])."""
     return {"board": board, "side": side, "kind": kind, "width": float(width),
-            "depth": float(depth), "t": t, "x": x, "role": role, "from": frm}
+            "depth": float(depth), "t": t, "x": x, "role": role, "from": frm,
+            "beside": bool(beside)}
 
 
 def _body(x0, y0, x1, y1, role="connectors", form="cylinder", axis="x",
-             length=None, round_=None):
+             length=None, round_=None, beside=False):
     """Connector body in the canonical section plus its 3D form (N2):
     form "cylinder" (axis "x"/"y" in the section, diameter = the other
     extent), "cuboid" or "stadium" (flat with round ends along the
     joint; round_ = section axis in whose plane the ends are round).
     length = extent along the joint (cabinet depth), None = diameter."""
     return {"rect": (min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)), "role": role,
-            "shape": form, "axis": axis, "length": length, "round": round_}
+            "shape": form, "axis": axis, "length": length, "round": round_,
+            "beside": bool(beside)}
 
 
 def machinings(values, d_through, d_butt_joint):
@@ -101,20 +105,16 @@ def machinings(values, d_through, d_butt_joint):
     if values.get("mitre") and values.get("warning") and not warning:
         warning = values["warning"]          # substitute at the sloped corner (D425)
 
-    if typ in ("dowel", "dowel_screw") and g:
-        d, l = g["d"], g["l"]
-        face = 12.0
-        ops.append(_op("through", "face", "hole", d, face, t=t))
-        ops.append(_op("butt_joint", "edge", "hole", d, l - face + 2.0, t=t))
-        body.append(_body(-face, t - d / 2, l - face, t + d / 2))
-        if typ == "dowel_screw":
-            # Screw through the through board into the edge, next to every dowel
-            sc = K.SCREW
-            ops.append(_op("through", "face", "hole", sc["d"], dd, t=t, role="screw"))
-            ops.append(_op("butt_joint", "edge", "hole", sc["pilot_hole_d"],
-                           sc["l"] - dd, t=t, role="screw"))
-            body.append(_body(-dd, t - sc["d"] / 2, sc["l"] - dd, t + sc["d"] / 2,
-                                    role="screw"))
+    if typ == "dowel" and g:
+        _dowel(g, t, ops, body)
+    elif typ == "screw" and g:
+        # Plain hole through the through board, pilot hole in the edge; in 3D
+        # only these holes, no screw (user 2026-12-27, V3)
+        d, p = g["d"], g["pilot_hole_d"]
+        ops.append(_op("through", "face", "hole", d, dd, t=t, role="screw"))
+        ops.append(_op("butt_joint", "edge", "hole", p, g["l"] - dd, t=t, role="screw"))
+        body.append(_body(-dd, t - d / 2, 0.0, t + d / 2, role="screw"))
+        body.append(_body(0.0, t - p / 2, g["l"] - dd, t + p / 2, role="screw"))
     elif typ == "biscuit" and g:
         depth = g["depth"]
         ops.append(_op("through", "face", "groove", g["d"], depth, t=t))
@@ -151,6 +151,12 @@ def machinings(values, d_through, d_butt_joint):
         y0 = ds - depth_go if outer else 0.0
         body.append(_body(b - 7.5, y0, b + 7.5, y0 + depth_go, axis="y"))
         body.append(_body(-bz["depth"], t - 3.0, b, t + 3.0))
+    if K.with_dowel(values):
+        # Dowel beside every screw/Minifix (user 2026-12-27, V4-V8): in the
+        # middle of the board thickness (Minifix) or at the screw's height
+        gd = K.size_dims("dowel", values.get("dowel_size", ""))
+        if gd:
+            _dowel(gd, ds / 2.0 if typ == "minifix" else t, ops, body, beside=True)
     elif typ == "cabineo" and g:
         # Pocket in the face of the butting board, open towards the butt edge;
         # screw from the housing through the edge X deep into the through board
@@ -184,6 +190,16 @@ def machinings(values, d_through, d_butt_joint):
         body.append(_body(-bt["depth"], -bt["d"], bt["overhang"], 0.0))
         t = ty
     return {"ops": ops, "body": body, "t": t, "warning": warning}
+
+
+def _dowel(g, t, ops, body, beside=False):
+    """Dowel holes and body: 12 deep into the face of the through board,
+    length - 12 + 2 glue room into the edge (user: "seems right")."""
+    d, l = g["d"], g["l"]
+    face = 12.0
+    ops.append(_op("through", "face", "hole", d, face, t=t, beside=beside))
+    ops.append(_op("butt_joint", "edge", "hole", d, l - face + 2.0, t=t, beside=beside))
+    body.append(_body(-face, t - d / 2, l - face, t + d / 2, beside=beside))
 
 
 def _op_rect(op, dd, ds):
@@ -242,7 +258,7 @@ def _rect_map(f, r):
 
 def cut_a(values, d_through, d_butt_joint, butt_joint_name="", butt_joint_rect=None, pos=None,
               continuous=False, through_rect=None, in_cabinet=False, piece_mm=_PIECE_MM,
-              margin_mm=15.0):
+              margin_mm=15.0, part="main"):
     """Section across the joint through a connector, to scale in mm.
     The front view of the cabinet is itself such a section: in_cabinet=True
     puts the picture at the real place (cabinet coordinates of the front
@@ -253,12 +269,21 @@ def cut_a(values, d_through, d_butt_joint, butt_joint_name="", butt_joint_rect=N
     shorter than in the editor).
     Returns {"shapes", "warning"};
     shapes: {"kind": "board"|"hole"|"part", "rect": (x0,y0,x1,y1)} and
-    {"kind": "dim", "p0", "p1", "text"} in the real position (y up)."""
+    {"kind": "dim", "p0", "p1", "text"} in the real position (y up).
+    part "main" = section through the connector on its spot, "beside" =
+    through the dowel beside a screw/Minifix (own small section, user
+    2026-12-27: not drawn over each other)."""
     dd, ds = float(d_through), float(d_butt_joint)
     b = machinings(values, dd, ds)
-    rects = [_op_rect(op, dd, ds) for op in b["ops"] if op["role"] == "connectors"]
-    # Section through a connector: the screw sits beside it (3D only)
-    body = [k for k in b["body"] if k["role"] == "connectors"]
+    if part == "beside":
+        own = [op for op in b["ops"] if op["beside"]]
+        b = dict(b, ops=own, body=[k for k in b["body"] if k["beside"]],
+                 t=own[0]["t"] if own else b["t"])
+    else:
+        b = dict(b, ops=[op for op in b["ops"] if not op["beside"]],
+                 body=[k for k in b["body"] if not k["beside"]])
+    rects = [_op_rect(op, dd, ds) for op in b["ops"]]
+    body = list(b["body"])
     farthest = max([r[2] for r in rects] + [k["rect"][2] for k in body] + [0.0])
     piece = max(piece_mm, farthest + margin_mm)
     bottom = -piece
@@ -281,8 +306,6 @@ def cut_a(values, d_through, d_butt_joint, butt_joint_name="", butt_joint_rect=N
     # Depths per board above the butting board
     top_dim = ds + a
     for op in b["ops"]:
-        if op["role"] != "connectors":
-            continue
         r = _op_rect(op, dd, ds)
         if op["side"] == "face" and op["board"] == "butt_joint":
             # Housing hole (Minifix): to the middle of the hole; pocket
@@ -525,9 +548,9 @@ def count_for(values, length):
 def positions(values, lg, depth):
     """(locations, screw locations) along the joint, y from the cabinet front
     edge. With lg["joint_gap"] from the front/back edge of the joint,
-    otherwise over the whole cabinet depth. Screws ("Dowel + screw")
-    K.SCREW["distance_mm"] next to every dowel, towards the middle of the
-    joint."""
+    otherwise over the whole cabinet depth. Dowels beside a screw/Minifix
+    ("mit Dübel"): dowel_distance_mm next to every one, towards the middle
+    of the joint."""
     if K.without(values.get("type")):
         return [], []                       # glue only (D432)
     if K.hole_row(values.get("type")):
@@ -549,7 +572,7 @@ def positions(values, lg, depth):
     if c < 1.0 - 1e-9 and (b - a) / c > av + ah + 1e-6:
         locations = [round(a + y * c, 1) for y in connectors.compute_positions(
             (b - a) / c, count_for(values, (b - a) / c), av, ah)]
-        offset, middle = K.SCREW["distance_mm"] * c, (a + b) / 2.0
+        offset, middle = _beside_mm(values) * c, (a + b) / 2.0
         next_to = [y + (offset if y <= middle else -offset) for y in locations]
         return locations, [y for y in next_to if a < y < b]
     if b - a <= av + ah + 1e-6:
@@ -560,9 +583,14 @@ def positions(values, lg, depth):
     else:
         locations = [round(a + y, 1) for y in connectors.compute_positions(
             b - a, count_for(values, b - a), av, ah)]
-    offset, middle = K.SCREW["distance_mm"], (a + b) / 2.0
+    offset, middle = _beside_mm(values), (a + b) / 2.0
     next_to = [y + (offset if y <= middle else -offset) for y in locations]
     return locations, [y for y in next_to if a < y < b]
+
+
+def _beside_mm(values):
+    """Distance of the dowel beside a screw/Minifix (middle to middle)."""
+    return float(values.get("dowel_distance_mm", 15.0) or 0.0)
 
 
 def _rotate(pt, c, grad):
@@ -681,7 +709,7 @@ def _kink_front(values, kink, m):
     return {"shapes": shapes, "warning": values.get("warning") if values.get("mitre") else None}
 
 
-def cut_in_cabinet(values, lg):
+def cut_in_cabinet(values, lg, part="main"):
     """cut_a at the real place of the front view. Standing rail: the front
     view looks along the joint, there the view from the front
     (_front_across)."""
@@ -689,7 +717,7 @@ def cut_in_cabinet(values, lg):
         return _front_across(values, lg)
     s = cut_a(values, lg["d_through"], lg["d_butt_joint"], lg["butt_joint"], lg["butt_joint_rect"],
                   lg["pos"], continuous=lg["continuous"],
-                  through_rect=lg["through_rect"], in_cabinet=True)
+                  through_rect=lg["through_rect"], in_cabinet=True, part=part)
     # sloped top (D429): connector as low and as tilted as in 3D,
     # in the middle of the joint
     if lg.get("plane") and lg.get("joint_gap"):
@@ -717,7 +745,7 @@ def _front_across(values, lg):
     tx0, _, tx1, _ = lg["butt_joint_rect"]
     right = (tx0 + tx1) / 2.0 > (sx0 + sx1) / 2.0      # rail to the right of the side
     ops = [(op, _rect_map(f, _op_rect(op, lg["d_through"], lg["d_butt_joint"])))
-           for op in b["ops"] if op["role"] == "connectors"]
+           for op in b["ops"] if not op["beside"]]
     farthest = max([abs((r[2] if right else r[0]) - (sx1 if right else sx0)) for _, r in ops] + [0.0])
     piece = max(_PIECE_MM, farthest + 15.0)
     rail = (sx1, z0, sx1 + piece, z1) if right else (sx0 - piece, z0, sx0, z1)
@@ -728,7 +756,7 @@ def _front_across(values, lg):
         for z in locations:
             shapes.append({"kind": "hole", "rect": (r[0], z - length / 2.0, r[2], z + length / 2.0)})
     for k in body_3d(values, lg, 0.0):
-        if k["role"] == "connectors":
+        if not k["beside"]:
             x0, _, za, x1, _, zb = k["box"]
             shapes.append({"kind": "part", "rect": (x0, za, x1, zb)})
     a = _DIM_DISTANCE
@@ -753,7 +781,7 @@ def body_3d(values, lg, depth):
     positions as the part drawings (connectors.compute_positions over the
     cabinet depth). Returns: list {"role", "shape", "box": (x0, y0,
     z0, x1, y1, z1), "axis": "x"/"y"/"z", "round": axis or None}.
-    Screws ("Dowel + screw"): one per dowel, K.SCREW["distance_mm"]
+    Dowels beside a screw/Minifix: one per connector, dowel_distance_mm
     beside it towards the middle of the joint. Standing rail (lg["across"]):
     the positions run in z, the section lies in x/y (see _across)."""
     b = machinings(values, lg["d_through"], lg["d_butt_joint"])
@@ -773,7 +801,7 @@ def body_3d(values, lg, depth):
             length = (z1 - z0) if axis == "x" else (x1 - x0)
         else:
             axis, length = "y", k["length"]
-        for y in (next_to if k["role"] == "screw" else locations):
+        for y in (next_to if k["beside"] else locations):
             if q:
                 ya, yb = sorted((z0 / q["sign"], z1 / q["sign"]))
                 box = (x0, ya, y - length / 2.0, x1, yb, y + length / 2.0)
@@ -782,7 +810,7 @@ def body_3d(values, lg, depth):
                 dz = height_offset(lg, y)
                 box = (x0, y - length / 2.0, z0 + dz, x1, y + length / 2.0, z1 + dz)
             round_ = world.get(k["round"]) if k["round"] else None
-            entry = {"role": k["role"], "shape": k["shape"], "axis": swap[axis],
+            entry = {"role": k["role"], "beside": k["beside"], "shape": k["shape"], "axis": swap[axis],
                        "round": swap[round_] if round_ else None, "box": box}
             # Lamello, Domino, Clamex lie in the plane of the board and
             # tilt with it; dowels stay perpendicular to the joint face
@@ -943,7 +971,7 @@ def faces_holes(values, lg, depth):
         if op["board"] != "through" or op["side"] != "face":
             continue
         out.append({"rect": _rect_map(f, _op_rect(op, lg["d_through"], lg["d_butt_joint"])),
-                    "locations": next_to if op["role"] == "screw" else locations,
+                    "locations": next_to if op["beside"] else locations,
                     "along": _length_along_seam(op, values), "depth": op["depth"]})
     return out
 
@@ -1077,8 +1105,9 @@ def part_machinings(board, board_rect, b, entries, depth):
             common = {"type": values.get("type"), "size": values.get("size", ""),
                          "text": text, "role": op["role"], "depth": op["depth"],
                          "style": op["kind"], "t_location": round(bb["t"], 1),
-                         "joint_id": lg.get("joint_id")}
-            for y in (next_to if op["role"] == "screw" else locations):
+                         "joint_id": lg.get("joint_id"),
+                         "dowel": values.get("dowel_size", "") if K.with_dowel(values) else ""}
+            for y in (next_to if op["beside"] else locations):
                 v = round((y - y0_board) / sloped_v - b / 2.0, 1)
                 dz = height_offset(lg, y) if long == "z" else 0.0
                 # Kit: a dowel and its screw beside it are ONE connector
@@ -1142,8 +1171,9 @@ def _part_across(board, role_board, board_rect, b, values, lg, text, depth):
         common = {"type": values.get("type"), "size": values.get("size", ""),
                      "text": text, "role": op["role"], "depth": op["depth"],
                      "style": op["kind"], "t_location": round(bb["t"], 1),
-                     "joint_id": lg.get("joint_id")}
-        for z in (next_to if op["role"] == "screw" else locations):
+                     "joint_id": lg.get("joint_id"),
+                     "dowel": values.get("dowel_size", "") if K.with_dowel(values) else ""}
+        for z in (next_to if op["beside"] else locations):
             k_kit = min(range(len(locations)), key=lambda i: abs(locations[i] - z)) if locations else 0
             g = dict(common, kit=f"{lg.get('joint_id')}#{k_kit}")
             if role_board == "butt_joint":

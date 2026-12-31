@@ -75,9 +75,13 @@ def build_filler_shapes(obj):
     ctx = row_edges.context(obj)
 
     def add(part_id, box, label):
-        for bx, p in row_edges.build(part_id, box, label, "filler", ctx):
-            shapes.append(_box(*bx))
-            parts.append(p)
+        # the top piece over the whole row (row_pieces.py, user 2026-12-29)
+        import row_pieces
+        boxes = row_pieces.pieces(obj, part_id, box) if part_id in row_pieces.TICK else [(box, ())]
+        for piece, bare in boxes:
+            for bx, p in row_edges.build(part_id, piece, label, "filler", ctx, bare=bare):
+                shapes.append(_box(*bx))
+                parts.append(p)
 
     if left:
         # L=height, B=filler width, D=filler thickness

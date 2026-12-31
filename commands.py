@@ -973,219 +973,26 @@ def _placeholder_msg(title, msg):
     QtWidgets.QMessageBox.information(None, title, msg)
 
 
-def _svg_selection_dialog(parent, sheets):
-    """Which sheets to create (W5, D427, user: "maybe ask which
-    drawings to generate ... maybe open none"): one tick box per sheet, all
-    on; "Open overview afterwards" off. -> (set of keys, open) or None
-    on cancel. Without sheets: all (the message comes afterwards)."""
-    try:
-        from PySide2 import QtWidgets, QtCore
-    except ImportError:
-        from PySide6 import QtWidgets, QtCore
-    if not sheets:
-        return None, False
-    import part_groups
-    tr = i18n.translator("commands")
-    dlg = QtWidgets.QDialog(parent)
-    dlg.setObjectName("svg_selection")
-    dlg.setWindowTitle(tr("Drawing as SVG"))
-    dlg.setMinimumWidth(380)
-    v = QtWidgets.QVBoxLayout(dlg)
-    v.addWidget(QtWidgets.QLabel(tr("Which sheets do you want to create?")))
-    # Heading per part group (user 2026-11-26): one tick box for the
-    # whole group, every sheet stays selectable on its own
-    tree = QtWidgets.QTreeWidget()
-    tree.setObjectName("svg_sheets")
-    tree.setHeaderHidden(True)
-    triple = getattr(QtCore.Qt, "ItemIsAutoTristate", None) or QtCore.Qt.ItemIsTristate
-    groups = {}
-    grid_row = list(part_groups.CATEGORY_ORDER)
-    sheets_n = [(b[0], b[1], b[2] if len(b) > 2 else None) for b in sheets]
-    for _s, _t, g in sheets_n:
-        if g and g not in grid_row:
-            grid_row.append(g)
-    sheets_n.sort(key=lambda b: -1 if b[0] == "overview" else
-                    (len(grid_row) if b[2] is None else grid_row.index(b[2])))
-    sheet_items = []
-    for key, title, group in sheets_n:
-        if group:
-            parent_widget = groups.get(group)
-            if parent_widget is None:
-                parent_widget = QtWidgets.QTreeWidgetItem(tree, [tr(part_groups.category_name(group))])
-                parent_widget.setFlags(parent_widget.flags() | QtCore.Qt.ItemIsUserCheckable | triple)
-                parent_widget.setCheckState(0, QtCore.Qt.Checked)
-                groups[group] = parent_widget
-            it = QtWidgets.QTreeWidgetItem(parent_widget, [title])
-        else:
-            it = QtWidgets.QTreeWidgetItem(tree, [title])
-        it.setData(0, QtCore.Qt.UserRole, key)
-        it.setFlags(it.flags() | QtCore.Qt.ItemIsUserCheckable)
-        it.setCheckState(0, QtCore.Qt.Checked)
-        sheet_items.append(it)
-    tree.setMinimumHeight(260)
-    v.addWidget(tree)
-    row = QtWidgets.QHBoxLayout()
-
-    def all_(at):
-        state = QtCore.Qt.Checked if at else QtCore.Qt.Unchecked
-        for it in sheet_items:
-            it.setCheckState(0, state)
-    for text, at in ((tr("All"), True), (tr("None"), False)):
-        b = QtWidgets.QPushButton(text)
-        b.clicked.connect(lambda _c=False, a=at: all_(a))
-        row.addWidget(b)
-    row.addStretch()
-    v.addLayout(row)
-    # opens all sheets in one page with a tick box per layer (D480)
-    cb = QtWidgets.QCheckBox(tr("Open in the browser afterwards"))
-    cb.setObjectName("svg_open")
-    v.addWidget(cb)
-    buttons = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
-    buttons.button(QtWidgets.QDialogButtonBox.Ok).setText(tr("Create"))
-    buttons.button(QtWidgets.QDialogButtonBox.Cancel).setText(tr("Cancel"))
-    buttons.accepted.connect(dlg.accept)
-    buttons.rejected.connect(dlg.reject)
-    v.addWidget(buttons)
-
-    def check(*_a):
-        buttons.button(QtWidgets.QDialogButtonBox.Ok).setEnabled(any(
-            it.checkState(0) == QtCore.Qt.Checked for it in sheet_items))
-    tree.itemChanged.connect(check)
-    tree.expandAll()
-    if not dlg.exec_():
-        return None
-    selected = {it.data(0, QtCore.Qt.UserRole) for it in sheet_items
-                if it.checkState(0) == QtCore.Qt.Checked}
-    return selected, cb.isChecked()
-
-
-def _svg_done_dialog(parent, title, paths, html=None):
-    """Readable success message for the SVG export: count + folder once,
-    below it only the file names (instead of the same absolute path N
-    times in a QMessageBox). Button 'open folder'."""
-    try:
-        from PySide2 import QtWidgets, QtCore, QtGui
-    except ImportError:
-        from PySide6 import QtWidgets, QtCore, QtGui
-
-    if not paths:
-        QtWidgets.QMessageBox.warning(parent, _tr("Error"), _tr("No SVG file created."))
-        return
-
-    folder = os.path.dirname(paths[0])
-    names  = sorted(os.path.basename(p) for p in paths)
-
-    dlg = QtWidgets.QDialog(parent)
-    dlg.setWindowTitle(title)
-    dlg.setMinimumWidth(480)
-    v = QtWidgets.QVBoxLayout(dlg)
-
-    v.addWidget(QtWidgets.QLabel("<b>" + _tr("{0} SVG sheets created").format(len(paths)) + "</b>"))
-    lbl_folder = QtWidgets.QLabel(folder)
-    lbl_folder.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
-    lbl_folder.setStyleSheet("color: gray;")
-    v.addWidget(lbl_folder)
-
-    list_ = QtWidgets.QListWidget()
-    list_.addItems(names)
-    list_.setMaximumHeight(260)
-    list_.setAlternatingRowColors(True)
-    list_.setToolTip(_tr("Double click opens the sheet."))
-    # Double click opens a sheet (W5: nothing automatic any more)
-    import open_with_system
-    list_.itemDoubleClicked.connect(lambda it: open_with_system.open_(os.path.join(folder, it.text())))
-    v.addWidget(list_)
-
-    row = QtWidgets.QHBoxLayout()
-    if html:
-        # all sheets on one page, with a tick box per layer (D480)
-        btn_html = QtWidgets.QPushButton(_tr("Open in the browser"))
-        btn_html.setObjectName("svg_html")
-        btn_html.setToolTip(_tr("All sheets on one page. With ticks you hide connectors, hinges and more. What you "
-                                "see is printed.")
-                            )
-        btn_html.clicked.connect(lambda: open_with_system.open_(html))
-        row.addWidget(btn_html)
-    btn_open = QtWidgets.QPushButton(_tr("Open folder"))
-    # own process with a clean environment (AppImage, user 2026-11-26: hangs)
-    btn_open.clicked.connect(lambda: open_with_system.open_(folder))
-    btn_close = QtWidgets.QPushButton(_tr("Close"))
-    btn_close.clicked.connect(dlg.accept)
-    row.addWidget(btn_open)
-    row.addStretch()
-    row.addWidget(btn_close)
-    v.addLayout(row)
-
-    dlg.exec_()
-
-
-class CmdOverallSvg:
-    """Overall drawing of all cabinets of the file (D422): floor plan, one
-    view per wall, iso view on an A3 sheet (overall_svg.py)."""
-    def GetResources(self):
-        return {
-            "MenuText": _tr("Overall drawing as SVG"),
-            "ToolTip":  _tr("All cabinets of the file on one sheet: floor plan, view per wall, iso view"),
-            "Pixmap":   os.path.join(_ICON_DIR, "svg_export.svg"),
-        }
-
-    def IsActive(self):
-        import overall_svg
-        return bool(overall_svg.cabinets(FreeCAD.ActiveDocument))
-
-    def Activated(self):
-        import overall_svg
-        path = overall_svg.create(FreeCAD.ActiveDocument)
-        _svg_done_dialog(FreeCADGui.getMainWindow(), _tr("Overall drawing created"),
-                           [path] if path else [])
-
-
 class CmdSvg:
-    """SVG drawing: our own generator instead of TechDraw (see svg_builder.py)."""
+    """Drawings: our own generator instead of TechDraw (see svg_builder.py).
+    One window before (drawing_dialog.py, plan zeichnung-ausgabe.md F1),
+    nothing after."""
     def GetResources(self):
         return {
-            "MenuText": _tr("Drawing as SVG"),
-            "ToolTip":  _tr("Create a workshop drawing as SVG file(s) (own generator, no TechDraw)"),
+            "MenuText": _tr("Drawings ..."),
+            "ToolTip":  _tr("Workshop drawings of the cabinets as web pages, with a start page "
+                            "and the overall drawing"),
             "Pixmap":   os.path.join(_ICON_DIR, "svg_export.svg"),
         }
 
     def IsActive(self):
-        obj = self._get_supported()
-        return obj is not None
+        import drawing_export
+        return bool(drawing_export.objects(FreeCAD.ActiveDocument))
 
     def Activated(self):
-        obj = self._get_supported()
-        if obj is None:
-            return
-        proxy_name = type(obj.Proxy).__name__
-        if proxy_name == "CabinetFeature":
-            import cabinet_svg
-            choice = _svg_selection_dialog(FreeCADGui.getMainWindow(), cabinet_svg.sheets(obj))
-            if choice is None:
-                return
-            paths = cabinet_svg.create_cabinet_svg(obj, selection=choice[0], open_=choice[1])
-            html = cabinet_svg.html_path(obj)
-            if paths and os.path.exists(html):
-                _svg_done_dialog(FreeCADGui.getMainWindow(), _tr("SVG created"), paths, html=html)
-                return
-        elif proxy_name == "DrawerFeature":
-            from drawer_svg import create_drawer_svg
-            paths = create_drawer_svg(obj)
-        else:
-            _placeholder_msg(_tr("Drawing as SVG"),
-                _tr("The SVG drawing does not support this object type yet."))
-            return
-
-        _svg_done_dialog(FreeCADGui.getMainWindow(), _tr("SVG created"), paths)
-
-    def _get_supported(self):
+        import drawing_dialog
         sel = _only_with_proxy(FreeCADGui.Selection.getSelection())
-        if len(sel) != 1:
-            return None
-        obj = sel[0]
-        if type(obj.Proxy).__name__ in ("DrawerFeature", "CabinetFeature"):
-            return obj
-        return None
+        drawing_dialog.run(FreeCAD.ActiveDocument, sel, FreeCADGui.getMainWindow())
 
 
 class CmdCutList:
@@ -1328,7 +1135,6 @@ FreeCADGui.addCommand("SchrankDesigner_ApplianceSpaceEdit",       CmdApplianceSp
 FreeCADGui.addCommand("SchrankDesigner_DrawerNew",           CmdDrawerNew())
 FreeCADGui.addCommand("SchrankDesigner_DrawerEdit",    CmdDrawerEdit())
 FreeCADGui.addCommand("SchrankDesigner_Svg",                CmdSvg())
-FreeCADGui.addCommand("SchrankDesigner_OverallSvg",          CmdOverallSvg())
 FreeCADGui.addCommand("SchrankDesigner_CutList",          CmdCutList())
 FreeCADGui.addCommand("SchrankDesigner_PlannerSend",      CmdPlannerSend())
 FreeCADGui.addCommand("SchrankDesigner_RoofSlope",       CmdRoofSlope())

@@ -60,10 +60,25 @@ class TestMachinings(unittest.TestCase):
         self.assertEqual(_op(b, "butt_joint", "edge")["depth"], 30.0)
         self.assertEqual(b["t"], 9.5)
 
-    def test_dowel_screw_4x50(self):
-        b = S.machinings(_values("dowel_screw"), 19, 19)
+    def test_screw_4x50(self):
+        # plain hole through, pilot hole in the edge; no dowel unless ticked
+        b = S.machinings(_values("screw"), 19, 19)
         screw = [o for o in b["ops"] if o["role"] == "screw"]
-        self.assertEqual([o["depth"] for o in screw], [19.0, 31.0])
+        self.assertEqual([(o["width"], o["depth"]) for o in screw], [(4.0, 19.0), (2.5, 31.0)])
+        self.assertFalse([o for o in b["ops"] if o["beside"]])
+
+    def test_screw_5x60_with_dowel_10x40(self):
+        b = S.machinings(_values("screw", size="5x60", dowel=True, dowel_size="10x40"), 19, 19)
+        screw = [o for o in b["ops"] if o["role"] == "screw"]
+        self.assertEqual([(o["width"], o["depth"]) for o in screw], [(5.0, 19.0), (3.0, 41.0)])
+        dowel = [o for o in b["ops"] if o["beside"]]
+        self.assertEqual([(o["width"], o["depth"]) for o in dowel], [(10.0, 12.0), (10.0, 30.0)])
+
+    def test_minifix_with_dowel_in_the_middle(self):
+        b = S.machinings(_values("minifix", dowel=True), 19, 16)
+        dowel = [o for o in b["ops"] if o["beside"]]
+        self.assertEqual({o["t"] for o in dowel}, {8.0})          # middle of the 16 board
+        self.assertFalse(S.machinings(_values("minifix"), 19, 16)["ops"][-1]["beside"])
 
     def test_lamello_20_rest_in_19er(self):
         b = S.machinings(_values("biscuit"), 19, 19)
@@ -217,7 +232,7 @@ class TestLocationAnd3D(unittest.TestCase):
 
     def test_body_in_the_boards_all_types(self):
         lg = S.location(_CORNER, _PANELS, 19, 720)
-        for typ in ("dowel", "dowel_screw", "biscuit", "clamex_p",
+        for typ in ("dowel", "screw", "biscuit", "clamex_p",
                     "domino", "minifix", "cabinet_connector_screw"):
             body = S.body_3d(_values(typ), lg, 560)
             self.assertTrue(body, typ)
@@ -226,15 +241,20 @@ class TestLocationAnd3D(unittest.TestCase):
                 self.assertGreaterEqual(k["box"][1], 0, typ)
                 self.assertLessEqual(k["box"][4], 560, typ)
 
-    def test_dowel_screw_as_kit_15_mm(self):
-        # one screw per dowel 15 mm beside it, towards the middle of the joint
+    def test_screw_with_dowel_15_mm_beside(self):
+        # screws on the spots, one dowel 15 mm beside each, towards the
+        # middle of the joint (user 2026-12-27); the distance can be changed
         lg = S.location(_CORNER, _PANELS, 19, 720)
-        body = S.body_3d(_values("dowel_screw", count=3), lg, 560)
         middle = lambda k: (k["box"][1] + k["box"][4]) / 2
-        dowel = sorted(middle(k) for k in body if k["role"] == "connectors")
-        screws = sorted(middle(k) for k in body if k["role"] == "screw")
-        self.assertEqual(dowel, [50.0, 280.0, 510.0])
-        self.assertEqual(screws, [65.0, 295.0, 495.0])
+        body = S.body_3d(_values("screw", count=3, dowel=True), lg, 560)
+        screws = sorted({middle(k) for k in body if k["role"] == "screw"})
+        dowel = sorted(middle(k) for k in body if k["beside"])
+        self.assertEqual(screws, [50.0, 280.0, 510.0])
+        self.assertEqual(dowel, [65.0, 295.0, 495.0])
+        body = S.body_3d(_values("screw", count=3, dowel=True, dowel_distance_mm=32), lg, 560)
+        self.assertEqual(sorted(middle(k) for k in body if k["beside"]), [82.0, 312.0, 478.0])
+        # without the tick: no dowel
+        self.assertFalse([k for k in S.body_3d(_values("screw", count=3), lg, 560) if k["beside"]])
 
     def test_shapes_distinct(self):
         lg = S.location(_CORNER, _PANELS, 19, 720)
@@ -340,15 +360,16 @@ class TestPartMachinings(unittest.TestCase):
         return S.part_machinings(board, _PANELS[board], 560,
                                     [(_values(typ, **fields), lg, typ)], 560)
 
-    def test_dowel_screw_side(self):
-        fs = self._part("dowel_screw", "side_left")
+    def test_screw_with_dowel_side(self):
+        fs = self._part("screw", "side_left", dowel=True)
         dowel = [f for f in fs if f["role"] == "connectors"]
         screw = [f for f in fs if f["role"] == "screw"]
         self.assertEqual({(f["d"], f["depth"], f["from"]) for f in dowel}, {(8.0, 12.0, "inner")})
         self.assertEqual({(f["d"], f["from"]) for f in screw}, {(4.0, "through")})
-        # guide value 150 (D439): 4 dowels at 50 / 203.3 / 356.7 / 510 from the front
-        self.assertEqual(sorted(f["v"] for f in dowel), [-230.0, -76.7, 76.7, 230.0])
-        self.assertEqual(sorted(f["v"] for f in screw), [-215.0, -61.7, 61.7, 215.0])
+        # guide value 150 (D439): 4 screws at 50 / 203.3 / 356.7 / 510 from the front
+        self.assertEqual(sorted(f["v"] for f in screw), [-230.0, -76.7, 76.7, 230.0])
+        self.assertEqual(sorted(f["v"] for f in dowel), [-215.0, -61.7, 61.7, 215.0])
+        self.assertEqual({f["dowel"] for f in fs}, {"8x40"})
         self.assertEqual(dowel[0]["u"], 350.5)                             # 710.5 - 360
 
     def test_short_partition_positions_from_their_back_edge(self):

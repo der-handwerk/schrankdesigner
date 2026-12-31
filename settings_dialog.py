@@ -972,6 +972,9 @@ class SettingsDialog(QtWidgets.QDialog):
             head = [_tr("Default"), _tr("Size"), "" if grid_row else _tr("Distance between"), _tr("Distance front"), _tr("Distance back")]
             if free:
                 head += [_tr("Height in the board"), _tr("Distance")]
+            # screw / Minifix: dowel beside it (user 2026-12-27); columns after ↺ col 7
+            kit = connector_catalog.dowel_option(typ)
+            family = bool(connector_catalog.data(typ).get("family"))
             for sp, text in enumerate(head):
                 k = QtWidgets.QLabel(_tr(text))
                 k.setStyleSheet("color: #666;")
@@ -1031,6 +1034,43 @@ class SettingsDialog(QtWidgets.QDialog):
                         lambda _i, m=mode, w=value: w.setEnabled(m.currentData() != "centred"))
                     g.addWidget(mode, row, 5)
                     g.addWidget(value, row, 6)
+                def tick(field, text):
+                    cb = QtWidgets.QCheckBox(text)
+                    f = factory(basis + field)
+                    remember(basis + field, cb, code.get(field, False) if f is None else f)
+                    return cb
+
+                def size_box(field, part):
+                    w = QtWidgets.QComboBox()
+                    w.addItems(connector_catalog.sizes(part))
+                    remember(basis + field, w, code.get(field, connector_catalog.standard_size(part, 19)))
+                    return w
+
+                def follows(cb, *ws):
+                    # the fields of a tick box only while it is ticked
+                    for w in ws:
+                        w.setEnabled(False)
+                    cb.toggled.connect(lambda v, ws=ws: [w.setEnabled(v) for w in ws])
+
+                if family:
+                    # Dowel / screw (user 2026-12-27, E8): one row
+                    cb_d, cb_s = tick("dowel", _tr("Dowel")), tick("screw", _tr("Screw"))
+                    d_size, s_size = size_box("dowel_size", "dowel"), size_box("screw_size", "screw")
+                    dist = mm_spin()
+                    remember(basis + "dowel_distance_mm", dist, code.get("dowel_distance_mm", 15.0))
+                    follows(cb_d, d_size)
+                    follows(cb_s, s_size)
+                    for sp, w in ((8, cb_d), (9, d_size), (10, cb_s), (11, s_size), (12, dist)):
+                        g.addWidget(w, row, sp)
+                elif kit:
+                    cb = tick("dowel", _tr("with dowel"))
+                    dist = mm_spin()
+                    remember(basis + "dowel_distance_mm", dist, code.get("dowel_distance_mm", 15.0))
+                    d_size = size_box("dowel_size", "dowel")
+                    follows(cb, dist, d_size)
+                    g.addWidget(cb, row, 8)
+                    g.addWidget(dist, row, 9)
+                    g.addWidget(d_size, row, 10)
                 # one ↺ per row: resets the whole size to the catalog
                 paths = [p for p in self._default if p.startswith(basis)
                          and p[len(basis):].count(".") == 0]
@@ -1050,7 +1090,13 @@ class SettingsDialog(QtWidgets.QDialog):
                 fixed = QtWidgets.QLabel(_tr("The system sets the height in the board."))
                 fixed.setStyleSheet("color: #666;")
                 g.addWidget(fixed, row, 0, 1, 5)
-            g.setColumnStretch(8, 1)
+            heads = (((9, _tr("Dowel size")), (11, _tr("Screw size")), (12, _tr("Dowel distance")))
+                     if family else ((9, _tr("Dowel distance")), (10, _tr("Dowel size"))) if kit else ())
+            for sp, text in heads:
+                k = QtWidgets.QLabel(text)
+                k.setStyleSheet("color: #666;")
+                g.addWidget(k, 0, sp)
+            g.setColumnStretch(13 if family else 11 if kit else 8, 1)
             g.setRowStretch(row + 1, 1)
             self._such_index.append((key, _such_norm(connector_catalog.label(typ)), None, typ))
             self._verb_stack.addWidget(tab)

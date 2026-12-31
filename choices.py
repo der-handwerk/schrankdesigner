@@ -84,11 +84,14 @@ DRAWERS = ("drawer", "inner_drawer")
 DRAWER_KIND = {"drawer": _tr("Built-in"), "inner_drawer": _tr("Inner")}
 # connector types (connector_catalog.TYPES has their manufacturer data;
 # product names stay as labels)
-CONNECTOR_TYPE = {"dowel": _tr("Dowel"), "dowel_screw": _tr("Dowel + screw"), "biscuit": _tr("Lamello (biscuit)"),
+CONNECTOR_TYPE = {"dowel_screw": _tr("Dowel / screw"), "biscuit": _tr("Lamello (biscuit)"),
                   "clamex_p": "Clamex P", "domino": "Domino", "minifix": "Minifix",
                   "cabineo": "Cabineo", "cabinet_connector_screw": _tr("Cabinet connector screw"),
                   "shelf_support_row": _tr("Shelf supports (hole row)"), "none": _tr("Without"),
                   "glue_only": _tr("Glue only")}
+# parts of "Dowel / screw" (connector_catalog.FAMILY): the type the build
+# works with, by the tick boxes; names on drawings and in the hardware list
+CONNECTOR_PART = {"dowel": _tr("Dowel"), "screw": _tr("Screw")}
 # Hettich Actro series (load class); value = short name
 ACTRO_SERIES = {"none": _tr("– no Actro"), "XS": "XS – 10 kg", "L": "L – 40 kg", "XL": "XL – 70 kg"}
 

@@ -36,7 +36,7 @@ import part_names
 import contour as _contour
 import connector_catalog
 from svg_builder import (SvgPage, View, auto_scale_fit, auto_scale_fit3, scale_str,
-                        output_dir, workshop_title_block, part_title_block)
+                        project_dir, svg_dir, file_name, workshop_title_block, part_title_block)
 import i18n
 
 _tr = i18n.translator("cabinet_svg")
@@ -44,6 +44,9 @@ _tr = i18n.translator("cabinet_svg")
 _MARGIN_L, _MARGIN_R, _MARGIN_T, _MARGIN_B = 25.0, 15.0, 12.0, 50.0
 _DIM_L = 22.0
 _GAP = 24.0
+# between front and side view: nothing stands there sideways (user
+# 2026-12-30: 769 wide did not fit 1:10 on A4 portrait with 24)
+_GAP_X = 14.0
 _PART_DIM_L = 40.0
 
 # Part types that are NOT a cut list part of their own: edge band
@@ -69,7 +72,7 @@ def _choose_page3(W, H, D):
     best = None
     for pw, ph in ((297.0, 210.0), (210.0, 297.0)):
         s = auto_scale_fit3(W, H, D, _MARGIN_L + _DIM_L, _MARGIN_R, _MARGIN_T,
-                            _MARGIN_B, _GAP, page_w=pw, page_h=ph)
+                            _MARGIN_B, _GAP, page_w=pw, page_h=ph, gap_x=_GAP_X)
         if best is None or s > best[0]:
             best = (s, pw, ph)
     return best[1], best[2], best[0]
@@ -176,6 +179,88 @@ def _points_3d(e):
             f[rest[0]], f[rest[1]], f[i_d] = u, w, t
             pts.append(corner(f))
     return pts
+
+
+def _clip_pts(pts, point, normal):
+    """Corner points of a convex body cut by a plane; the normal points at
+    what is removed (like roof_slope._half_space_away). Points kept plus
+    where the line between any two points crosses the plane: their hull is
+    the cut body."""
+    side = lambda p: sum((float(p[k]) - float(point[k])) * float(normal[k]) for k in range(3))
+    d = [side(p) for p in pts]
+    out = [list(p) for p, s in zip(pts, d) if s <= 1e-6]
+    for i in range(len(pts)):
+        for j in range(i + 1, len(pts)):
+            a, b = d[i], d[j]
+            if (a > 1e-6) != (b > 1e-6) and abs(a - b) > 1e-9:
+                t = a / (a - b)
+                out.append([float(pts[i][k]) + t * (float(pts[j][k]) - float(pts[i][k])) for k in range(3)])
+    return out
+
+
+def _frame_pts(e):
+    """The 8 corners of a part's frame (bounds), local; None without one."""
+    r = e.get("bounds") or {}
+    m, o = r.get("size"), r.get("o")
+    if not (isinstance(m, (list, tuple)) and isinstance(o, (list, tuple)) and len(m) == 3 and len(o) == 3):
+        return None
+    ax = [list(r.get(k) or d) for k, d in (("x", (1, 0, 0)), ("y", (0, 1, 0)), ("z", (0, 0, 1)))]
+    return [[o[k] + i * m[0] * ax[0][k] + j * m[1] * ax[1][k] + n * m[2] * ax[2][k] for k in range(3)]
+            for i in (0, 1) for j in (0, 1) for n in (0, 1)]
+
+
+def _mitre_pts(e):
+    """End panel and worktop end with a 45 degree mitre (worktop_cut, the 3D
+    body is cut there, CabinetFeature._ap_cut_apply): the corners of the cut
+    part for the drawings, local. None without a mitre."""
+    cuts = e.get("worktop_cut")
+    if not cuts:
+        return None
+    pts = _points_3d(e) or _frame_pts(e)
+    if not pts:
+        return None
+    for g in cuts:
+        try:
+            pts = _clip_pts(pts, g["point"], g["normal"])
+        except (KeyError, TypeError, ValueError, IndexError):
+            return None
+    return [[round(c, 3) for c in p] for p in pts] or None
+
+
+def _mitre_section(obj, e):
+    """Section of a mitred part (worktop end, end panel) along its length:
+    {"hull": [(u, n)] (core u from the frame origin, n = 0 at the inner face,
+    the one towards the cabinet), "ends": [(u_long, u_short)]}, or None."""
+    pts = e.get("corners") if e.get("worktop_cut") else None
+    pts = pts or _mitre_pts(e)
+    a = _part_axes(e)
+    if not pts or a is None:
+        return None
+    o, au, _av, at = a
+    try:
+        d = float(e.get("d") or 0)
+    except (TypeError, ValueError):
+        return None
+    dot = lambda p, ax: sum((float(p[k]) - o[k]) * ax[k] for k in range(3))
+    middle = (float(getattr(obj, "Width", 0) or 0) / 2.0, float(getattr(obj, "Depth", 0) or 0) / 2.0,
+              float(getattr(obj, "Height", 0) or 0) / 2.0)
+    flip = dot(middle, at) > d / 2.0
+    hull = _contour.hull([(round(dot(p, au), 3), round((d - dot(p, at)) if flip else dot(p, at), 3))
+                          for p in pts])
+    inner = [u for u, n in hull if n < 0.5]
+    outer = [u for u, n in hull if n > d - 0.5]
+    if len(hull) < 3 or not inner or not outer:
+        return None
+    ends = []
+    if min(inner) - min(outer) > 0.5:
+        ends.append((min(outer), min(inner)))
+    elif min(outer) - min(inner) > 0.5:
+        ends.append((min(inner), min(outer)))
+    if max(outer) - max(inner) > 0.5:
+        ends.append((max(outer), max(inner)))
+    elif max(inner) - max(outer) > 0.5:
+        ends.append((max(inner), max(outer)))
+    return {"hull": hull, "ends": ends} if ends else None
 
 
 def _union(polys, gap=3.0):
@@ -290,6 +375,12 @@ def _panels_read(obj, with_lipping=False):
             continue
         if l <= 0 or b <= 0:
             continue
+        if p.get("worktop_cut"):
+            # mitre at the end panel: the cut corners, so the overview draws
+            # the 45 degree joint (the build list keeps the rectangle)
+            pts = _mitre_pts(p)
+            if pts:
+                p = dict(p, corners=pts)
 
         box = None
         r = p.get("bounds") or {}
@@ -316,7 +407,10 @@ def _panels_read(obj, with_lipping=False):
     # Doors: hinge side (DIN L/R) added; doors of the same size with a
     # different hinge side are different parts (cup holes on the other side,
     # user 2026-11-10: "2 doors, one din l and one din r, but only one file")
-    dins = {t.get("front_id"): t.get("din") for t in hinge_calc.doors(obj)}
+    # a door without hinges (H3, user 2026-12-29) says so in its name and is
+    # its own part (no holes)
+    dins = {t.get("front_id"): (_tr("without hinges") if hinge_calc.without_hinges(t.get("hinges"))
+                                else t.get("din")) for t in hinge_calc.doors(obj)}
     for p in panels:
         if p["type"] == "door":
             p["din"] = dins.get(p["part_id"])
@@ -337,7 +431,13 @@ def _sheet_plan(obj):
     panels = _panels_read(obj)
     if not panels:
         return [], panels, {}, []
-    groups = _part_groups(panels)
+    try:
+        import worktop_svg
+        in_set = worktop_svg.set_of(obj) is not None
+    except Exception:       # noqa: BLE001
+        in_set = False
+    # an L worktop has its own drawing set (worktop_svg): its pieces go there
+    groups = _part_groups([p for p in panels if not (in_set and p["part_id"] in worktop_svg.PART_IDS)])
     codes = _letters_project(obj)
     variants = _connector_variants_cabinet(obj, codes)
     plan = [(OVERVIEW, _tr("Overview"), "overview", None, None)]
@@ -376,18 +476,20 @@ def sheets(obj):
     return out
 
 
-def create_cabinet_svg(obj, selection=None, open_=False):
-    """Creates the overview + single part drawings for obj (CabinetFeature).
+def create_cabinet_svg(obj, selection=None, open_=False, folder=None, keep_svg=True):
+    """Creates the overview + single part drawings for obj (CabinetFeature)
+    and the HTML page with all of them (plan zeichnung-ausgabe.md F3).
     selection: keys from sheets() (None = all); the sheet numbers stay
-    those of the whole set. open_: show the overview (otherwise the first
-    sheet) in the browser afterwards (W5: by default nothing).
-    Returns: list of written file paths (empty if the build list is missing)."""
+    those of the whole set. open_: show the HTML in the browser afterwards.
+    folder: drawing folder (None: svg_builder.project_dir); the HTML goes to
+    <folder>/<Label>.html, the SVGs to <folder>/SVG/<Label>/. keep_svg
+    False: the SVGs only live in a temporary folder until the HTML is written.
+    Returns: the SVG paths (keep_svg False: [HTML]); empty if the build list
+    is missing."""
     if not hasattr(obj, "BuildList"):
         FreeCAD.Console.PrintWarning(_tr("[CabinetSVG] {0}: no build list.").format(obj.Label) + "\n")
         return []
 
-    doc = FreeCAD.activeDocument()
-    out_dir = output_dir(doc)
     lbl = obj.Label.replace(" ", "_")
 
     plan, panels, codes, variants = _sheet_plan(obj)
@@ -395,6 +497,11 @@ def create_cabinet_svg(obj, selection=None, open_=False):
         FreeCAD.Console.PrintWarning(
             _tr("[CabinetSVG] {0}: no drawable parts in the build list.").format(obj.Label) + "\n")
         return []
+    folder = folder or project_dir(obj.Document)
+    os.makedirs(folder, exist_ok=True)
+    import tempfile
+    out_dir = svg_dir(folder, obj.Label) if keep_svg else tempfile.mkdtemp(prefix="sd_svg_")
+    os.makedirs(out_dir, exist_ok=True)
     sheet_total = len(plan)
     n_types = sum(1 for e in plan if e[2] == "part")
     selected = (lambda k: True) if selection is None else (lambda k: k in selection)
@@ -405,8 +512,9 @@ def create_cabinet_svg(obj, selection=None, open_=False):
             continue
         n0 = len(paths)
         if kind == "overview":
+            # the sheets of the pieces over the whole row, for the note
             p0 = _overview_svg(obj, _panels_read(obj, with_lipping=True), out_dir, lbl,
-                                 nr, sheet_total, n_types)
+                                 nr, sheet_total, n_types, row_sheets=_row_sheets(plan))
             if p0:
                 paths.append(p0)
         elif kind == "part":
@@ -420,9 +528,13 @@ def create_cabinet_svg(obj, selection=None, open_=False):
     html = None
     if paths:
         try:
-            html = html_write(obj, list(zip(paths, sheet_kinds)), html_path(obj, out_dir))
+            html = html_write(obj, list(zip(paths, sheet_kinds)), html_path(obj, folder))
         except Exception as e:
             FreeCAD.Console.PrintWarning(_tr("[CabinetSVG] HTML: {0}").format(e) + "\n")
+    if not keep_svg:
+        import shutil
+        shutil.rmtree(out_dir, ignore_errors=True)
+        paths = [html] if html else []
 
     if paths and open_:
         try:
@@ -439,9 +551,10 @@ def create_cabinet_svg(obj, selection=None, open_=False):
 # the top a tick box per layer (PLANES). What is visible gets printed;
 # the bar does not print. The single SVG files stay as they are.
 
-def html_path(obj, out_dir=None):
-    out_dir = out_dir or output_dir(obj.Document)
-    return os.path.join(out_dir, _tr("{0}_drawings.html").format(obj.Label.replace(" ", "_")))
+def html_path(obj, folder=None):
+    """<folder>/<Label>.html (F3); folder None: svg_builder.project_dir."""
+    folder = folder or project_dir(obj.Document)
+    return os.path.join(folder, file_name(obj.Label) + ".html")
 
 
 _HTML_CSS = """
@@ -683,8 +796,11 @@ def _sheet_name(svg, label):
     return t.strip() or _tr("Sheet")
 
 
-def html_write(obj, sheets_kinds, path):
-    """Writes the HTML file from [(svg_path, kind)]. Returns: path."""
+def html_write(obj, sheets_kinds, path, label=None, title=None, after=""):
+    """Writes the HTML file from [(svg_path, kind)]. obj may be None with
+    label (start page, drawers); title: heading in the bar; after: own
+    HTML below the sheets (start page: list of the cabinets). Returns: path."""
+    label = label if label is not None else obj.Label
     from xml.sax.saxutils import escape as _esc
     parts, sizes, da, options = [], {}, set(), []
     for n, (p, kind) in enumerate(sheets_kinds, start=1):
@@ -703,7 +819,7 @@ def html_write(obj, sheets_kinds, path):
         # sheet number as on paper (from the file name)
         m = re.search(r"_(\d+)_[^/\\]*\.svg$", p)
         nr = int(m.group(1)) if m else n
-        name = _esc(f"{nr}. {_sheet_name(svg, obj.Label)}")
+        name = _esc(f"{nr}. {_sheet_name(svg, label)}")
         options.append(f'<option value="b{n}">{name}</option>')
         # on screen all sheets equally wide, whether A4 or A3, landscape or
         # portrait (user); --page: width/height, for "Full height"
@@ -729,7 +845,7 @@ def html_write(obj, sheets_kinds, path):
     # data-tick, not data-layer: otherwise the rule hides the tick box itself
     tick = "".join(f'<label><input type="checkbox" data-tick="{e}" checked> {_esc(t)}</label>'
                     for e, t in PLANES if e in da)
-    title = _esc(_tr("Drawings {0}").format(obj.Label))
+    title = _esc(title or _tr("Drawings {0}").format(label))
     strip = (f'<div class="bar"><b>{title}</b>'
               f'<select id="sheet-list" title="{_esc(_tr("Jump to a sheet (Page up / Page down)"))}">'
               + "".join(options) + '</select>'
@@ -749,7 +865,8 @@ def html_write(obj, sheets_kinds, path):
     html = (f"<!doctype html>\n<html lang=\"{i18n.language()}\"><head><meta charset=\"utf-8\">"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
             f"<title>{title}</title><style>{css}</style>{page_default}</head><body>\n"
-            f"{strip}\n" + "\n".join(parts) + f"\n<script>{_HTML_JS}</script></body></html>\n")
+            f"{strip}\n" + "\n".join(parts) + after + f"\n<script>{_HTML_JS}</script></body></html>\n")
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         f.write(html)
     return path
@@ -779,13 +896,27 @@ def _chain(v, positions, axis, at, offset, pre, quiet=()):
     for p_ in sorted(positions):
         if not pos or p_ - pos[-1] > 0.05:
             pos.append(p_)
+    # figures too long for their segment flip to the other side of the line;
+    # two flipped neighbours (plinth 100 next to the bottom 19) must not lie
+    # on each other: each moves along the line past the one before
+    end = None
     for k, (a, b) in enumerate(zip(pos, pos[1:])):
         txt = "" if any(abs(a - qa) < 0.05 and abs(b - qb) < 0.05 for qa, qb in quiet) \
             else _mm_txt(b - a)
+        length = (b - a) * v.scale
+        needed = 1.8 * len(txt) + 2.0
+        shift = 0.0
+        if txt and length < needed:
+            mid = (a + b) / 2 * v.scale
+            if end is not None and mid - needed / 2 < end + 0.5:
+                shift = end + 0.5 + needed / 2 - mid
+            end = mid + shift + needed / 2
         if axis == "x":
-            v.dim_x(a, b, at, b - a, offset, label=txt, id=f"{pre}::{k}", flip_small=True)
+            v.dim_x(a, b, at, b - a, offset, label=txt, id=f"{pre}::{k}", flip_small=True,
+                    text_shift=shift)
         else:
-            v.dim_y(a, b, at, b - a, offset, label=txt, id=f"{pre}::{k}", flip_small=True)
+            v.dim_y(a, b, at, b - a, offset, label=txt, id=f"{pre}::{k}", flip_small=True,
+                    text_shift=shift)
     return len(pos) > 1
 
 
@@ -794,7 +925,35 @@ def _mm_txt(value):
     return f"{r:.0f}" if abs(r - round(r)) < 0.05 else f"{r:.1f}"
 
 
-def _compartment_chains(obj, v, uc, vc, u0, u1, w0, w1, lbl):
+# Parts that never stand in the outer chains of the overview: fronts and
+# what lies inside the cabinet
+_CHAIN_SKIP = {"door", "door_lipping", "drawer", "inner_drawer", "grip_insert"}
+
+
+def _outer_part_edges(panels, ib):
+    """Front view edges of each part outside the clear inside (user
+    2026-12-25: every part on its own in the chains, outer side | side |
+    inside | side | end panel; worktop | top | inside | bottom | plinth):
+    (xs, zs). A part with its lipping counts as one (one box per part_id)."""
+    boxes = {}
+    for p in panels:
+        if p["type"] in _CHAIN_SKIP or not p.get("box"):
+            continue
+        b = p["box"]
+        o = boxes.get(p["part_id"])
+        boxes[p["part_id"]] = b if o is None else (
+            min(o[0], b[0]), max(o[1], b[1]), min(o[2], b[2]), max(o[3], b[3]),
+            min(o[4], b[4]), max(o[5], b[5]))
+    xs, zs = [], []
+    for x0, x1, _y0, _y1, z0, z1 in boxes.values():
+        if x1 <= ib["x0"] + 0.5 or x0 >= ib["x1"] - 0.5:
+            xs += [x0, x1]
+        if z1 <= ib["z0"] + 0.5 or z0 >= ib["z1"] - 0.5:
+            zs += [z0, z1]
+    return xs, zs
+
+
+def _compartment_chains(obj, v, uc, vc, u0, u1, w0, w1, lbl, panels=()):
     """Front view: clear sizes of the compartments (user 2026-12-14). The
     outer chains run along the bottom (sides, partitions, clear widths) and
     the left (plinth, bottom, divider boards, clear heights, top) of the
@@ -849,6 +1008,9 @@ def _compartment_chains(obj, v, uc, vc, u0, u1, w0, w1, lbl):
               else float(obj.FootHeight) if kind == "feet" else 0.0)
     if w0 < plinth < ib["z0"]:
         zs.append(plinth)
+    px, pz = _outer_part_edges(panels, ib)
+    xs += [x for x in px if u0 - 0.05 <= x <= u1 + 0.05]
+    zs += [z for z in pz if w0 - 0.05 <= z <= w1 + 0.05]
     inner = []
     if root.get("divider"):
         typ, boards, parts = group(root, bounds)
@@ -879,7 +1041,216 @@ def _compartment_chains(obj, v, uc, vc, u0, u1, w0, w1, lbl):
     return drawn
 
 
-def _overview_svg(obj, panels, out_dir, lbl, sheet_nr, sheet_total, n_types):
+def _row_share(obj, panels):
+    """A plinth / filler piece over the whole row (row_pieces.py): every
+    cabinet of the row shows on its overview only its own share of it (user
+    2026-12-30: the carrier's sheet got smaller with every cabinet of the
+    run); the whole piece has its own sheet at the carrier. The others get
+    their share from the carrier's piece. Returns (panels, {part_id:
+    (label, carrier)})."""
+    try:
+        import row_pieces
+    except Exception:
+        return panels, {}
+    own, extra = {}, []
+    for pid in row_pieces.TICK:
+        try:
+            chain = row_pieces.row(obj, pid)
+            b = row_pieces.own_box(obj, pid) if chain else None
+        except Exception:
+            continue
+        if b is None:
+            continue
+        carrier = chain[0][0]
+        own[pid] = (b[0], b[0] + b[3], carrier)
+        if carrier is not obj:
+            rel = obj.Placement.inverse().multiply(carrier.Placement).Base
+            for q in _panels_read(carrier, with_lipping=True):
+                if q["part_id"] == pid and q["box"]:
+                    x0, x1, y0, y1, z0, z1 = q["box"]
+                    extra.append(dict(q, box=(x0 + rel.x, x1 + rel.x, y0 + rel.y, y1 + rel.y,
+                                              z0 + rel.z, z1 + rel.z), entry=None))
+    if not own:
+        return panels, {}
+    out, names = [], {}
+    for p in panels + extra:
+        lim = own.get(p["part_id"])
+        if lim is None or not p["box"]:
+            out.append(p)
+            continue
+        if p["type"] not in ("lipping", "door_lipping"):
+            names.setdefault(p["part_id"], (p["label"], lim[2]))
+        x0, x1 = max(p["box"][0], lim[0]), min(p["box"][1], lim[1])
+        if x1 - x0 > 0.01:
+            out.append(dict(p, box=(x0, x1) + tuple(p["box"][2:]), entry=None))
+    return out, names
+
+
+def _clip_x(p, lo, hi):
+    """Panel p cut to x lo..hi (its own system); None if nothing is left.
+    Cut corners (mitre, L corner) are cut too, so their outline stays."""
+    x0, x1 = max(p["box"][0], lo), min(p["box"][1], hi)
+    if x1 - x0 <= 0.01:
+        return None
+    e = p.get("entry") or {}
+    pts = _points_3d(e) if e else None
+    if x0 <= p["box"][0] + 0.01 and x1 >= p["box"][1] - 0.01:
+        return dict(p, entry={"corners": pts} if pts else None)
+    if pts:
+        pts = _clip_pts(_clip_pts(pts, (lo, 0, 0), (-1, 0, 0)), (hi, 0, 0), (1, 0, 0))
+    return dict(p, box=(x0, x1) + tuple(p["box"][2:]), entry={"corners": pts} if pts else None)
+
+
+def _worktop_share(obj, panels):
+    """The worktop over a group of cabinets (or around a corner) and its
+    end panels: every cabinet's overview shows only its own share (user
+    2026-12-30: 1190 mm of worktop beside a 562 cabinet), like the plinth
+    over the row (_row_share). Share = from the cabinet's outer side to the
+    next cabinet's (gaps split in the middle); the first and the last one up
+    to the end of the worktop, except at the corner of an L, where the
+    worktop runs on over the corner (more than worktop.CORNER_GAP): that
+    belongs to the L's own drawing set. Returns (panels, {part_id:
+    (label, carrier, L set or None)})."""
+    try:
+        import worktop
+        import worktop_svg
+        t = worktop.carrier(obj) or obj
+        if not worktop.active(t):
+            return panels, {}
+        corner = worktop.corner_pl(t)
+        group = worktop.group(t)
+        if len(group) < 2 and corner is None:
+            return panels, {}
+        spans = []
+        for m in group:
+            dx, _dy, same = (0.0, 0.0, True) if m is t else worktop.location_pl(t, m)
+            if same:
+                spans.append((dx - worktop.side_outer(m, "left"),
+                               dx + float(m.Width) + worktop.side_outer(m, "right"), m))
+        spans.sort(key=lambda e: e[0])
+        if not any(m is obj for _a, _b, m in spans):
+            return panels, {}
+        pieces = [p for p in (panels if t is obj else _panels_read(t, with_lipping=True))
+                  if p["part_id"] in worktop_svg.PART_IDS and p["box"]]
+        if not pieces:
+            return panels, {}
+        a0, a1 = min(p["box"][0] for p in pieces), max(p["box"][1] for p in pieces)
+        i = next(n for n, (_a, _b, m) in enumerate(spans) if m is obj)
+        lo = (spans[i - 1][1] + spans[i][0]) / 2.0 if i > 0 else a0
+        hi = (spans[i][1] + spans[i + 1][0]) / 2.0 if i < len(spans) - 1 else a1
+        side = corner["side"] if corner else None
+        if i == 0 and side == "left" and spans[0][0] - a0 > worktop.CORNER_GAP:
+            lo = spans[0][0]
+        if i == len(spans) - 1 and side == "right" and a1 - spans[-1][1] > worktop.CORNER_GAP:
+            hi = spans[-1][1]
+        rel = t.Placement.inverse().multiply(obj.Placement).Base      # obj's origin in t's system
+        dx_obj, dy_obj, dz_obj = float(rel.x), float(rel.y), float(rel.z)
+        ws = worktop_svg.set_of(obj)
+    except Exception as e:      # noqa: BLE001 - the overview as before
+        FreeCAD.Console.PrintWarning(_tr("[CabinetSVG] Worktop share: {0}").format(e) + "\n")
+        return panels, {}
+    out = [p for p in panels if p["part_id"] not in worktop_svg.PART_IDS]
+    names = {}
+    for p in pieces:
+        if t is not obj:
+            # the carrier's piece in obj's system (same rotation: a shift)
+            mv = lambda x, y, z: (x - dx_obj, y - dy_obj, z - dz_obj)
+            x0, x1, y0, y1, z0, z1 = p["box"]
+            a, c, f = mv(x0, y0, z0)
+            b, d, g_ = mv(x1, y1, z1)
+            e = p.get("entry") or {}
+            pts = _points_3d(e) if e else None
+            pts = [list(mv(*q)) for q in pts] if pts else None
+            p = dict(p, box=(a, b, c, d, f, g_), entry={"corners": pts} if pts else None)
+        q = _clip_x(p, lo - dx_obj, hi - dx_obj)
+        if q is None:
+            continue
+        out.append(q)
+        if p["type"] in ("lipping", "door_lipping"):
+            continue
+        if p["part_id"] == "worktop":
+            names.setdefault("worktop", (_tr("Worktop"), t, ws))
+        elif t is not obj or ws is not None:
+            names.setdefault(p["part_id"], (p["label"], t, ws))
+    if "worktop" not in names and any(p["part_id"] == "worktop" for p in pieces):
+        names["worktop"] = (_tr("Worktop"), t, ws)
+    return out, names
+
+
+def _row_sheets(plan):
+    """{part_id: [(length, sheet number)]} of the part sheets of a plan."""
+    out = {}
+    for n_, (_k, _t, kind_, g_, _s) in enumerate(plan, start=1):
+        if kind_ == "part" and isinstance(g_, dict):
+            out.setdefault(g_.get("part_id"), []).append((float(g_.get("l", 0)), n_))
+    return out
+
+
+def _row_notes(obj, row_names, row_sheets):
+    """'Plinth over the whole row: 1800 mm, see sheet 7' per piece; at the
+    other cabinets of the row with the carrier's name."""
+    notes = []
+    for pid, info in row_names.items():
+        name, carrier = info[0], info[1]
+        ws = info[2] if len(info) > 2 else None
+        if ws is not None:
+            # L worktop: its pieces are in its own drawing set
+            if pid == "worktop":
+                notes.append(_tr("{0} over the whole row: see the drawing set {1}").format(name, ws.Label))
+            continue
+        if carrier is obj:
+            sheets = (row_sheets or {}).get(pid, [])
+        else:
+            try:
+                sheets = _row_sheets(_sheet_plan(carrier)[0]).get(pid, [])
+            except Exception:
+                sheets = []
+        length = " + ".join(f"{l:.0f}" for l, _n in sheets) or "?"
+        nrs = ", ".join(str(n) for _l, n in sheets) or "?"
+        if pid.startswith("end_panel_"):
+            # the end panel of the worktop, drawn at the carrier
+            notes.append(_tr("{0}: see {2} sheet {1}").format(name, nrs, carrier.Label))
+        elif carrier is obj:
+            notes.append(_tr("{0} over the whole row: {1} mm, see sheet {2}").format(name, length, nrs))
+        else:
+            notes.append(_tr("{0} over the whole row: {1} mm, see {3} sheet {2}").format(
+                name, length, nrs, carrier.Label))
+    return notes
+
+
+def _merge_bands(panels):
+    """Edge band strips grown into their part: the overview draws a part with
+    one outline at its finished size (user 2026-12-30: the 2 mm plinth band
+    as its own rectangle read as a thick line); the band itself only shows on
+    the part sheet. A strip stays on its own if its part is not a plain box
+    (sloped outline) or nothing of the same part touches it."""
+    tol = 0.05
+
+    def touch(a, b):
+        return all(a[2 * k] <= b[2 * k + 1] + tol and b[2 * k] <= a[2 * k + 1] + tol
+                   for k in range(3))
+
+    out, strips = [], []
+    for p in panels:
+        (strips if p["type"] in ("lipping", "door_lipping") and p["box"] else out).append(p)
+    for q in strips:
+        host = next((p for p in out if p["box"] and p["part_id"] == q["part_id"]
+                     and p["type"] not in ("lipping", "door_lipping")
+                     and not _points_3d(p.get("entry") or {})
+                     and touch(p["box"], q["box"])), None)
+        if host is None:
+            out.append(q)
+            continue
+        a, b = host["box"], q["box"]
+        host["box"] = tuple(min(a[k], b[k]) if k % 2 == 0 else max(a[k], b[k]) for k in range(6))
+    return out
+
+
+def _overview_svg(obj, panels, out_dir, lbl, sheet_nr, sheet_total, n_types, row_sheets=None):
+    panels, row_names = _row_share(obj, panels)
+    panels, worktop_names = _worktop_share(obj, panels)
+    row_names.update(worktop_names)
+    panels = _merge_bands([dict(p) for p in panels])
     with_box = [p for p in panels if p["box"]]
     if not with_box:
         FreeCAD.Console.PrintWarning(
@@ -910,11 +1281,17 @@ def _overview_svg(obj, panels, out_dir, lbl, sheet_nr, sheet_total, n_types):
     sw = D * s
     tw, th = W * s, D * s
 
-    x_top = _MARGIN_L + _DIM_L + tw / 2
-    y_top = _MARGIN_B + th / 2
-    x_front = _MARGIN_L + _DIM_L + fw / 2
-    y_front = _MARGIN_B + th + _GAP + fh / 2
-    x_side = _MARGIN_L + _DIM_L + fw + _GAP + sw / 2
+    # the three views in the middle of the free field (user 2026-12-30: the
+    # other sheets sit nicely in the middle, this one stuck bottom left)
+    free_w = page_w - _MARGIN_L - _MARGIN_R
+    free_h = page_h - _MARGIN_T - _MARGIN_B
+    dx = max(0.0, (free_w - (_DIM_L + fw + _GAP_X + sw)) / 2.0)
+    dy = max(0.0, (free_h - (th + _GAP + fh)) / 2.0)
+    x_top = _MARGIN_L + dx + _DIM_L + tw / 2
+    y_top = _MARGIN_B + dy + th / 2
+    x_front = _MARGIN_L + dx + _DIM_L + fw / 2
+    y_front = _MARGIN_B + dy + th + _GAP + fh / 2
+    x_side = _MARGIN_L + dx + _DIM_L + fw + _GAP_X + sw / 2
     y_side = y_front
 
     page = SvgPage(page_w, page_h, title=_tr("Cabinet overview – {0}").format(obj.Label))
@@ -964,30 +1341,31 @@ def _overview_svg(obj, panels, out_dir, lbl, sheet_nr, sheet_total, n_types):
                 v.rect(u0 - uc, w0 - vc, u1 - u0, w1 - w0,
                        cls="detail" if in_foreground else "hidden",
                        id=f"{lbl}::{view}::{_slug(p['part_id'])}::{i}")
-        # Silhouette (thick) for placing the dimension chains; with sloped parts
-        # the hull of all parts
-        if outlines:
-            polys = list(outlines)
-            for p in with_box:
-                if _points_3d(p.get("entry") or {}):
-                    continue
-                u0, u1, w0, w1 = _rect_in_view(p["box"], view)
-                polys.append([(u0, w0), (u1, w0), (u1, w1), (u0, w1)])
-            # Union of all parts (user 2026-11-15: the hull ran over the filler
-            # instead of following the step to the slope)
-            pieces = _union(polys) or [_contour.hull([pt for q in polys for pt in q])]
-            for n_, h in enumerate(pieces):
-                v.polyline([(x - uc, y - vc) for x, y in h + h[:1]], cls="cut",
-                           id=f"{lbl}::{view}::silhouette" + (f"::{n_}" if n_ else ""))
-        else:
+        # Silhouette (thick): the union of all parts, also for rectangular
+        # ones (user 2026-12-30: a plinth reaching into the corner drew a full
+        # height line where above it nothing stands)
+        polys = list(outlines)
+        for p in with_box:
+            if _points_3d(p.get("entry") or {}):
+                continue
+            u0, u1, w0, w1 = _rect_in_view(p["box"], view)
+            polys.append([(u0, w0), (u1, w0), (u1, w1), (u0, w1)])
+        # Union of all parts (user 2026-11-15: the hull ran over the filler
+        # instead of following the step to the slope)
+        pieces = _union(polys) if polys else None
+        if not pieces:
             v.rect(bu0 - uc, bv0 - vc, bu1 - bu0, bv1 - bv0, cls="cut",
                    id=f"{lbl}::{view}::silhouette")
+        for n_, h in enumerate(pieces or []):
+            v.polyline([(x - uc, y - vc) for x, y in h + h[:1]], cls="cut",
+                       id=f"{lbl}::{view}::silhouette" + (f"::{n_}" if n_ else ""))
 
     d1 = 8.0
     # clear sizes of the compartments as chains (user 2026-12-14, a): the
     # outer chains next to the cabinet, the overall size one row further out
     uc, vc = (fu0 + fu1) / 2, (fv0 + fv1) / 2
-    chains = _compartment_chains(obj, views["front"], uc, vc, fu0, fu1, fv0, fv1, lbl)
+    chains = _compartment_chains(obj, views["front"], uc, vc, fu0, fu1, fv0, fv1, lbl,
+                                  with_box)
     d_out = 18.0 if chains else d1
     views["front"].dim_x(-W / 2, W / 2, -H / 2, W, -d_out, id=f"{lbl}::dim::width")
     views["front"].dim_y(-H / 2, H / 2, -W / 2, H, -d_out, id=f"{lbl}::dim::height")
@@ -1013,7 +1391,7 @@ def _overview_svg(obj, panels, out_dir, lbl, sheet_nr, sheet_total, n_types):
         _tr("Outer contour W×H×D {0:.0f}×{1:.0f}×{2:.0f} mm (incl. plinth/feet & fronts)  |  cabinet net "
             "{3:.0f}×{4:.0f}×{5:.0f} mm  |  cabinet thickness {6:.0f} mm  |  plinth: {7}  |  fronts: {8}  |  {9} "
             "part types").format(W, H, D, float(obj.Width), float(obj.Height), float(obj.Depth), cabinet_thickness, choices.label(choices.PLINTH_KIND, getattr(obj, "PlinthKind", "–")), door_info, n_types)
-        ,
+        + "".join("  |  " + n_ for n_ in _row_notes(obj, row_names, row_sheets)),
         max_w, size=2.6, id=f"{lbl}::info")
     workshop_title_block(page, obj.Label, _tr("Cabinet overview"), s, sheet_nr,
                           sheet_total, page_w=page_w)
@@ -1070,12 +1448,27 @@ def _band_distance(v, thickness):
     return max(thickness, 0.6 / max(v.scale, 1e-6))
 
 
-def _edges_mark(v, hw, hh, edges, lbl, slug, names=None, draw=True):
+def _edges_short(entries, n_edges=4):
+    """Edge band for the title block cell (user 2026-12-25: the long text ran
+    out of the field): all edges the same band -> '4× 2 mm ABS', some edges
+    with the same band -> 'vorne, oben 2 mm ABS', otherwise the full list."""
+    if not entries:
+        return ""
+    bands = {b for _n, b in entries}
+    if len(bands) > 1 or len(entries) == 1:
+        return ", ".join(f"{n} {b}" for n, b in entries)
+    band = bands.pop()
+    if len(entries) == n_edges:
+        return f"{len(entries)}× {band}"
+    return ", ".join(n for n, _b in entries) + f" {band}"
+
+
+def _edges_list(v, hw, hh, edges, lbl, slug, names=None, draw=True):
     """Active edge band edges as a thin line INSIDE the outline: the part is
     drawn at its finished size, the band lies inside it (user
     2026-11-11: "edgeband should always only be a thin line").
     names: display name per position (upright fronts: left/right/top/bottom).
-    Returns: info text ('vorne 2 ABS, oben 2 ABS') or ''."""
+    Returns: [(position name, band)], e.g. [('vorne', '2 mm ABS')]."""
     texts = []
     for name in ("front", "back", "top", "bottom"):
         e = edges.get(name) or {}
@@ -1092,9 +1485,12 @@ def _edges_mark(v, hw, hh, edges, lbl, slug, names=None, draw=True):
         if draw:
             v.line(x1, y1, x2, y2, cls="dim", id=f"{lbl}::{slug}::edge::{name}")
         mat = (e.get("material") or "").split("::")[-1]
-        name = (names or {}).get(name) or choices.SIDE_NAMES.get(name, name)
-        texts.append(f"{name} {thickness:g} mm{(' ' + mat) if mat else ''}".strip())
-    return ", ".join(texts)
+        # upright fronts: the position key is mapped first, then translated
+        # (2026-12-25: the mapped key was printed in English on German sheets)
+        name = (names or {}).get(name) or name
+        name = choices.SIDE_NAMES.get(name, name)
+        texts.append((name, f"{thickness:g} mm{(' ' + mat) if mat else ''}".strip()))
+    return texts
 
 
 # Fronts and doors stand upright on the sheet (user 2026-11-10, D81:
@@ -1154,10 +1550,11 @@ def _codes_assign(variants):
     catalog size, position."""
     def key(k):
         typ, size, t = k
+        base = str(size).split("+")[0]           # "+8x40" = with dowel
         list_ = connector_catalog.TYPES_LIST
         gr = connector_catalog.sizes(typ)
         return (list_.index(typ) if typ in list_ else len(list_),
-                gr.index(size) if size in gr else len(gr), str(size), t or 0.0)
+                gr.index(base) if base in gr else len(gr), str(size), t or 0.0)
     codes, counter = {}, {}
     for k in sorted(variants, key=key):
         b = connector_catalog.short_code(k[0])
@@ -1199,7 +1596,7 @@ def layer_from(f):
         return "own_dims"
     if role in ("connectors", "ap_connector", "glue", "screw"):
         return "connectors"
-    if role in ("cup", "cross_plate"):
+    if role in ("cup", "cup_dowel", "cross_plate"):
         return "hinge_list"
     if role == "runner":
         return "runners"
@@ -1218,7 +1615,8 @@ def _is_connector(f):
 def _code(f, codes):
     """Letter of the variant; if it is missing (feature without a project
     entry), it gets the next free number."""
-    k = (f.get("type"), f.get("size", ""), f.get("t_location"))
+    k = (f.get("type"), connector_catalog.variant_size(f.get("size", ""), f.get("dowel", "")),
+         f.get("t_location"))
     if k not in codes:
         b = connector_catalog.short_code(k[0])
         n = sum(1 for c in codes.values() if re.fullmatch(rf"{b}\d+", c))
@@ -1258,6 +1656,8 @@ def connector_kinds(feats):
             m = _dim_text(f)
             dims[m] = dims.get(m, 0) + 1
         name = f"{connector_catalog.label(fs[0].get('type', ''))} {fs[0].get('size', '')}".strip()
+        if fs[0].get("dowel"):
+            name += _tr(" + dowel {0}").format(fs[0]["dowel"])
         out.append((code, f"{name}: " + ", ".join(f"{n}× {m}" for m, n in dims.items()), fs))
     return out
 
@@ -1371,8 +1771,14 @@ def _cut_out_draw(v, f, i, hw, hh, lbl, page_lbl):
     pid = f"{lbl}::{page_lbl}::feat::cut_out::{i}"
     cls = "cut" if f.get("through") else "detail"
     if f["shape"] == "round":
-        v.circle(u0 + w / 2.0, v0 + h / 2.0, w / 2.0, cls=cls, id=pid)
-        _centre_lines(v, u0 + w / 2.0, v0 + h / 2.0, w, h)
+        cu, cv, d = u0 + w / 2.0, v0 + h / 2.0, w
+        v.circle(cu, cv, d / 2.0, cls=cls, id=pid)
+        _centre_lines(v, cu, cv, d, d)
+        _round_place(v, cu, cv, d, hw, hh, pid)
+        # Ø on the side away from the location dimensions
+        v.text(cu, cv - d / 2.0 - 6.0 / v.scale, f"Ø{d:g}", size=2.6, cls="dim-text",
+               id=f"{pid}::size")
+        return cut_out.text(f)
     elif f["shape"] == "rect_rounded" and f.get("radius"):
         v.polyline(_rounded(u0, v0, w, h, f["radius"], corners=f.get("corners")), cls=cls, id=pid)
     else:
@@ -1389,16 +1795,66 @@ def _cut_out_draw(v, f, i, hw, hh, lbl, page_lbl):
         v.dim_y(v0 + h, hh, u0 + w, hh - v0 - h, 6.0, label=f"{round(hh - v0 - h, 1):g}",
                 id=f"{pid}::location_v")
     # Size
-    if f["shape"] == "round":
-        v.text(u0 + w / 2.0, v0 + h + 4.0 / v.scale, f"Ø{w:g}", size=2.6, cls="dim-text",
-               id=f"{pid}::size")
-    else:
-        v.dim_x(u0, u0 + w, v0, w, -6.0, label=f"{w:g}", id=f"{pid}::width")
-        v.dim_y(v0, v0 + h, u0, h, -6.0, label=f"{h:g}", id=f"{pid}::height")
-        if f.get("radius"):
-            v.text(u0 + w / 2.0, v0 + h / 2.0, f"R {f['radius']:g}", size=2.6, cls="dim-text",
-                   id=f"{pid}::radius")
+    v.dim_x(u0, u0 + w, v0, w, -6.0, label=f"{w:g}", id=f"{pid}::width")
+    v.dim_y(v0, v0 + h, u0, h, -6.0, label=f"{h:g}", id=f"{pid}::height")
+    if f.get("radius"):
+        v.text(u0 + w / 2.0, v0 + h / 2.0, f"R {f['radius']:g}", size=2.6, cls="dim-text",
+               id=f"{pid}::radius")
     return cut_out.text(f)
+
+
+def _round_place(v, cu, cv, d, hw, hh, pid):
+    """Round cut-out: distance from the nearest edge to the centre, one per
+    axis (user 2026-12-25)."""
+    off = d / 2.0
+    if cu + hw <= hw - cu:
+        v.dim_x(-hw, cu, cv + off, cu + hw, 6.0, label=f"{round(cu + hw, 1):g}", id=f"{pid}::location_u")
+    else:
+        v.dim_x(cu, hw, cv + off, hw - cu, 6.0, label=f"{round(hw - cu, 1):g}", id=f"{pid}::location_u")
+    if cv + hh <= hh - cv:
+        v.dim_y(-hh, cv, cu + off, cv + hh, 6.0, label=f"{round(cv + hh, 1):g}", id=f"{pid}::location_v")
+    else:
+        v.dim_y(cv, hh, cu + off, hh - cv, 6.0, label=f"{round(hh - cv, 1):g}", id=f"{pid}::location_v")
+
+
+def _hole_size_label(v, f, i, holes, lbl, page_lbl, labelled):
+    """"Ø35 × 13.5" at the hole, as round cut-outs carry "Ø{w}" (user
+    2026-12-25: the hinge drawing had no diameter). One label per group of
+    equal holes (role, Ø, depth): the first one is enough. Connectors have
+    their own legend."""
+    role = f.get("role", "hole")
+    if role == "connectors" or not f.get("depth") or not f.get("d"):
+        return
+    key = (role, round(float(f["d"]), 1), round(float(f["depth"]), 1), f.get("from"))
+    if key in labelled:
+        return
+    labelled.add(key)
+    # Page direction: side views are rotated (_RotateView), the text stays
+    # horizontal. Beside the hole towards the middle of the view, else above
+    # or below it: the first place where the text lies on no other hole
+    # (runner holes 32 apart, mounting plate pairs).
+    t = getattr(v, "_t", None) or (lambda a, b: (a, b))
+    x, y = t(f["u"], f["v"])
+    base = getattr(v, "_basis", v)
+    s_ = f"Ø{f['d']:g} × {f['depth']:g}"
+    k = 1.0 / v.scale
+    tw, th = len(s_) * 2.6 * 0.55 * k, 2.6 * k     # text box in model mm
+    r = float(f["d"]) / 2.0
+    side = 1.0 if x <= 0 else -1.0
+    gap = r + 2.5 * k
+    places = [(x + side * gap, y - 0.9 * k, "start" if side > 0 else "end"),
+              (x, y + gap, "middle"), (x, y - gap - th, "middle")]
+    others = [(t(h["u"], h["v"]), float(h.get("d") or 5.0) / 2.0) for h in holes
+              if h is not f]
+
+    def free(px, py, anchor):
+        x0 = px if anchor == "start" else px - tw if anchor == "end" else px - tw / 2.0
+        return not any(x0 - rr - k <= hx <= x0 + tw + rr + k and py - rr - k <= hy <= py + th + rr + k
+                       for (hx, hy), rr in others)
+
+    px, py, anchor = next((p_ for p_ in places if free(*p_)), places[0])
+    base.text(px, py, s_, size=2.6, anchor=anchor, cls="dim-text",
+              id=f"{lbl}::{page_lbl}::feat::hole::{i}::size")
 
 
 def _circle_in_part(v, cu, cv, r, hw, hh, cls, id, **data):
@@ -1476,6 +1932,11 @@ def _chain_name(v, x, y, direction, text, id, occupied, size=2.5):
     n = math.hypot(dx, dy) or 1.0
     dx, dy = dx / n, dy / n
     width, height = 0.55 * size * len(text), size
+    if abs(dx) > abs(dy):
+        # beside a horizontal chain: a long name ("Topfband-Dübel") reached
+        # back over the extension line, keep its near end 1.5 from the point
+        shift = max(0.0, width / 2 - 4.5)
+        px, py = px + dx * shift, py + dy * shift
 
     def box(cx, cy):
         return (cx - width / 2 - 0.4, cx + width / 2 + 0.4, cy - 0.3, cy + height)
@@ -1491,6 +1952,111 @@ def _chain_name(v, x, y, direction, text, id, occupied, size=2.5):
     v.page.text(px, py, text, size=size, anchor="middle", id=id)
 
 
+def _dowel_pitch_dim(v, feats, lbl, page_lbl):
+    """Hinge dowels (Sensys 8645i, TH 52 x 5,5): one dimension between the
+    two dowels of the last cup, on the side of the door middle. Their
+    distance from the hinge edge stays in the chain across the hinge edge;
+    along the hinge edge they follow from the cup (26 each side), so that
+    chain stays readable. Returns the axis along the hinge edge ("u"/"v"),
+    None without dowels. Doors stand upright (_upright): the hinge edge
+    runs along v."""
+    dw = [f for f in feats if f.get("kind") == "hole" and f.get("role") == "cup_dowel"]
+    if len(dw) < 2:
+        return None
+    # the pair: two dowels on one line across the hinge edge, nearest first
+    ax = "v" if len({round(f["u"], 1) for f in dw}) == 1 else "u"
+    other = "u" if ax == "v" else "v"
+    dw.sort(key=lambda f: f[ax])
+    # the last cup: at the first one stand the Ø × depth labels
+    a, b = dw[-2], dw[-1]
+    _layer(v, a)
+    dist = round(b[ax] - a[ax], 1)
+    # towards the door middle: away from the hinge edge
+    off = 8.0 if a[other] < 0 else -8.0
+    pid = f"{lbl}::{page_lbl}::feat::dowel-pitch"
+    if ax == "u":
+        v.dim_x(a["u"], b["u"], a["v"], dist, off, label=f"{dist:g}", id=pid, flip_small=True)
+    else:
+        # flip_small: on a tall door (small scale) the 52 does not fit between
+        # the lines, then it stands beside the line, not on the door edge
+        v.dim_y(a["v"], b["v"], a["u"], dist, off, label=f"{dist:g}", id=pid, flip_small=True)
+    return ax
+
+
+def _chain_key(f):
+    """Group of a feature in the drill chains: one connector (letter) or
+    hardware item at ONE neighbouring part, dowel and screw apart, one layer."""
+    name = f.get("code") or _role_name(f.get("role", "hole"))
+    # Runners: one group per hole pattern (drawers with a different front
+    # hole, e.g. 31 and 35)
+    neighbour = f.get("group") or str(f.get("kit") or "").split("#")[0]
+    # Dowel and screw of a connector each in their own chain (user
+    # 2026-11-16: the alternating figures 50/65 were unreadable)
+    d_ = (round(float(f.get("d") or 0), 1) if f.get("kind") == "hole"
+          else round(float(f.get("length_v") or 0), 1) if f.get("kind") == "edge"
+          else 0.0)
+    # only groups of the same layer share a chain (D480: hinges and
+    # connectors on one line could not be hidden separately)
+    return (name, neighbour, d_, layer_from(f))
+
+
+def _chain_sides(parts, coord, default, axis):
+    """{chain key: side} (user 2026-12-25: the chain at the edge nearest its
+    holes, Lamello at the top end of a side no longer dimensioned from the
+    bottom): +1/-1 if all features of the group lie in that half of the
+    part (coord(f) = position across the chain), otherwise `default`.
+    The same connector with the same figures at both ends (bottom: Cabineo
+    left and right) keeps one chain on the default side."""
+    per, along = {}, {}
+    for f in parts:
+        per.setdefault(_chain_key(f), []).append(coord(f))
+        along.setdefault(_chain_key(f), set()).add(round(f[axis], 1))
+    out = {k: (1 if all(c > 0.5 for c in cs) else -1 if all(c < -0.5 for c in cs) else default)
+           for k, cs in per.items()}
+    for k, sd in out.items():
+        if sd != default and any(o != k and o[0] == k[0] and o[2:] == k[2:]
+                                 and out[o] == -sd and along[o] == along[k] for o in out):
+            out[k] = default
+    return out
+
+
+def _coord_u(hw):
+    """Position along u of a chain feature (end grain holes: their end)."""
+    return lambda f: f["u"] if "u" in f else f["end"] * hw
+
+
+def _coord_v(hh):
+    """Position along v of a chain feature (long edge: its edge)."""
+    return lambda f: f["v"] if "v" in f else f["side_v"] * hh
+
+
+def _top_used(feats):
+    """Page mm above the part (v = +hh) taken by the hole row and groove
+    dimensions; height chains at the back edge start beyond it."""
+    used = 0.0
+    for f in feats:
+        if f.get("kind") in ("groove", "rebate") and f.get("edge") in ("top", "bottom"):
+            used = max(used, 16.0 if f.get("distance", 0.0) > 0.5 else 8.0)
+        elif f.get("kind") == "hole_row" and not f.get("without_dims") and f.get("u_positions"):
+            used = max(used, 32.0 if f.get("from") == "outer" else 18.0)
+    return used
+
+
+def _hole_row_room(feats, hw):
+    """Page mm above the part (v = +hh) the hole row chains reach: their
+    distance plus the figures (user 2026-12-25: the chain at the back edge
+    ran into the sheet frame)."""
+    need = 0.0
+    for f in feats:
+        if f.get("kind") != "hole_row" or f.get("without_dims") or not f.get("u_positions"):
+            continue
+        dist = 32.0 if f.get("from") == "outer" else 18.0
+        n = max(len(f"{u + hw:.0f}") for u in f["u_positions"])
+        # figures across the chain (standing parts) or one text height
+        need = max(need, dist + 2.0 + max(n * 2.6 * 0.55, 3.2) + 1.0)
+    return need
+
+
 def _features_draw(v, feats, hw, hh, lbl, page_lbl, right=False):
     """Groove/rebate as a real milling rectangle on the face + width/distance
     dimension; holes as a real Ø circle + datum dimension chain (depth from
@@ -1500,6 +2066,8 @@ def _features_draw(v, feats, hw, hh, lbl, page_lbl, right=False):
     only appears here, it lies in the sheet depth in this view)."""
     texts = []
     names_occupied = []      # page boxes of the chain names
+    labelled = set()         # hole groups that already carry their Ø × depth
+    holes = [f for f in feats if f.get("kind") == "hole"]
     for i, f in enumerate(feats):
         kind = f.get("kind")
         _layer(v, f)
@@ -1536,6 +2104,7 @@ def _features_draw(v, feats, hw, hh, lbl, page_lbl, right=False):
                            f"{lbl}::{page_lbl}::feat::hole::{i}",
                            role=f.get("role", ""), info=f.get("text", ""))
             _centre_lines(v, f["u"], f["v"], f.get("d", 5.0), f.get("d", 5.0))
+            _hole_size_label(v, f, i, holes, lbl, page_lbl, labelled)
         elif kind == "slot":
             # groove for Lamello/Domino/Clamex, pocket for Cabineo (round N4)
             lu, lv = f["length_u"], f["length_v"]
@@ -1630,6 +2199,7 @@ def _features_draw(v, feats, hw, hh, lbl, page_lbl, right=False):
                         id=f"{lbl}::{page_lbl}::feat::hole_row{to}-h")
             texts.append(f.get("text", _tr("Shelf supports")))
 
+    dowel_axis = _dowel_pitch_dim(v, feats, lbl, page_lbl)
     _layer(v)
     drill = [f for f in feats if f.get("kind") in ("hole", "slot")]
     # Long edge (R6): only the position along u goes into the chain
@@ -1663,18 +2233,7 @@ def _features_draw(v, feats, hw, hh, lbl, page_lbl, right=False):
             this way the second neighbour gets a chain of its own."""
             per = {}
             for f in parts:
-                name = f.get("code") or _role_name(f.get("role", "hole"))
-                # Runners: one group per hole pattern (drawers with a different front
-                # hole, e.g. 31 and 35)
-                neighbour = f.get("group") or str(f.get("kit") or "").split("#")[0]
-                # Dowel and screw of a connector each in their own chain (user
-                # 2026-11-16: the alternating figures 50/65 were unreadable)
-                d_ = (round(float(f.get("d") or 0), 1) if f.get("kind") == "hole"
-                      else round(float(f.get("length_v") or 0), 1) if f.get("kind") == "edge"
-                      else 0.0)
-                # only groups of the same layer share a chain (D480: hinges and
-                # connectors on one line could not be hidden separately)
-                per.setdefault((name, neighbour, d_, layer_from(f)), []).append(f[axis])
+                per.setdefault(_chain_key(f), []).append(f[axis])
             # Name with diameter if a connector has several
             dia = {}
             for (g, _n, d_, _e) in per:
@@ -1713,11 +2272,17 @@ def _features_draw(v, feats, hw, hh, lbl, page_lbl, right=False):
                     names[:] = basis
             return chains
 
-        # Depth from the front edge (v = -hh) as an ordinate dimension chain on the left
+        # Depth from the front edge (v = -hh) as an ordinate dimension chain
+        # at the end of the part nearest the holes (user 2026-12-25), mixed
+        # groups on the left (door DIN R: on the right).
         # A single value is not a chain: a normal dimension without the origin circle
         # (user 2026-11-11: cup 22 "only 1 measurement, so it is not a chain")
-        x_chain, off_chain = (hw, 14.0) if right else (-hw, -22.0)
-        chains_v = groups("v", drill + edges)
+        # hinge dowels: not in the chain along the hinge edge (three figures
+        # 26 apart lay on each other), the 52 at the last cup shows them
+        parts_v = [b for b in drill if not (dowel_axis == "v" and b.get("role") == "cup_dowel")] + edges
+        side_v = _chain_sides(parts_v, _coord_u(hw), 1 if right else -1, "v")
+        sets_v = [(sd, groups("v", [f for f in parts_v if side_v[_chain_key(f)] == sd]))
+                  for sd in (-1, 1)]
 
         def chains_distances(chains, off0, direction, running):
             """Offset per chain: the next one so far out that its figures do not
@@ -1741,67 +2306,93 @@ def _features_draw(v, feats, hw, hh, lbl, page_lbl, right=False):
                 before = (off, ext)
             return offs
 
-        offs_v = chains_distances(
-            chains_v, off_chain, 1.0 if right else -1.0,
-            lambda ws, o: v.dim_running([-hh] + ws, x_chain, o, null_circle=True, rotated=True,
-                                        shift=True, measure=True))
-        for k, (names, vs, e_) in enumerate(chains_v):
-            _layer(v, name=e_)
-            off = offs_v[k]
-            pre = f"{lbl}::{page_lbl}::feat::drill-depth" + (f"::k{k}" if len(chains_v) > 1 else "")
-            if len(vs) == 1:
-                v.dim_y(-hh, vs[0], x_chain, vs[0] + hh, off,
-                        label=f"{round(vs[0] + hh, 1):g}", id=f"{pre}::0")
-            else:
-                v.dim_running([-hh] + vs, x_chain, off,
-                              null_circle=True, rotated=True, shift=True, id_prefix=pre)
-            if len(chains_v) > 1:
-                # which connectors this chain dimensions: letters at the end
-                _chain_name(v, x_chain + off / v.scale, hh + 6.0 / v.scale, (0.0, 1.0),
-                            " ".join(names), f"{pre}::name", names_occupied)
+        n_v = sum(len(c) for _sd, c in sets_v)
+        k = 0
+        for sd, chains_v in sets_v:
+            x_chain, off_chain = (hw, 14.0) if sd > 0 else (-hw, -22.0)
+            offs_v = chains_distances(
+                chains_v, off_chain, float(sd),
+                lambda ws, o: v.dim_running([-hh] + ws, x_chain, o, null_circle=True, rotated=True,
+                                            shift=True, measure=True))
+            for j, (names, vs, e_) in enumerate(chains_v):
+                _layer(v, name=e_)
+                off = offs_v[j]
+                pre = f"{lbl}::{page_lbl}::feat::drill-depth" + (f"::k{k}" if n_v > 1 else "")
+                k += 1
+                if len(vs) == 1:
+                    v.dim_y(-hh, vs[0], x_chain, vs[0] + hh, off,
+                            label=f"{round(vs[0] + hh, 1):g}", id=f"{pre}::0")
+                else:
+                    v.dim_running([-hh] + vs, x_chain, off,
+                                  null_circle=True, rotated=True, shift=True, id_prefix=pre)
+                if n_v > 1:
+                    # which connectors this chain dimensions: letters at the end
+                    _chain_name(v, x_chain + off / v.scale, hh + 6.0 / v.scale, (0.0, 1.0),
+                                " ".join(names), f"{pre}::name", names_occupied)
         # Height from the bottom edge (u = -hw) as a horizontal dimension chain
         # below the part length dimension chain, one per group if needed.
         # Connectors near the reference corner are dimensioned by _near_dims
         # directly at the spot; only those at the other end go into the chain
         # (user 2026-11-11: "i like it better close to the connector")
-        chains_u = groups("u", [b for b in drill if not b.get("only_image")
-                                 and not (b.get("code") and not right and b["u"] <= 0
-                                          and b["u"] + hw <= _NEAR_MAX)] + along)
-        offs_u = chains_distances(
-            chains_u, -18.0, -1.0,
-            lambda ws, o: v.dim_running_x(([hw] + ws[::-1]) if right else ([-hw] + ws), -hh, o,
-                                          null_circle=True, shift=True, measure=True))
-        for k, (names, us, e_) in enumerate(chains_u):
-            _layer(v, name=e_)
-            off = offs_u[k]
-            pre = f"{lbl}::{page_lbl}::feat::drill-height" + (f"::k{k}" if len(chains_u) > 1 else "")
-            if len(us) == 1:
-                a, b = (us[0], hw) if right else (-hw, us[0])
-                v.dim_x(a, b, -hh, b - a, off, label=f"{round(b - a, 1):g}", id=f"{pre}::0")
-            else:
-                chain = [hw] + us[::-1] if right else [-hw] + us
-                v.dim_running_x(chain, -hh, off, null_circle=True, shift=True, id_prefix=pre)
-            if len(chains_u) > 1:
-                _chain_name(v, (-hw - 6.0 / v.scale) if not right else (hw + 6.0 / v.scale),
-                            -hh + (off - 1.0) / v.scale, (1.0 if right else -1.0, 0.0),
-                            " ".join(names), f"{pre}::name", names_occupied)
+        parts_u = [b for b in drill if not b.get("only_image")
+                   and not (dowel_axis == "u" and b.get("role") == "cup_dowel")
+                   and not (b.get("code") and not right and b["u"] <= 0
+                            and b["u"] + hw <= _NEAR_MAX)] + along
+        # at the back edge only if all holes of the group lie in the back half
+        # (user 2026-12-25), beyond the hole row
+        side_u = _chain_sides(parts_u, _coord_v(hh), -1, "u")
+        sets_u = [(sd, groups("u", [f for f in parts_u if side_u[_chain_key(f)] == sd]))
+                  for sd in (-1, 1)]
+        n_u = sum(len(c) for _sd, c in sets_u)
+        k = 0
+        for sd, chains_u in sets_u:
+            y_chain = hh if sd > 0 else -hh
+            off0 = max(14.0, _top_used(feats) + 10.0) if sd > 0 else -18.0
+            offs_u = chains_distances(
+                chains_u, off0, float(sd),
+                lambda ws, o: v.dim_running_x(([hw] + ws[::-1]) if right else ([-hw] + ws), y_chain, o,
+                                              null_circle=True, shift=True, measure=True))
+            for j, (names, us, e_) in enumerate(chains_u):
+                _layer(v, name=e_)
+                off = offs_u[j]
+                pre = f"{lbl}::{page_lbl}::feat::drill-height" + (f"::k{k}" if n_u > 1 else "")
+                k += 1
+                if len(us) == 1:
+                    a, b = (us[0], hw) if right else (-hw, us[0])
+                    v.dim_x(a, b, y_chain, b - a, off, label=f"{round(b - a, 1):g}", id=f"{pre}::0")
+                else:
+                    chain = [hw] + us[::-1] if right else [-hw] + us
+                    v.dim_running_x(chain, y_chain, off, null_circle=True, shift=True, id_prefix=pre)
+                if n_u > 1:
+                    _chain_name(v, (-hw - 6.0 / v.scale) if not right else (hw + 6.0 / v.scale),
+                                y_chain + (off - 1.0) / v.scale, (1.0 if right else -1.0, 0.0),
+                                " ".join(names), f"{pre}::name", names_occupied)
         _layer(v)
-        # Cup/mounting plate per role as before; connectors per kind (see below)
+        # Cup/mounting plate per role and diameter; connectors per kind (see
+        # below). The figure counts HOLES, not hardware items (user
+        # 2026-12-25: "4× Kreuzplatte" stood there for 2 plates)
         roles = {}
         for b in drill:
             r = b.get("role", "hole")
             if r == "connectors":
                 continue
-            roles.setdefault(r, {"n": 0, "texts": set()})
-            roles[r]["n"] += 1
-            if b.get("text"):
-                roles[r]["texts"].add(b["text"])
-        for r, d in roles.items():
-            # "Kreuzplatte (DIN L)" -> "DIN L": the name already stands in front
-            name = _role_name(r)
-            det = ", ".join(sorted({(re.match(rf"{re.escape(name)}\s*\((.*)\)$", t_) or [None, t_])[1]
-                                    for t_ in d["texts"]}))
-            texts.append(f"{d['n']}× {name}" + (f" ({det})" if det else ""))
+            name, det = _hole_name_detail(r, b.get("text", ""))
+            d_ = b.get("d") if b.get("kind") == "hole" else None
+            key = (r, name, round(float(d_), 1) if d_ else None)
+            roles.setdefault(key, {"n": 0, "details": set()})
+            roles[key]["n"] += 1
+            if det:
+                roles[key]["details"].add(det)
+        for (r, name, d_), d in roles.items():
+            det = ", ".join(sorted(d["details"]))
+            if r == "hole":
+                # "Bohrung Bohrung" would stand twice
+                t_ = (_tr("{0}× hole Ø{1:g}").format(d["n"], d_) if d_
+                      else _tr("{0}× hole").format(d["n"]))
+            else:
+                t_ = (_tr("{0}× hole Ø{1:g} {2}").format(d["n"], d_, name) if d_
+                      else _tr("{0}× hole {1}").format(d["n"], name))
+            texts.append(t_ + (f" ({det})" if det else ""))
     return "  |  ".join(t for t in texts if t)
 
 
@@ -1955,12 +2546,31 @@ def _extra_u(feats):
     return max(0, len(layers) - 1) * _T_CHAIN_EXTRA
 
 
-def _layout_fixed(right, extra_u=0.0):
+def _chain_room(feats, hw, hh, right):
+    """(extra right, extra above) in page mm: room for the drill chains at
+    the right end (u = +hw) and the back edge (v = +hh) beyond _T_DIMS_R /
+    _T_DIMS_O (user 2026-12-25: chains at the edge nearest their holes).
+    One chain per layer, like _extra_u."""
+    drill = [f for f in feats if f.get("kind") in ("hole", "slot")]
+    parts_v = drill + [f for f in feats if f.get("kind") == "edge"]
+    side_v = _chain_sides(parts_v, _coord_u(hw), 1 if right else -1, "v")
+    n_r = len({k[3] for k, sd in side_v.items() if sd > 0})
+    parts_u = [f for f in drill if not f.get("only_image")] + \
+        [f for f in feats if f.get("kind") == "edge_v"]
+    side_u = _chain_sides(parts_u, _coord_v(hh), -1, "u")
+    n_o = len({k[3] for k, sd in side_u.items() if sd > 0})
+    need_r = (14.0 + 6.0 + (n_r - 1) * _T_CHAIN_EXTRA) if n_r else 0.0
+    need_o = (max(14.0, _top_used(feats) + 10.0) + 6.0 + (n_o - 1) * _T_CHAIN_EXTRA) if n_o else 0.0
+    need_o = max(need_o, _hole_row_room(feats, hw))
+    return max(0.0, need_r - _T_DIMS_R), max(0.0, need_o - _T_DIMS_O)
+
+
+def _layout_fixed(right, extra_u=0.0, extra_r=0.0, extra_o=0.0):
     """(fixed width, fixed height) of the view block in page mm without the
     parts that scale."""
-    width = (_T_DIMS_L + _T_DIMS_R + _T_END_R + _T_END_L
+    width = (_T_DIMS_L + _T_DIMS_R + extra_r + _T_END_R + _T_END_L
               + ((_T_END_R + _T_END_L + _T_GAP) if right else 0.0))
-    height = _T_DIMS_O + _T_DIMS_U + extra_u + _T_UNDER_TOP
+    height = _T_DIMS_O + extra_o + _T_DIMS_U + extra_u + _T_UNDER_TOP
     return width, height
 
 
@@ -1975,17 +2585,17 @@ def _grain_text(obj, g):
     return choices.label(group, v) if v else "–"
 
 
-def _block_flat(hw, hh, D, s, right, extra_u=0.0):
+def _block_flat(hw, hh, D, s, right, extra_u=0.0, extra_r=0.0, extra_o=0.0):
     """(left, right, top, bottom) of the lying view block in page mm around
     the middle of the front view (as in _part_svg)."""
     left = -(hw * s + _T_DIMS_L) - ((_T_GAP + _T_END_R + D * s + _T_END_L) if right else 0.0)
-    right_ = hw * s + _T_DIMS_R + _T_END_L + D * s + _T_END_R
-    top = hh * s + _T_DIMS_O
+    right_ = hw * s + _T_DIMS_R + extra_r + _T_END_L + D * s + _T_END_R
+    top = hh * s + _T_DIMS_O + extra_o
     bottom = -(hh * s + _T_DIMS_U + extra_u + D * s + _T_UNDER_TOP)
     return left, right_, top, bottom
 
 
-def _sheet_rotated(L, B, D, right, m, extra_u=0.0):
+def _sheet_rotated(L, B, D, right, m, extra_u=0.0, extra_r=0.0, extra_o=0.0):
     """(page_w, page_h, s, cx, cy) for a standing part: the lying block
     rotated (W4), largest scale, centred in the free area."""
     a, b, c, d = m
@@ -1996,7 +2606,7 @@ def _sheet_rotated(L, B, D, right, m, extra_u=0.0):
         free_w = pw - _T_FREE_L - _T_FREE_R
         free_h = ph - _T_FREE_O - _T_FREE_U
         for s in _T_SCALES:
-            l_, r_, o_, u_ = _block_flat(L / 2, B / 2, D, s, right, extra_u)
+            l_, r_, o_, u_ = _block_flat(L / 2, B / 2, D, s, right, extra_u, extra_r, extra_o)
             corners = [(a * x + b * y, c * x + d * y) for x in (l_, r_) for y in (o_, u_)]
             x0, x1 = min(e[0] for e in corners), max(e[0] for e in corners)
             y0, y1 = min(e[1] for e in corners), max(e[1] for e in corners)
@@ -2009,11 +2619,11 @@ def _sheet_rotated(L, B, D, right, m, extra_u=0.0):
     return best
 
 
-def _sheet_select(L, B, D, right, extra_u=0.0):
+def _sheet_select(L, B, D, right, extra_u=0.0, extra_r=0.0, extra_o=0.0):
     """(page_w, page_h, s): the largest scale from _T_SCALES that fits on
     A4 landscape, A4 portrait or A3 landscape; with the same scale A4."""
     best = None
-    fixed_w, fixed_h = _layout_fixed(right, extra_u)
+    fixed_w, fixed_h = _layout_fixed(right, extra_u, extra_r, extra_o)
     for pw, ph in ((297.0, 210.0), (210.0, 297.0), (420.0, 297.0)):
         width = L + D + (D if right else 0.0)
         free_w = (pw - _T_FREE_L - _T_FREE_R) - fixed_w
@@ -2023,6 +2633,36 @@ def _sheet_select(L, B, D, right, extra_u=0.0):
         if best is None or s > best[2] + 1e-9:
             best = (pw, ph, s)
     return best
+
+
+# Hinge cup and its dowels: also in the side views of the door (user
+# 2026-12-25: only the front view showed them)
+_CUP_ROLES = ("cup", "cup_dowel")
+
+
+def _cup_dims(vo, feats, hw, hd, lbl, page_lbl):
+    """View from above of a door: the cup depth (13.5) and the cup centre
+    from the hinge edge (22), once, at the first cup (user 2026-12-25)."""
+    cups = [f for f in feats if f.get("kind") == "hole" and f.get("role") == "cup"]
+    if not cups:
+        return
+    f = min(cups, key=lambda c: (round(c["v"], 1), c["u"]))
+    _layer(vo, f)
+    depth = min(float(f["depth"]), 2 * hd)
+    edge = -hw if f["u"] < 0 else hw
+    # towards the door middle: away from the hinge edge
+    side = 1.0 if f["u"] < 0 else -1.0
+    y0 = hd - depth if f.get("from") == "outer" else -hd
+    vo.dim_y(y0, y0 + depth, f["u"] + side * f["d"] / 2, depth,
+             _NUMBER_DISTANCE if side > 0 else -2.5, label=f"{float(f['depth']):g}",
+             id=f"{lbl}::{page_lbl}::top::cup::depth")
+    # on the face without the cup: above it stand the height chains of the
+    # front view, the depth figure sits at the cup
+    a, b = sorted((edge, f["u"]))
+    y_edge = -hd if f.get("from") == "outer" else hd
+    vo.dim_x(a, b, y_edge, b - a, -6.0 if y_edge < 0 else 6.0, label=f"{round(b - a, 1):g}",
+             id=f"{lbl}::{page_lbl}::top::cup::edge")
+    _layer(vo)
 
 
 def _top_view(v, feats, hw, hd, lbl, page_lbl, outline=None):
@@ -2044,7 +2684,7 @@ def _top_view(v, feats, hw, hd, lbl, page_lbl, outline=None):
             v.line(inner, -hd, inner, hd, cls="cut" if f.get("top_free") else "hidden",
                    id=f"{lbl}::{page_lbl}::top::finger_joints::{i}")
             continue
-        if k in ("hole", "slot") and f.get("role") == "connectors":
+        if k in ("hole", "slot") and f.get("role") in ("connectors",) + _CUP_ROLES:
             width = f.get("d") if k == "hole" else f["length_u"]
             depth = min(f["depth"], 2 * hd)
             y0 = hd - depth if f.get("from") == "outer" else -hd
@@ -2156,6 +2796,18 @@ def _end_view(v, feats, hh, hd, end, lbl, page_lbl, outline=None):
                        f["length_v"], cls="detail", id=f"{lbl}::{page_lbl}::{name}::feat::{i}",
                        info=f.get("text", ""))
             _centre_lines(v, x, f["v"], f["width_w"], f["length_v"])
+    # Hinge cup + dowels in the face (door): hidden, with a centre line
+    for i, f in enumerate(feats):
+        if f.get("kind") != "hole" or f.get("role") not in _CUP_ROLES:
+            continue
+        _layer(v, f)
+        depth = min(float(f["depth"]), 2 * hd)
+        x0, dest = (-inner_x, -direction) if f.get("from") == "outer" else (inner_x, direction)
+        v.rect(min(x0, x0 + dest * depth), f["v"] - f["d"] / 2, depth, f["d"],
+               cls=_hidden(v, depth, f["d"]), id=f"{lbl}::{page_lbl}::{name}::cup::{i}")
+        ue = (1.0 if f["d"] * v.scale >= 2.5 else 0.6) / v.scale
+        v.line(x0 - dest * ue, f["v"], x0 + dest * (depth + ue), f["v"],
+               cls="center" if f["d"] * v.scale >= 2.5 else "dim")
     # Groove/slot in the face (Lamello, Clamex, Domino): seen from the side
     # here, hidden; Lamello/Clamex as the arc of the disc cutter
     for i, f in enumerate(feats):
@@ -2230,8 +2882,23 @@ def _place_key(f):
     return (f.get("code"), f.get("kit") or round(f.get("v", 0.0)))
 
 
-_ROLES_NAMES = {"cross_plate": _tr("Cross plate"), "cup": _tr("Cup"), "shelf_supports": _tr("Shelf supports"),
+_ROLES_NAMES = {"cross_plate": _tr("Cross plate"), "cup": _tr("Cup"), "cup_dowel": _tr("Hinge dowel"), "shelf_supports": _tr("Shelf supports"),
                  "hole": _tr("Hole"), "runner": _tr("Runner")}   # user 2026-11-26: "Auszug"
+
+
+def _hole_name_detail(role, text):
+    """(name, detail) of a hole for the machining line: "Kreuzplatte (DIN L)"
+    -> ("Kreuzplatte", "DIN L"), "Topf Ø35 (DIN L)" -> ("Topf", "DIN L"),
+    "Linearplatte (DIN L)" on a cross plate hole -> ("Linearplatte", "DIN L").
+    Other texts (runners) stay the detail behind the role name."""
+    name = _role_name(role)
+    text = str(text or "")
+    m = re.match(r"^(.*?)\s*(?:Ø[\d.]+\s*)?\((.*)\)$", text)
+    if m and m.group(1) == name:
+        return name, m.group(2)
+    if m and m.group(1) and role in ("cup", "cup_dowel", "cross_plate"):
+        return m.group(1), m.group(2)
+    return name, text
 
 
 def _role_name(role):
@@ -2642,6 +3309,22 @@ def _slopes_draw(v, g, D, abb, lbl, page_lbl):
     return _tr("Slanted cut (angle to the face): ") + ", ".join(texts)
 
 
+def _mitre_draw(v, vo, mitre, abb, hh, hd, e, lbl, page_lbl):
+    """Mitre 45 degrees (_mitre_section): in the front view (inner face) the
+    edge where the face meets the cut, in the view from above "45°" at the
+    cut. The length dimension runs to the long point. Returns the text row."""
+    names = []
+    for j, (u_long, u_short) in enumerate(mitre["ends"]):
+        x = abb(u_short, 0.0)[0]
+        v.line(x, -hh, x, hh, cls="detail", id=f"{lbl}::{page_lbl}::mitre::{j}")
+        x_mid = abb((u_long + u_short) / 2.0, 0.0)[0]
+        vo.text(x_mid, -hd - 4.0 / vo.scale, "45°", size=2.5,
+                id=f"{lbl}::{page_lbl}::top::mitre::{j}")
+        side = "top" if e.get("worktop_end_panel") else ("left" if u_long < u_short else "right")
+        names.append(choices.SIDE_NAMES.get(side, side))
+    return _tr("Mitre 45° {0}, length to the long point.").format(", ".join(names))
+
+
 def _part_svg(obj, out_dir, lbl, g, sheet_nr, sheet_total, slug=None, codes=None):
     """Single part as a technical drawing (round N4b, user 2026-11-10):
     front view (inner face), view from above below it, view from the left
@@ -2696,13 +3379,14 @@ def _part_svg(obj, out_dir, lbl, g, sheet_nr, sheet_total, slug=None, codes=None
     kinds = connector_kinds(feats)
     rot = _rotation(g)
     extra_u = _extra_u(feats)
+    extra_r, extra_o = _chain_room(feats, hw, hh, right)
     if rot:
-        page_w, page_h, s, cx, cy = _sheet_rotated(L, B, D, right, rot, extra_u)
+        page_w, page_h, s, cx, cy = _sheet_rotated(L, B, D, right, rot, extra_u, extra_r, extra_o)
     else:
-        page_w, page_h, s = _sheet_select(L, B, D, right, extra_u)
+        page_w, page_h, s = _sheet_select(L, B, D, right, extra_u, extra_r, extra_o)
 
         # View block centred in the free area (without the details)
-        fixed_w, fixed_h = _layout_fixed(right, extra_u)
+        fixed_w, fixed_h = _layout_fixed(right, extra_u, extra_r, extra_o)
         block_w = fixed_w + (L + D + (D if right else 0.0)) * s
         block_h = fixed_h + (B + D) * s
         free_w = page_w - _T_FREE_L - _T_FREE_R
@@ -2712,7 +3396,7 @@ def _part_svg(obj, out_dir, lbl, g, sheet_nr, sheet_total, slug=None, codes=None
         if right:
             x += _T_END_L + D * s + _T_END_R + _T_GAP
         cx = x + _T_DIMS_L + hw * s
-        cy = top - _T_DIMS_O - hh * s
+        cy = top - _T_DIMS_O - extra_o - hh * s
 
     slug = slug or _slug(g["label"])
     page_lbl = f"{slug}_{lbl}"
@@ -2742,9 +3426,9 @@ def _part_svg(obj, out_dir, lbl, g, sheet_nr, sheet_total, slug=None, codes=None
     d1 = 8.0
     v.dim_x(-hw, hw, -hh, L, -d1, id=f"{lbl}::{page_lbl}::dim::length")
     v.dim_y(-hh, hh, -hw, B, -d1, id=f"{lbl}::{page_lbl}::dim::width")
-    edges_txt = _edges_mark(v, hw, hh, edges, lbl, page_lbl,
-                                   names=_UPRIGHT_NAMES if upright else None,
-                                   draw=not outline)
+    edges_list = _edges_list(v, hw, hh, edges, lbl, page_lbl,
+                             names=_UPRIGHT_NAMES if upright else None, draw=not outline)
+    edges_txt = ", ".join(f"{n} {b}" for n, b in edges_list)
     sloped_txt = _slopes_draw(v, g, D, abb, lbl, page_lbl)
     scribe_txt = _scribe_draw(v, g, hw, hh, lbl, page_lbl)
     # Door DIN R: dimensions on the side of the cups (user 2026-11-10)
@@ -2767,10 +3451,17 @@ def _part_svg(obj, out_dir, lbl, g, sheet_nr, sheet_total, slug=None, codes=None
         q_top = [(abb(u, 0.0)[0], -hd + n) for u, n in q_top]
     if q_end:
         q_end = [(abb(0.0, w)[1], n) for w, n in q_end]
+    # mitre 45 degrees at the end panel (worktop end, end panel top): the
+    # cut in the view from above, the length to the long point
+    mitre = None if upright or q_top else _mitre_section(obj, entry)
+    if mitre:
+        q_top = [(abb(u, 0.0)[0], -hd + n) for u, n in mitre["hull"]]
     _top_view(vo, feats, hw, hd, lbl, page_lbl, outline=q_top)
+    mitre_txt = _mitre_draw(v, vo, mitre, abb, hh, hd, entry, lbl, page_lbl) if mitre else ""
+    _cup_dims(vo, feats, hw, hd, lbl, page_lbl)
     vo.text(0, -hd - 9.0 / s, _tr("View from above"), size=2.6, id=f"{lbl}::{page_lbl}::top::title")
     # View from the left to the right of it, from the right to the left of it (method 1)
-    vl = view(hw * s + _T_DIMS_R + _T_END_L + hd * s, 0.0, (hd, hh))
+    vl = view(hw * s + _T_DIMS_R + extra_r + _T_END_L + hd * s, 0.0, (hd, hh))
     _end_view(vl, feats, hh, hd, -1, lbl, page_lbl, outline=q_end)
     if right:
         vr = view(-(hd * s + _T_END_R + _T_GAP + _T_DIMS_L + hw * s), 0.0, (hd, hh))
@@ -2793,7 +3484,7 @@ def _part_svg(obj, out_dir, lbl, g, sheet_nr, sheet_total, slug=None, codes=None
                 y = side * (hh - _band_distance(va, thickness))
                 va.line(-hd, y, hd, y, cls="dim", id=f"{lbl}::{page_lbl}::{nm}::edge::{name}")
 
-    edges_short = edges_txt or "–"
+    edges_short = _edges_short(edges_list) or "–"
     part_title_block(page, {
         "name": _name(g), "part_no": part_names.name(g["part_id"]), "count": g["count"],
         "material": "", "thickness": f"{D:g} mm", "edge_band": edges_short,
@@ -2827,10 +3518,15 @@ def _part_svg(obj, out_dir, lbl, g, sheet_nr, sheet_total, slug=None, codes=None
         rows.append(_tr("Edge band: {0}").format(edges_txt))
     if sloped_txt:
         rows.append(sloped_txt)
+    if mitre_txt:
+        rows.append(mitre_txt)
     if scribe_txt:
         rows.append(scribe_txt)
-    if (g.get("entry") or {}).get("round"):
-        rows.append(_tr("Rounded: {0}.").format(g["entry"]["round"]))
+    # the mitre note rides along in "round" (cut list); here it has its own row
+    rounded = ", ".join(x for x in str((g.get("entry") or {}).get("round") or "").split(", ")
+                        if x and not (mitre_txt and "45°" in x))
+    if rounded:
+        rows.append(_tr("Rounded: {0}.").format(rounded))
     rows.append((_tr("Front view = outer face.") if upright else _tr("Front view = inner face."))
                   + _tr(" Dashed = hidden."))
     for nr_z, row in enumerate(rows):
@@ -2882,7 +3578,9 @@ def _connector_variants_cabinet(obj, codes):
         if not bb["ops"]:
             continue
         code = _code({"type": values.get("type"), "size": values.get("size", ""),
-                      "t_location": round(bb["t"], 1)}, codes)
+                      "t_location": round(bb["t"], 1),
+                      "dowel": values.get("dowel_size", "") if connector_catalog.with_dowel(values) else ""},
+                     codes)
         per.setdefault(code, (values, lg))
     return [(c, *per[c]) for c in sorted(per, key=lambda c: (c[0], int(c[1:] or 0)))]
 
@@ -2906,13 +3604,15 @@ def _dim_line(v, p0, p1, text, id=None):
         v.page.text(x0 - 1.2, cy, text, size=3.0, cls="dim-text", rotate=-90, id=id)
 
 
-def _connector_cell(page, x0, y0, w, h, code, values, lg, lbl):
-    """One variant in the cell (x0, y0, w, h) (page mm, bottom left)."""
+def _connector_cell(page, x0, y0, w, h, code, values, lg, lbl, part="main"):
+    """One variant in the cell (x0, y0, w, h) (page mm, bottom left).
+    part "beside": the section through the dowel beside a screw/Minifix."""
     import connector_section
-    pid = f"{lbl}::connector::{code}"
+    pid = f"{lbl}::connector::{code}" + ("::dowel" if part == "beside" else "")
     sch = connector_section.cut_a(values, lg["d_through"], lg["d_butt_joint"], lg["butt_joint"],
                                      lg["butt_joint_rect"], lg["pos"], continuous=lg["continuous"],
-                                     through_rect=lg["through_rect"], piece_mm=35.0, margin_mm=6.0)
+                                     through_rect=lg["through_rect"], piece_mm=35.0, margin_mm=6.0,
+                                     part=part)
     shapes = sch["shapes"]
     fx0, fy0, fx1, fy1 = connector_section.window(shapes, 6.0)
     cabineo = values.get("type") == "cabineo"
@@ -2928,7 +3628,8 @@ def _connector_cell(page, x0, y0, w, h, code, values, lg, lbl):
     top_h = h - title_h - bottom_h(m)
     v = page.view(x0 + w / 2 - (fx0 + fx1) / 2 * m,
                   y0 + bottom_h(m) + top_h / 2 - (fy0 + fy1) / 2 * m, m)
-    with page.group(cls="connectors", id=pid, typ=values.get("type", "")):
+    with page.group(cls="connectors" if part == "main" else "connectors-dowel", id=pid,
+                    typ=values.get("type", "")):
         boards = [f_ for f_ in shapes if f_["kind"] == "board"]
         for k, f_ in enumerate(boards):
             a, b, c, d = f_["rect"]
@@ -2946,7 +3647,10 @@ def _connector_cell(page, x0, y0, w, h, code, values, lg, lbl):
                 v.rect(a, b, c - a, d - b, cls="piece", id=f"{pid}::part")
         for n, f_ in enumerate(f_ for f_ in shapes if f_["kind"] == "dim"):
             _dim_line(v, f_["p0"], f_["p1"], f_["text"], id=f"{pid}::dim::{n}")
-        name = f"{connector_catalog.label(values.get('type', ''))} {values.get('size', '')}".strip()
+        import connectors
+        name = (connectors.designation(values) if part == "main" else
+                _tr("Dowel {0} ({1:g} mm beside it)").format(
+                    values.get("dowel_size", ""), float(values.get("dowel_distance_mm") or 0)))
         page.text(x0 + w / 2, y0 + h - 5.0, f"{code}  {name} ({scale_str(m)})", size=3.2,
                   id=f"{pid}::title")
         if cabineo:
@@ -2973,16 +3677,23 @@ def _connector_sheet(obj, out_dir, lbl, codes, variants, sheet_nr, sheet_total):
     pw, ph = 420.0, 297.0
     x_l, x_r = _T_FREE_L, pw - _T_FREE_R
     y_u, y_o = 5.0 + 28.0 + 6.0, ph - _T_FREE_O
-    n = len(variants)
+    # a screw/Minifix with a dowel beside it: a second cell with the dowel
+    # section, under the same letter (user 2026-12-27)
+    cells = []
+    for code, values, lg in variants:
+        cells.append((code, values, lg, "main"))
+        if connector_catalog.with_dowel(values):
+            cells.append((code, values, lg, "beside"))
+    n = len(cells)
     columns = min(3, n)
     rows = -(-n // columns)
     w = (x_r - x_l) / columns
     h = (y_o - y_u) / rows
     page = SvgPage(pw, ph, title=_tr("Connectors – {0}").format(obj.Label))
     page.sheet_frame()
-    for i, (code, values, lg) in enumerate(variants):
+    for i, (code, values, lg, part) in enumerate(cells):
         sp, ze = i % columns, i // columns
-        _connector_cell(page, x_l + sp * w, y_o - (ze + 1) * h, w, h, code, values, lg, lbl)
+        _connector_cell(page, x_l + sp * w, y_o - (ze + 1) * h, w, h, code, values, lg, lbl, part)
     part_title_block(page, {
         "name": _tr("Connectors"), "part_no": "", "count": "", "material": "",
         "thickness": "", "edge_band": "–", "grain": "", "cabinet": obj.Label,

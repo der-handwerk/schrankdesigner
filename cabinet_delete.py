@@ -440,14 +440,13 @@ def _cut_outs_keep(old, new, list_, obj_box, moved, obj):
         for e in data:
             if not isinstance(e, dict) or e.get("part") != "worktop":
                 continue
-            w, h = cut_out.dims(e)
             moving = False
             if mid is not None:
                 c = {}
-                for axis, key, ref, size in ((a1, "a", "a_ref", w), (a2, "b", "b_ref", h)):
+                for axis, key, ref in ((a1, "a", "a_ref"), (a2, "b", "b_ref")):
                     lo0, hi0 = cut_out._range(old, axis)
-                    a = float(e.get(key) or 0)
-                    c[axis] = (hi0 - a - size / 2.0) if e.get(ref) == "max" else (lo0 + a + size / 2.0)
+                    a = cut_out.to_centre(e, key)
+                    c[axis] = (hi0 - a) if e.get(ref) == "max" else (lo0 + a)
                 # on the moving side: away from the deleted cabinet's middle
                 # in the direction opposite to the shift
                 for axis, i in (("x", 0), ("y", 1)):

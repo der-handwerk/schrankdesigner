@@ -29,7 +29,7 @@ The way cabinet_svg draws the L×B rectangle of a part:
                    named edge (0 for a rebate, which runs up to the edge;
                    > 0 for an inset groove).
   "hole":          {u, v, d, role, text}
-                   role: "connectors" | "cup" (Ø35, door) | "cross_plate" (side)
+                   role: "connectors" | "cup" (Ø35, door) | "cup_dowel" (Ø10, door) | "cross_plate" (side)
   "hole_row":      {u_positions:[...], v_values:[vf,vb], d, text}
                    Shelf support 32 grid on a side (heights u, two
                    depth rows v).
@@ -333,7 +333,9 @@ def connector_variants(obj):
                                         "category": p.get("category", "cabinet")})
         bb = connector_section.machinings(values, lg["d_through"], lg["d_butt_joint"])
         if bb["ops"]:
-            out.add((values.get("type"), values.get("size", ""), round(bb["t"], 1)))
+            dowel = values.get("dowel_size", "") if connector_catalog.with_dowel(values) else ""
+            out.add((values.get("type"), connector_catalog.variant_size(values.get("size", ""), dowel),
+                     round(bb["t"], 1)))
     return out
 
 
@@ -434,8 +436,17 @@ def _cup_features(obj, part, l, b):
             u = max(-hw, min(hw, float(cup["z_door"]) - band_u - hw))
             out.append({"kind": "hole", "u": round(u, 1),
                         "v": round(max(-hh, min(hh, v_band)), 1),
-                        "d": cup["d"], "role": "cup",
+                        "d": cup["d"], "depth": cup["depth"], "role": "cup",
                         "text": _tr("Cup Ø{0:g} ({1})").format(cup['d'], din)})
+            # the two dowel holes of the cup (Sensys 8645i, TH 52 x 5,5)
+            for dw in cup.get("dowels") or ():
+                v_dw = ((-hh + dw["edge_distance"] - band_l) if din == "DIN L"
+                        else (hh - dw["edge_distance"] + band_r))
+                u_dw = max(-hw, min(hw, float(dw["z_door"]) - band_u - hw))
+                out.append({"kind": "hole", "u": round(u_dw, 1),
+                            "v": round(max(-hh, min(hh, v_dw)), 1),
+                            "d": dw["d"], "depth": dw["depth"], "role": "cup_dowel",
+                            "text": _tr("Hinge dowel ({0})").format(din)})
     return out
 
 
@@ -471,7 +482,8 @@ def _sides_hardware_features(obj, part_id, part, build_list, l, b):
                 if -hw <= u <= hw:
                     out.append(dict({"kind": "hole", "u": round(u, 1),
                                      "v": round(max(-hh, min(hh, (float(hole["y"]) - y0) - hh)), 1),
-                                     "d": hole["d"], "role": "cross_plate",
+                                     "d": hole["d"], "depth": hole["depth"],
+                                     "role": "cross_plate",
                                      "text": f"{name} ({t['din']})"}, **face))
 
     # Shelf support holes of the adjustable shelves: from shelf_supports.faces

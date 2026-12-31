@@ -90,7 +90,6 @@ class SchrankDesignerWorkbench(FreeCADGui.Workbench):
             "Separator",
             "SchrankDesigner_CutList",
             "SchrankDesigner_Svg",
-            "SchrankDesigner_OverallSvg",
             "Separator",
             "SchrankDesigner_PlannerSend",
             "Separator",

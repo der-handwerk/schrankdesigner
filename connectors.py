@@ -38,6 +38,7 @@ CONNECTOR_TYPES = connector_catalog.TYPES_LIST
 _PARAMETER_FIELDS = (
     "size", "count", "guide_mm", "distance_front_mm", "distance_back_mm",
     "height_mode", "height_value_mm", "drill_side",
+    "dowel", "dowel_distance_mm", "dowel_size", "screw", "screw_size",
 )
 
 # "Show connectors in 3D" (round N2, D64): per file like the dovetails (D16),
@@ -152,6 +153,8 @@ def _catalog_typ(typ, size=""):
     to 8x40 and the abstand stays at 55, that is weird"), types without
     sizes directly under connectors.types.<type>."""
     row = dict(connector_catalog.data(typ).get("values", {}))
+    if connector_catalog.data(typ).get("internal"):
+        return row        # part of "Dowel / screw": its values come from there
     if connector_catalog.sizes(typ):
         own = ES.get(f"connectors.types.{typ}.sizes.{size}", {}) if size else {}
     else:
@@ -181,7 +184,8 @@ def standard_typ(category):
     shelf supports (D421), otherwise connectors.default_type_<category>."""
     if category == "shelf":
         return connector_catalog.SHELF_TYP
-    return ES.get(f"connectors.default_type_{category}", CONNECTOR_TYPES[0])
+    typ = ES.get(f"connectors.default_type_{category}", CONNECTOR_TYPES[0])
+    return typ if typ in CONNECTOR_TYPES else CONNECTOR_TYPES[0]
 
 
 def with_standard(all_, joint_id, category):
@@ -270,6 +274,9 @@ def resolve_from_override(override_entry, category, thickness=19.0, mitre=False,
     typ = override_entry.get("type", standard_typ(category))
     if category == "shelf":
         typ = connector_catalog.SHELF_TYP      # no choice (D421)
+    family = None
+    if typ == connector_catalog.FAMILY:
+        family, typ, override_entry = _family_part(override_entry, thickness)
     # sloped corner: only types that hold at an angle, otherwise Lamello (D425)
     replaced = None
     if mitre and not connector_catalog.mitre_allowed(typ):
@@ -299,6 +306,12 @@ def resolve_from_override(override_entry, category, thickness=19.0, mitre=False,
             result["height_mode"] = "distance_from_top"
     result["height_free"] = fixed is None
     result["warning"] = connector_catalog.warning(typ, result["size"], thickness)
+    if connector_catalog.dowel_option(typ):
+        # dowel beside the screw/Minifix (user 2026-12-27): a size of the dowel
+        if result.get("dowel_size") not in connector_catalog.sizes("dowel"):
+            result["dowel_size"] = connector_catalog.standard_size("dowel", thickness)
+        if result.get("dowel") and not result["warning"]:
+            result["warning"] = connector_catalog.warning("dowel", result["dowel_size"], thickness)
     if replaced and typ_selected:
         # only if the type is chosen at this corner itself; the default
         # silently becomes a Lamello at the sloped corner (user 2026-11-26)
@@ -308,14 +321,43 @@ def resolve_from_override(override_entry, category, thickness=19.0, mitre=False,
     # Count from the guide value and the length (D439, connector_section.
     # count_for); a count typed in at the joint stays (D438)
     result["count_own"] = bool(count_own) and "count" in override_entry
+    if family:
+        # what the editor shows: the chosen type and its tick boxes
+        result["family"] = family
+        for field in ("dowel", "screw", "dowel_size", "screw_size", "dowel_distance_mm"):
+            result.setdefault(field, override_entry.get(field))
+        result["dowel"], result["screw"] = override_entry["dowel"], override_entry["screw"]
     return result
+
+
+def _family_part(entry, thickness):
+    """"Dowel / screw" (user 2026-12-27, E1-E4): from the tick boxes the type
+    the build works with: only Dübel -> "dowel" in dowel_size, Schraube ->
+    "screw" in screw_size, both -> the dowel beside every screw. Neither
+    ticked -> without connector. The values of connectors.types.dowel_screw
+    lie below the joint's own. Returns (family, type, entry)."""
+    fam = connector_catalog.FAMILY
+    own = dict(_catalog_typ(fam))
+    own.update(entry)
+    own["dowel"], own["screw"] = bool(own.get("dowel")), bool(own.get("screw"))
+    for field, part in (("dowel_size", "dowel"), ("screw_size", "screw")):
+        if own.get(field) not in connector_catalog.sizes(part):
+            own[field] = connector_catalog.standard_size(part, thickness)
+    if not own["dowel"] and not own["screw"]:
+        return fam, connector_catalog.WITHOUT, own
+    part = "screw" if own["screw"] else "dowel"
+    own["size"] = own[part + "_size"]
+    return fam, part, own
 
 
 def designation(values):
     """Type with size, e.g. "Lamello (Biskuit) 20" or "Dowel 8x40"."""
     g = values.get("size")
     name = connector_catalog.label(values["type"])
-    return f"{name} {g}" if g else name
+    name = f"{name} {g}" if g else name
+    if connector_catalog.with_dowel(values):
+        name += _tr(" + dowel {0}").format(values.get("dowel_size", ""))
+    return name
 
 
 def positions_cabinet_joints(obj):

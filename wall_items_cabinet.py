@@ -133,9 +133,11 @@ def suggestions(doc, r=None):
         if a < 0 or b < 0 or a + w > m[0] or b + h > m[2]:
             continue            # not fully inside the back panel
         e = {"part": "back_panel", "shape": form, "a": round(a, 1), "a_ref": "min",
-             "b": round(b, 1), "b_ref": "min", "through": "part", "wall_item": t.get("id")}
+             "b": round(b, 1), "b_ref": "min", "through_parts": [], "wall_item": t.get("id")}
         if form == "round":
+            # round counts to the centre (user 2026-12-25)
             e["diameter"] = round(w, 1)
+            e["a"], e["b"] = round(a + w / 2.0, 1), round(b + h / 2.0, 1)
         else:
             e["width"], e["height"] = round(w, 1), round(h, 1)
         out.append((k, e, f"{name}: {W.text(t)}"))

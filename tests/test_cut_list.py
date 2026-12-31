@@ -92,7 +92,7 @@ class TestSections(unittest.TestCase):
 
     def test_hardware_over_cabinets(self):
         b = {x["designation"]: x["count"] for x in self.hw}
-        self.assertEqual(sum(n for l, n in b.items() if l.startswith("Verbinder: Dübel")), 24 + 16)
+        self.assertEqual(sum(n for l, n in b.items() if l.startswith("Verbinder: Schraube")), 24 + 16)
 
 
 class TestPreCutAndHtml(unittest.TestCase):

@@ -1010,7 +1010,7 @@
    "decor": ""
   },
   {
-   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "label": "Verbinder: Schraube 4x50 + Dübel 8x40 (4x)",
    "type": "connectors",
    "joint_id": "corner_top_left",
    "joint_label": "Deckel – Seite Links",
@@ -1024,15 +1024,15 @@
     720.0
    ],
    "beam": null,
-   "connector_kind": "dowel_screw",
-   "connector_size": "8x40",
+   "connector_kind": "screw",
+   "connector_size": "4x50",
    "count": 4,
    "l": 0,
    "b": 0,
    "d": 0
   },
   {
-   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "label": "Verbinder: Schraube 4x50 + Dübel 8x40 (4x)",
    "type": "connectors",
    "joint_id": "corner_top_right",
    "joint_label": "Deckel – Seite Rechts",
@@ -1046,15 +1046,15 @@
     720.0
    ],
    "beam": null,
-   "connector_kind": "dowel_screw",
-   "connector_size": "8x40",
+   "connector_kind": "screw",
+   "connector_size": "4x50",
    "count": 4,
    "l": 0,
    "b": 0,
    "d": 0
   },
   {
-   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "label": "Verbinder: Schraube 4x50 + Dübel 8x40 (4x)",
    "type": "connectors",
    "joint_id": "corner_bottom_left",
    "joint_label": "Boden – Seite Links",
@@ -1068,15 +1068,15 @@
     0.0
    ],
    "beam": null,
-   "connector_kind": "dowel_screw",
-   "connector_size": "8x40",
+   "connector_kind": "screw",
+   "connector_size": "4x50",
    "count": 4,
    "l": 0,
    "b": 0,
    "d": 0
   },
   {
-   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "label": "Verbinder: Schraube 4x50 + Dübel 8x40 (4x)",
    "type": "connectors",
    "joint_id": "corner_bottom_right",
    "joint_label": "Boden – Seite Rechts",
@@ -1090,15 +1090,15 @@
     0.0
    ],
    "beam": null,
-   "connector_kind": "dowel_screw",
-   "connector_size": "8x40",
+   "connector_kind": "screw",
+   "connector_size": "4x50",
    "count": 4,
    "l": 0,
    "b": 0,
    "d": 0
   },
   {
-   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "label": "Verbinder: Schraube 4x50 + Dübel 8x40 (4x)",
    "type": "connectors",
    "joint_id": "fixed_shelf_1::side_left",
    "joint_label": "Zwischenboden 1 – Seite Links",
@@ -1117,15 +1117,15 @@
     581.0,
     338.0
    ],
-   "connector_kind": "dowel_screw",
-   "connector_size": "8x40",
+   "connector_kind": "screw",
+   "connector_size": "4x50",
    "count": 4,
    "l": 0,
    "b": 0,
    "d": 0
   },
   {
-   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "label": "Verbinder: Schraube 4x50 + Dübel 8x40 (4x)",
    "type": "connectors",
    "joint_id": "fixed_shelf_1::side_right",
    "joint_label": "Zwischenboden 1 – Seite Rechts",
@@ -1144,8 +1144,8 @@
     581.0,
     338.0
    ],
-   "connector_kind": "dowel_screw",
-   "connector_size": "8x40",
+   "connector_kind": "screw",
+   "connector_size": "4x50",
    "count": 4,
    "l": 0,
    "b": 0,
@@ -4287,7 +4287,7 @@
    "material": ""
   },
   {
-   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "label": "Verbinder: Schraube 4x50 + Dübel 8x40 (4x)",
    "type": "connectors",
    "joint_id": "corner_top_left",
    "joint_label": "Deckel – Seite Links",
@@ -4301,15 +4301,15 @@
     720.0
    ],
    "beam": null,
-   "connector_kind": "dowel_screw",
-   "connector_size": "8x40",
+   "connector_kind": "screw",
+   "connector_size": "4x50",
    "count": 4,
    "l": 0,
    "b": 0,
    "d": 0
   },
   {
-   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "label": "Verbinder: Schraube 4x50 + Dübel 8x40 (4x)",
    "type": "connectors",
    "joint_id": "corner_top_right",
    "joint_label": "Deckel – Seite Rechts",
@@ -4323,15 +4323,15 @@
     720.0
    ],
    "beam": null,
-   "connector_kind": "dowel_screw",
-   "connector_size": "8x40",
+   "connector_kind": "screw",
+   "connector_size": "4x50",
    "count": 4,
    "l": 0,
    "b": 0,
    "d": 0
   },
   {
-   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "label": "Verbinder: Schraube 4x50 + Dübel 8x40 (4x)",
    "type": "connectors",
    "joint_id": "corner_bottom_left",
    "joint_label": "Boden – Seite Links",
@@ -4345,15 +4345,15 @@
     0.0
    ],
    "beam": null,
-   "connector_kind": "dowel_screw",
-   "connector_size": "8x40",
+   "connector_kind": "screw",
+   "connector_size": "4x50",
    "count": 4,
    "l": 0,
    "b": 0,
    "d": 0
   },
   {
-   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "label": "Verbinder: Schraube 4x50 + Dübel 8x40 (4x)",
    "type": "connectors",
    "joint_id": "corner_bottom_right",
    "joint_label": "Boden – Seite Rechts",
@@ -4367,8 +4367,8 @@
     0.0
    ],
    "beam": null,
-   "connector_kind": "dowel_screw",
-   "connector_size": "8x40",
+   "connector_kind": "screw",
+   "connector_size": "4x50",
    "count": 4,
    "l": 0,
    "b": 0,
@@ -4922,7 +4922,7 @@
    "material": ""
   },
   {
-   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "label": "Verbinder: Schraube 4x50 + Dübel 8x40 (4x)",
    "type": "connectors",
    "joint_id": "corner_top_left",
    "joint_label": "Deckel – Seite Links",
@@ -4936,15 +4936,15 @@
     720.0
    ],
    "beam": null,
-   "connector_kind": "dowel_screw",
-   "connector_size": "8x40",
+   "connector_kind": "screw",
+   "connector_size": "4x50",
    "count": 4,
    "l": 0,
    "b": 0,
    "d": 0
   },
   {
-   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "label": "Verbinder: Schraube 4x50 + Dübel 8x40 (4x)",
    "type": "connectors",
    "joint_id": "corner_top_right",
    "joint_label": "Deckel – Seite Rechts",
@@ -4958,15 +4958,15 @@
     720.0
    ],
    "beam": null,
-   "connector_kind": "dowel_screw",
-   "connector_size": "8x40",
+   "connector_kind": "screw",
+   "connector_size": "4x50",
    "count": 4,
    "l": 0,
    "b": 0,
    "d": 0
   },
   {
-   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "label": "Verbinder: Schraube 4x50 + Dübel 8x40 (4x)",
    "type": "connectors",
    "joint_id": "corner_bottom_left",
    "joint_label": "Boden – Seite Links",
@@ -4980,15 +4980,15 @@
     0.0
    ],
    "beam": null,
-   "connector_kind": "dowel_screw",
-   "connector_size": "8x40",
+   "connector_kind": "screw",
+   "connector_size": "4x50",
    "count": 4,
    "l": 0,
    "b": 0,
    "d": 0
   },
   {
-   "label": "Verbinder: Dübel + Schraube 8x40 (4x)",
+   "label": "Verbinder: Schraube 4x50 + Dübel 8x40 (4x)",
    "type": "connectors",
    "joint_id": "corner_bottom_right",
    "joint_label": "Boden – Seite Rechts",
@@ -5002,8 +5002,8 @@
     0.0
    ],
    "beam": null,
-   "connector_kind": "dowel_screw",
-   "connector_size": "8x40",
+   "connector_kind": "screw",
+   "connector_size": "4x50",
    "count": 4,
    "l": 0,
    "b": 0,

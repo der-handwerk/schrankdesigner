@@ -9,10 +9,11 @@ import feature_switches as F  # noqa: E402
 
 
 class TestFunctions(unittest.TestCase):
-    def test_r3_defaults(self):
+    def test_r4_defaults(self):
         # R2 (0.2.0, 2026-12-17); the cabinet editor itself has no switch
         on = [k for k in F.FUNCTIONS if F.at(k, {})]
-        self.assertEqual(on, ["attach", "worktop", "cutting", "drawings", "fillers", "material", "cutting_plan"])
+        self.assertEqual(on, ["attach", "worktop", "cutting", "drawings", "fillers", "material", "cutting_plan",
+                              "connectors", "cut_outs"])
         self.assertTrue(F.at("planner", {"planner": True}))
         self.assertTrue(F.command_at("SchrankDesigner_Feedback", {}))
 

@@ -104,7 +104,7 @@ class DrawerFeature:
                     "l":       nl,
                     "b":       0,
                     "d":       0,
-                    "unit_name": "Paar",
+                    "unit_name": _tr("pair"),
                     "type":     "hardware_item",
                 })
 

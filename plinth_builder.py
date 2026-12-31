@@ -143,10 +143,13 @@ def build_plinth_shapes(obj):
         # Material page row "Plinth" (row_edges.py, M7/M9: the bottom edge
         # against water on the floor)
         import row_edges
-        for bx, p in row_edges.build("plinth_front", (x_start, rs, 0, panel_b, s, sh), _tr("Plinth panel"),
-                                     "plinth", row_edges.context(obj)):
-            shapes.append(_box(*bx))
-            parts.append(p)
+        # over the whole row in one piece (row_pieces.py, user 2026-12-29)
+        import row_pieces
+        for piece, bare in row_pieces.pieces(obj, "plinth_front", (x_start, rs, 0, panel_b, s, sh)):
+            for bx, p in row_edges.build("plinth_front", piece, _tr("Plinth panel"),
+                                         "plinth", row_edges.context(obj), bare=bare):
+                shapes.append(_box(*bx))
+                parts.append(p)
 
         def _panel(label, tid, x, y, w, d):
             if w <= 0 or d <= 0:

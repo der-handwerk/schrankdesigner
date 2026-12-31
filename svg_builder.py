@@ -55,7 +55,7 @@ _STANDARD_SCALES = [1.0, 0.5, 0.2, 0.1, 1 / 15, 0.05, 0.02]
 WORKSHOP_NAME = "Der Handwerk"
 
 DEFAULT_CSS = """
-.cut{fill:none;stroke:#000;stroke-width:.35}
+.cut{fill:none;stroke:#000;stroke-width:.25}
 .detail{fill:none;stroke:#000;stroke-width:.18}
 .hidden{fill:none;stroke:#000;stroke-width:.13;stroke-dasharray:2,1}
 .hidden-fein{fill:none;stroke:#000;stroke-width:.13;stroke-dasharray:.8,.5}
@@ -90,12 +90,13 @@ def auto_scale_fit(w_model, h_model, avail_w, avail_h):
 
 
 def auto_scale_fit3(w, h, d, margin_l, margin_r, margin_t, margin_b, gap,
-                     page_w=297.0, page_h=210.0):
+                     page_w=297.0, page_h=210.0, gap_x=None):
     """Largest standard scale for the 3-view layout (top view at the bottom,
     front view above it, side view to the right of it). Shared by
-    cabinet_svg.py/drawer_svg.py, ported from TechDrawBuilder._auto_scale."""
+    cabinet_svg.py/drawer_svg.py, ported from TechDrawBuilder._auto_scale.
+    gap_x: the gap between front and side view, if not gap."""
     for s in _STANDARD_SCALES:
-        total_w = margin_l + (w + d) * s + gap + margin_r
+        total_w = margin_l + (w + d) * s + (gap if gap_x is None else gap_x) + margin_r
         total_h = margin_b + (h + d) * s + gap + margin_t
         if total_w <= page_w and total_h <= page_h:
             return s
@@ -108,13 +109,38 @@ def scale_str(s):
     return f"1:{int(round(1 / s))}"
 
 
-def output_dir(doc):
-    """Subfolder 'zeichnungen_svg' next to the FCStd document (fallback:
-    home directory if the document was never saved)."""
-    base = os.path.dirname(doc.FileName) if doc and doc.FileName else os.path.expanduser("~/SchrankDesigner_SVG")
-    out = os.path.join(base, "drawings_svg")
-    os.makedirs(out, exist_ok=True)
-    return out
+def file_name(text, fallback="File"):
+    """A label as a file or folder name: spaces become _, no path
+    separators or characters Windows refuses."""
+    t = (text or "").strip().replace(" ", "_")
+    t = "".join("_" if c in '/\\:*?"<>|' else c for c in t)
+    return t or fallback
+
+
+def project_dir(doc):
+    """Default drawing folder of a file (plan zeichnung-ausgabe.md F2): a
+    folder named like the file next to the FCStd; never saved:
+    ~/SchrankDesigner_Zeichnungen/<Label> (German name, user 2026-12-29:
+    not only SVG any more). Not created here."""
+    name = file_name(os.path.splitext(os.path.basename(doc.FileName))[0]
+                     if doc is not None and doc.FileName else getattr(doc, "Label", ""))
+    if doc is not None and doc.FileName:
+        base = os.path.dirname(doc.FileName)
+    else:
+        base = os.path.expanduser("~/" + file_name(_tr("SchrankDesigner_Drawings")))
+    return os.path.join(base, name)
+
+
+def svg_dir(folder, label):
+    """Folder of one cabinet's single SVG files: <folder>/SVG/<label>/ (F3)."""
+    return os.path.join(folder, "SVG", file_name(label))
+
+
+def NOTE_MADE_WITH():
+    """Where the drawing comes from, above the note on every sheet (user
+    2026-12-29: a small line to make the add-on known)."""
+    return _tr("Drawn with SchrankDesigner for FreeCAD · open source · "
+               "github.com/der-handwerk/schrankdesigner")
 
 
 def NOTE_NO_LIABILITY():
@@ -271,12 +297,39 @@ class SvgPage:
                 if label:
                     self.text(cx + 1.5, row_top - 2.6, label, size=label_size,
                               anchor="start", cls="label")
-                self.text(cx + 1.5, row_bot + 1.6, str(value), size=value_size,
-                          anchor="start", cls="label")
+                self._cell_value(cx + 1.5, row_bot, row_h, cw - 3.0, str(value), value_size)
                 cx += cw
         # on every sheet (user 2026-12-25): the measures are checked by the
         # workshop, no liability
-        self.text(x + w, y + h + 1.2, NOTE_NO_LIABILITY(), size=1.8, anchor="end", cls="label")
+        self.text(x + w - 1.0, y + h + 1.2, NOTE_NO_LIABILITY(), size=1.8, anchor="end", cls="label")
+        self.text(x + w - 1.0, y + h + 3.6, NOTE_MADE_WITH(), size=1.8, anchor="end", cls="label",
+                  id="made_with")
+
+    def _cell_value(self, x, row_bot, row_h, avail, txt, size):
+        """Value of a title block cell inside its width (user 2026-12-25: the
+        edge band ran out of the field): one line if it fits, otherwise two
+        lines under the label, smaller if needed."""
+        if _text_width_mm(txt, size) <= avail:
+            self.text(x, row_bot + 1.6, txt, size=size, anchor="start", cls="label")
+            return
+        words = txt.split()
+        size2 = min(size, (row_h - 3.3) / 2.15)
+        best = None
+        for i in range(1, len(words)):
+            a, b = " ".join(words[:i]), " ".join(words[i:])
+            w_ = max(_text_width_mm(a, 1.0), _text_width_mm(b, 1.0))
+            if best is None or w_ < best[0]:
+                best = (w_, a, b)
+        one = size * avail / _text_width_mm(txt, size)
+        two = min(size2, avail / best[0]) if best else 0.0
+        # a little smaller in one line, otherwise two lines; much smaller only
+        # as the last resort
+        if one < 0.8 * size and (two >= size2 - 1e-9 or two >= one):
+            gap = row_bot + 0.6
+            self.text(x, gap + two * 1.1, best[1], size=round(two, 2), anchor="start", cls="label")
+            self.text(x, gap, best[2], size=round(two, 2), anchor="start", cls="label")
+        else:
+            self.text(x, row_bot + 1.6, txt, size=round(one, 2), anchor="start", cls="label")
 
     def rect(self, x, y, w, h, cls="cut", id=None, **data):
         """x,y = BOTTOM left corner (page space, y up), w/h positive."""
@@ -426,8 +479,10 @@ class View:
     def group(self, cls=None, id=None, **data):
         return self.page.group(cls=cls, id=id, **data)
 
-    def dim_x(self, x1, x2, y0, value, offset, label=None, id=None, flip_small=False, **data):
-        """Horizontal dimension chain. x1,x2,y0 = model mm; offset = page mm (unscaled, sign = side)."""
+    def dim_x(self, x1, x2, y0, value, offset, label=None, id=None, flip_small=False, text_shift=0.0, **data):
+        """Horizontal dimension chain. x1,x2,y0 = model mm; offset = page mm (unscaled, sign = side).
+        text_shift: page mm along the line for the figure (chains move a
+        flipped figure clear of its flipped neighbour)."""
         p1x, p1y = self._p(x1, y0)
         p2x, _ = self._p(x2, y0)
         sign = 1.0 if offset >= 0 else -1.0
@@ -447,6 +502,7 @@ class View:
         needed = 1.8 * len(txt) + 2.0
         fits = (hi - lo) >= needed
         cx = (p1x + p2x) / 2 if fits or flip_small else hi + needed / 2 + 1.0
+        cx += text_shift
         # flip_small (chains, user 2026-12-14): a figure that does not fit goes
         # centred to the other side of the line instead of onto its neighbour
         # away from the part, clear of the extension lines (user 2026-12-14)
@@ -454,8 +510,9 @@ class View:
         self.page.text(cx, ty, txt, size=3.2,
                         anchor="middle", cls="dim-text", id=id, **data)
 
-    def dim_y(self, y1, y2, x0, value, offset, label=None, id=None, flip_small=False, **data):
-        """Vertical dimension chain. y1,y2,x0 = model mm; offset = page mm (unscaled, sign = side)."""
+    def dim_y(self, y1, y2, x0, value, offset, label=None, id=None, flip_small=False, text_shift=0.0, **data):
+        """Vertical dimension chain. y1,y2,x0 = model mm; offset = page mm (unscaled, sign = side).
+        text_shift: like dim_x."""
         p1x, p1y = self._p(x0, y1)
         _, p2y = self._p(x0, y2)
         sign = 1.0 if offset >= 0 else -1.0
@@ -473,6 +530,7 @@ class View:
         needed = 1.8 * len(txt) + 2.0
         fits = (hi - lo) >= needed
         cy = (p1y + p2y) / 2 if fits or flip_small else hi + needed / 2 + 1.0
+        cy += text_shift
         # away from the part, clear of the extension lines (user 2026-12-14:
         # the 19s of the left chain sat on them); rotated text lies left of tx
         tx = x_dim - 2.2 if fits or not flip_small else (x_dim - 3.0 if sign < 0 else x_dim + 4.6)

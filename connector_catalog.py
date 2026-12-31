@@ -32,11 +32,8 @@ MINIFIX_15 = (
     (29, 14.5, 19.5),
 )
 
-# parts without maker data (assumption, user checks; round N3): screw for
-# "dowel_screw" (D57: 4x50), Minifix bolt, shelf support pin.
-# "dowel_screw" is a kit: dowel to align, screw to hold, distance_mm beside
-# it (user 2026-11-10: "like 15mm apart")
-SCREW = {"d": 4.0, "l": 50.0, "pilot_hole_d": 2.5, "distance_mm": 15.0}
+# parts without maker data (assumption, user checks; round N3): Minifix
+# bolt, shelf support pin.
 MINIFIX_BOLT = {"d": 5.0, "depth": 11.0, "edge_d": 8.0}
 SHELF_SUPPORT = {"d": 5.0, "depth": 12.0, "overhang": 8.0}
 CABINET_CONNECTOR_D = 5.0
@@ -55,7 +52,22 @@ GLUE = "glue_only"
 # distances. guide_mm (D439, user 2026-11-26): rough distance between, the
 # count follows the length of the joint (connector_section.count_for).
 TYPES = {
+    "dowel_screw": {
+        # what the user chooses (user 2026-12-27, E1-E8): tick boxes Dübel and
+        # Schraube; the build works with "dowel", "screw" or "screw" with a
+        # dowel beside it (connectors.resolve_from_override). No sizes of its
+        # own: dowel_size and screw_size.
+        "sizes": {},
+        "height_free": True,
+        "family": True,
+        "values": {"guide_mm": 150.0, "distance_front_mm": 50.0, "distance_back_mm": 50.0,
+                  "height_mode": "centred", "height_value_mm": 0.0,
+                  "dowel": True, "screw": True, "dowel_size": "8x40", "screw_size": "4x50",
+                  "dowel_distance_mm": 15.0},
+    },
     "dowel": {
+        # part of "dowel_screw" (only Dübel ticked), not chosen by itself
+        "internal": True,
         # drill depth face 12, edge length - 12 + 2 glue room (user: "seems right")
         "sizes": {"6x30": {"d": 6, "l": 30}, "8x40": {"d": 8, "l": 40},
                      "10x40": {"d": 10, "l": 40}},
@@ -64,11 +76,19 @@ TYPES = {
         "values": {"guide_mm": 150.0, "distance_front_mm": 50.0, "distance_back_mm": 50.0,
                   "height_mode": "centred", "height_value_mm": 0.0},
     },
-    "dowel_screw": {
-        "sizes": {"6x30": {"d": 6, "l": 30}, "8x40": {"d": 8, "l": 40},
-                     "10x40": {"d": 10, "l": 40}},
-        "standard": "8x40",
+    "screw": {
+        # part of "dowel_screw" (Schraube ticked), not chosen by itself
+        "internal": True,
+        # plain hole through the face of the through board (screw diameter,
+        # no countersink) and a pilot hole in the edge of the butting board
+        # (user 2026-12-27, V1-V3). Optional dowel beside it (DOWEL_OPTION).
+        "sizes": {"4x40": {"d": 4, "l": 40, "pilot_hole_d": 2.5},
+                  "4x50": {"d": 4, "l": 50, "pilot_hole_d": 2.5},
+                  "5x50": {"d": 5, "l": 50, "pilot_hole_d": 3.0},
+                  "5x60": {"d": 5, "l": 60, "pilot_hole_d": 3.0}},
+        "standard": "4x50",
         "height_free": True,
+        "dowel_option": True,
         "values": {"guide_mm": 150.0, "distance_front_mm": 50.0, "distance_back_mm": 50.0,
                   "height_mode": "centred", "height_value_mm": 0.0},
     },
@@ -118,9 +138,11 @@ TYPES = {
         "sizes": {"B 34": {"b": 34}, "B 24": {"b": 24}},
         "standard": "B 34",
         "height_free": False,
+        "dowel_option": True,
         "values": {"guide_mm": 225.0, "distance_front_mm": 50.0, "distance_back_mm": 50.0,
                   "height_mode": "distance_from_bottom", "height_value_mm": 9.5,
-                  "drill_side": "inner"},
+                  "drill_side": "inner",
+                  "dowel": False, "dowel_distance_mm": 15.0, "dowel_size": "8x40"},
     },
     "cabineo": {
         # Lamello data sheet (user 2026-11-10: "the one from lamello"): housing
@@ -172,13 +194,14 @@ TYPES = {
     },
 }
 
-TYPES_LIST = list(TYPES)
+TYPES_LIST = [t for t in TYPES if not TYPES[t].get("internal")]    # to choose
+FAMILY = "dowel_screw"
 
 
 def label(typ):
     """German display name of a connector type id (data text, no Qt)."""
     import choices
-    return choices.CONNECTOR_TYPE.get(typ, str(typ))
+    return choices.CONNECTOR_TYPE.get(typ) or choices.CONNECTOR_PART.get(typ, str(typ))
 
 # sloped corner (roof slope left/right, sloped top): the top meets the side
 # at an angle (D425 R2). Only connectors that sit in the plane of the board
@@ -200,7 +223,7 @@ SHELF_TYP = "shelf_support_row"
 # variant (size, position in the board) in the whole project (D89, user
 # 2026-11-11: "one letter per project and maybe even fixed letter")
 SHORT_CODE = {
-    "dowel": "D", "dowel_screw": "S", "biscuit": "L",
+    "dowel": "D", "screw": "S", "dowel_screw": "S", "biscuit": "L",
     "clamex_p": "P", "domino": "O", "minifix": "M", "cabineo": "C",
     "cabinet_connector_screw": "K", "shelf_support_row": "B",
 }
@@ -234,6 +257,23 @@ def standard_size(typ, thickness):
         return d["standard"]
     names = sizes(typ)
     return names[0] if names else ""
+
+
+def dowel_option(typ):
+    """Can the type have a dowel beside every connector ("mit Dübel",
+    user 2026-12-27: screw and Minifix)?"""
+    return bool(data(typ).get("dowel_option"))
+
+
+def with_dowel(values):
+    """Dowel beside every connector of this joint?"""
+    return dowel_option(values.get("type")) and bool(values.get("dowel"))
+
+
+def variant_size(size, dowel=""):
+    """Size key of a variant for the letters on the drawings (D89): a screw
+    or Minifix with a dowel beside it is its own variant ("4x50+8x40")."""
+    return f"{size}+{dowel}" if dowel else (size or "")
 
 
 def hole_row(typ):
@@ -316,6 +356,6 @@ def warning(typ, size, thickness):
         return _tr("Only {0:g} mm left behind the Cabineo screw.").format(round(thickness - m["x"], 1))
     if typ == "minifix" and minifix_dims(thickness) is None:
         return _tr("Minifix 15 needs a board from 13 mm.")
-    if typ in ("dowel", "dowel_screw") and m and thickness - 12.0 < REST_MIN_MM:
+    if typ == "dowel" and m and thickness - 12.0 < REST_MIN_MM:
         return _tr("Only {0:g} mm left under the dowel hole.").format(round(thickness - 12.0, 1))
     return None

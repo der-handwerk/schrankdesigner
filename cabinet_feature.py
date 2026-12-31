@@ -73,7 +73,6 @@ _CONNECTOR_SEE_THROUGH = 65
 # dowel with and without screw: the same dowel, the same colour
 _CONNECTOR_COLORS = {
     "dowel": (0.80, 0.62, 0.38),                    # Buche
-    "dowel_screw": (0.80, 0.62, 0.38),
     "biscuit": (0.93, 0.82, 0.58),        # light wood
     "clamex_p": (0.12, 0.12, 0.12),                 # black, shape like Lamello
     "domino": (0.90, 0.45, 0.10),                   # orange
@@ -96,11 +95,6 @@ def _world_box(p):
     return None
 
 
-def _with_box(a, b):
-    """Smallest box around a and b."""
-    return tuple((min if k % 2 == 0 else max)(a[k], b[k]) for k in range(6))
-
-
 def _cut_out_body(pr):
     """Part solid of a cut_out.prism."""
     import cut_out
@@ -110,9 +104,12 @@ def _cut_out_body(pr):
     n = pr["normal"]
     if pr["shape"] == "round":
         a1, a2 = pr["axes"]
-        middle = {a1: sum(b[a1]) / 2.0, a2: sum(b[a2]) / 2.0, n: b[n][0]}
+        # centre and Ø as entered: at a board edge the ranges reach past it
+        c = pr.get("centre") or {a1: sum(b[a1]) / 2.0, a2: sum(b[a2]) / 2.0}
+        middle = {a1: c[a1], a2: c[a2], n: b[n][0]}
         direction = FreeCAD.Vector(*[1.0 if a == n else 0.0 for a in ("x", "y", "z")])
-        return Part.makeCylinder((b[a1][1] - b[a1][0]) / 2.0, b[n][1] - b[n][0],
+        d = (pr.get("size") or (b[a1][1] - b[a1][0],))[0]
+        return Part.makeCylinder(d / 2.0, b[n][1] - b[n][0],
                                  FreeCAD.Vector(middle["x"], middle["y"], middle["z"]), direction)
     box = Part.makeBox(size[0], size[1], size[2], lo)
     if pr["shape"] == "rect_rounded" and pr["radius"] > 0:
@@ -252,94 +249,107 @@ def _ap_round_apply(obj, parts):
 
 def _ap_part(tid):
     """Worktop or one of its end panels (built at the carrier of the group)."""
-    return str(tid or "").startswith(("worktop", "end_panel_"))
+    import cut_out_parts
+    return cut_out_parts.ap_part(tid)
 
 
-def _cut_outs_apply(obj, parts):
-    """Cut the cut-outs (cabinet property CutOuts) out of all cabinet
-    boards the prism hits; per board hit the feature for the part sheet in
-    p["cut_outs"]. parts = [(shape, part)] of the cabinet boards (without
-    fronts/drawers, D199)."""
-    import cut_out
+def _cut_outs_load(obj):
     try:
         list_ = json.loads(getattr(obj, "CutOuts", "") or "[]")
     except (ValueError, TypeError):
         list_ = []
-    if not isinstance(list_, list):
-        list_ = []
-    # Cut-outs stored on the board itself (divider board/side, D209):
-    # added with the current part_id
-    list_ = list(list_) + [dict(e, part=p["part_id"]) for _sh, p in parts
-                           if p.get("type") != "lipping"
-                           for e in (p.get("cut_out_inputs") or [])
-                           if isinstance(e, dict)]
-    # Worktop over several cabinets: its cut-outs can be stored on any
-    # cabinet of the group, the cut happens at the carrier (user
-    # 2026-11-22: sink, hob)
+    return [e for e in list_ if isinstance(e, dict)] if isinstance(list_, list) else []
+
+
+def _cut_outs_apply(obj, parts):
+    """Cut the cut-outs (cabinet property CutOuts) out of the cabinet boards
+    the prism hits and the entry ticks (through_parts, user 2026-12-25); per
+    board hit the feature for the part sheet in p["cut_outs"]. parts =
+    [(shape, part)] of the cabinet boards (without fronts/drawers, D199)."""
+    import cut_out
+    import cut_out_parts as CP
     import worktop
+    list_ = _cut_outs_load(obj)
+    # Cut-outs stored on the board itself (divider board/side, D209):
+    # added with the current part_id, only through its inner group
+    list_ += [dict(e, part=p["part_id"], _divider=True) for _sh, p in parts
+              if p.get("type") != "lipping"
+              for e in (p.get("cut_out_inputs") or [])
+              if isinstance(e, dict)]
+    # Worktop over several cabinets: its cut-outs can be stored on any
+    # cabinet of the group, the worktop and end panels are cut at the carrier
+    # (user 2026-11-22: sink, hob)
+    t = obj
     if worktop.active(obj):
         for m in worktop.members(obj):
-            try:
-                foreign = json.loads(getattr(m, "CutOuts", "") or "[]")
-            except (ValueError, TypeError):
-                foreign = []
-            list_ += [e for e in foreign if isinstance(e, dict) and _ap_part(e.get("part"))]
+            list_ += [e for e in _cut_outs_load(m) if _ap_part(e.get("part"))]
     elif worktop.carrier(obj) is not None:
-        list_ = [e for e in list_ if not (isinstance(e, dict) and _ap_part(e.get("part")))]
-        # "auch durch den Deckel darunter" (user 2026-11-22): the cut-outs of
-        # the group here too, measured against the carrier's whole worktop
-        t = worktop.carrier(obj)
-        if worktop.active(t):
-            box = worktop.box_in_pl(t, obj)
+        list_ = [e for e in list_ if not _ap_part(e.get("part"))]
+        # the parts of this cabinet the cut-outs of the group go through
+        # (top under the sink, side behind the end panel), measured against
+        # the carrier's board
+        if worktop.active(worktop.carrier(obj)):
+            t = worktop.carrier(obj)
             for m in worktop.group(obj):
-                try:
-                    foreign = json.loads(getattr(m, "CutOuts", "") or "[]")
-                except (ValueError, TypeError):
-                    foreign = []
-                list_ += [dict(e, _box=box) for e in foreign if isinstance(e, dict) and box
-                          and e.get("part") == "worktop" and e.get("through") == "lid"]
+                list_ += [dict(e, _foreign=True) for e in _cut_outs_load(m)
+                          if _ap_part(e.get("part"))]
     if not list_:
         return parts
-    boxes = [b for b in (_world_box(p) for _sh, p in parts) if b]
-    if not boxes:
-        return parts
-    cabinet_box = (min(b[0] for b in boxes), max(b[1] for b in boxes),
-                  min(b[2] for b in boxes), max(b[3] for b in boxes),
-                  min(b[4] for b in boxes), max(b[5] for b in boxes))
     out = list(parts)
     for nr, e in enumerate(list_, start=1):
-        if not isinstance(e, dict):
-            continue
-        # Worktop and end panel: never "through everything" (user 2026-11-22)
-        if _ap_part(e.get("part")) and e.get("through") not in ("lid", "side"):
-            e = dict(e, through="part")
-        if e.get("_box"):
-            # Worktop of another cabinet (carrier): its whole outer box
-            board_box = outer = tuple(e["_box"])
+        part = e.get("part")
+        host = t if e.get("_foreign") else obj
+        if e.get("_foreign"):
+            # board of the carrier, in the system of this cabinet
+            if part == "worktop":
+                board_box = outer = worktop.box_in_pl(t, obj)
+            else:
+                d = CP.offset(obj, t)
+                own = [b for b in (CP.box_of(p) for p in CP.build_list(t) if p.get("part_id") == part) if b]
+                cores = [b for b in (CP.box_of(p) for p in CP.build_list(t) if p.get("part_id") == part
+                                     and p.get("type") != "lipping") if b]
+                if not cores:
+                    continue
+                board_box = CP._shift(tuple((min if k % 2 == 0 else max)(b[k] for b in cores)
+                                            for k in range(6)), d)
+                outer = CP._shift(tuple((min if k % 2 == 0 else max)(b[k] for b in own)
+                                        for k in range(6)), d)
+            if not board_box:
+                continue
         else:
-            board = next((p for _sh, p in out if p.get("part_id") == e.get("part")
+            board = next((p for _sh, p in out if p.get("part_id") == part
                           and p.get("type") != "lipping" and _world_box(p)), None)
             if board is None:
-                if str(e.get("part", "")).startswith("end_panel_"):
+                if str(part or "").startswith("end_panel_"):
                     # the end panel no longer exists (here): the cut-out rests until it is
                     # back
-                    _report(_tr("[{0}] Cut-out {1}: without {2}, it rests.").format(obj.Label, nr, part_names.name(e.get('part'))) + "\n")
+                    _report(_tr("[{0}] Cut-out {1}: without {2}, it rests.").format(obj.Label, nr, part_names.name(part)) + "\n")
                 else:
                     _report(
-                        _tr("[{0}] Cut-out {1}: board {2!r} not found").format(obj.Label, nr, e.get('part')) + "\n")
+                        _tr("[{0}] Cut-out {1}: board {2!r} not found").format(obj.Label, nr, part) + "\n")
                 continue
             # Board including edge band (strips with the same part_id)
-            own = [_world_box(p) for _sh, p in out if p.get("part_id") == e.get("part")]
+            own = [_world_box(p) for _sh, p in out if p.get("part_id") == part]
             own = [bx for bx in own if bx]
             outer = tuple((min if k % 2 == 0 else max)(bx[k] for bx in own)
-                           for k in range(6)) if own else None
+                          for k in range(6)) if own else None
             # the whole board: a split worktop counts as one
-            cores = [_world_box(p) for _sh, p in out if p.get("part_id") == e.get("part")
+            cores = [_world_box(p) for _sh, p in out if p.get("part_id") == part
                      and p.get("type") != "lipping" and _world_box(p)]
             board_box = tuple((min if k % 2 == 0 else max)(bx[k] for bx in cores) for k in range(6))
-        pr = cut_out.prism(e, board_box, _with_box(cabinet_box, board_box), outer)
+        its = CP.items(host, part, obj, [p for _sh, p in out])
+        pr, hit = CP.ordered(e, part, its, board_box, outer, divider=bool(e.get("_divider")))
         if pr is None:
             continue
+        cut = set(cut_out.resolve(e, part, hit))
+        mine = {CP.token(host, obj, p.get("part_id")) for _sh, p in out}
+        if not (cut & mine):
+            continue
+        if len(cut) == 1:
+            # only the board itself: the prism only through its thickness
+            pr = cut_out.prism(dict(e, through="part"), board_box, board_box, outer)
+            if pr is None:
+                continue
         try:
             body = _cut_out_body(pr)
         except Exception as ex:
@@ -349,30 +359,17 @@ def _cut_outs_apply(obj, parts):
         for i, (sh, p) in enumerate(out):
             if sh is None or not sh.BoundBox.intersect(kb):
                 continue
-            if e.get("through") == "part" and p.get("part_id") != e.get("part"):
+            if CP.token(host, obj, p.get("part_id")) not in cut:
                 continue
-            # End panel: also through the side behind it (user 2026-11-29)
-            if e.get("through") == "side" and p.get("part_id") not in (
-                    e.get("part"), "side_" + str(e.get("part") or "").rsplit("_", 1)[-1]):
-                continue
-            # Worktop: only itself and the upper board below
-            if e.get("through") == "lid" and p.get("part_id") not in (
-                    ("worktop",) + worktop.UPPER_BOARDS):
-                continue
-            # "through all divider boards and shelves" or "... Zwischenseiten"
-            if e.get("through") == "inner" and (
-                    cut_out.inner_group(p.get("part_id"))
-                    != cut_out.inner_group(e.get("part"))):
-                continue
-            cut = sh.common(body)
-            if cut.Volume < 1e-3:
+            cut_ = sh.common(body)
+            if cut_.Volume < 1e-3:
                 continue
             new = sh.cut(body)
             # p is the same entry as in the build list: note it there
             # directly
             if p.get("type") != "lipping":
                 wb = _world_box(p)
-                sb = cut.BoundBox
+                sb = cut_.BoundBox
                 n = cut_out.normal(wb) if wb else None
                 through = True
                 if wb and n:
@@ -381,7 +378,7 @@ def _cut_outs_apply(obj, parts):
                         (sb.YMin, sb.YMax) if n == "y" else (sb.ZMin, sb.ZMax))
                     through = (hi - lo) >= (wb[2 * i_n + 1] - wb[2 * i_n]) - 0.05
                 f = cut_out.local(p, (sb.XMin, sb.XMax, sb.YMin, sb.YMax, sb.ZMin, sb.ZMax),
-                                     pr, through)
+                                  pr, through)
                 if f:
                     f["nr"] = nr
                     p["cut_outs"] = list(p.get("cut_outs") or []) + [f]
@@ -1355,7 +1352,7 @@ class CabinetFeature:
         active = []
         if hardware3d.in_3d(doc):
             texts = {"cup": _tr("Cup hinges"), "board": _tr("Mounting plates"), "runner": _tr("Runners"),
-                     "hole": _tr("Holes hardware")}
+                     "hole": _tr("Holes hardware"), "dowel": _tr("Hinge dowels")}
             try:
                 per = hardware3d.body(obj)
             except Exception as e:
@@ -1384,7 +1381,8 @@ class CabinetFeature:
         if at:
             per_typ = {}
             for j, values, k in connector_body(obj, connector_parts):
-                key = "screw" if k["role"] == "screw" else values["type"]
+                # the dowel beside a screw/Minifix in the colour of the dowels
+                key = "screw" if k["role"] == "screw" else "dowel" if k.get("beside") else values["type"]
                 per_typ.setdefault(key, []).append(_connector_body(k))
             order = list(_CONNECTOR_COLORS)
             for key in sorted(per_typ, key=order.index):
@@ -1455,6 +1453,8 @@ class CabinetFeature:
                 "pos": joint.get("pos"), "beam": joint.get("beam"),
                 "connector_kind": values["type"], "connector_size": values.get("size", ""),
                 "count": count,
+                # the chosen type ("dowel_screw"), connector_kind = the part built
+                "connector_choice": values.get("family") or values["type"],
                 "l": 0, "b": 0, "d": 0,
             }
             if joint.get("across_mm"):                    # rail: cross section (round T)
@@ -1530,6 +1530,28 @@ class CabinetFeature:
                     n.touch()
                 # an outer side ends where the fronts of its row are (user 2026-12-16)
                 worktop.outer_sides_follow(obj)
+            except Exception:
+                pass
+
+        if prop in ("Width", "Height", "Depth", "Placement", "PlinthKind", "PlinthHeight", "FootHeight",
+                    "PlinthWholeRow", "FillerTopWholeRow", "FillerKindTop", "FillerKindLeft",
+                    "FillerKindRight", "FillerWidth", "FillerThickness", "FillerOverlap",
+                    "PlinthSetback", "PlinthFlushFronts",
+                    "DoorThickness", "DoorSetback", "CabinetThickness") \
+                and "Restoring" not in obj.State:
+            # plinth / top filler over the whole row (user 2026-12-29): the
+            # carrier builds the piece from the others' values; one tick for
+            # the whole row, a cabinet put next to it or given the piece joins
+            try:
+                import row_pieces
+                if prop in ("PlinthWholeRow", "FillerTopWholeRow"):
+                    row_pieces.sync(obj, prop)
+                else:
+                    # a shared value goes to the ticked row; moved next to
+                    # a ticked row: joins it (like the worktop)
+                    row_pieces.join(obj, prop)
+                for m in row_pieces.neighbours(obj):
+                    m.touch()
             except Exception:
                 pass
 

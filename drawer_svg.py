@@ -26,7 +26,7 @@ import os
 
 import FreeCAD
 
-from svg_builder import SvgPage, auto_scale_fit, auto_scale_fit3, scale_str, output_dir, workshop_title_block
+from svg_builder import SvgPage, auto_scale_fit, auto_scale_fit3, scale_str, project_dir, svg_dir, workshop_title_block
 from shape_projection import project_view
 import i18n
 
@@ -74,15 +74,21 @@ def _draw_projected(v, vis_segs, hid_segs, uc, vc, lbl, name):
         v.line(u1 - uc, v1 - vc, u2 - uc, v2 - vc, cls="hidden", id=f"{lbl}::{name}::h{i}")
 
 
-def create_drawer_svg(obj, open_=False):
-    """Makes the overview + single part drawings for obj (drawer object).
-    Returns a list of written file paths (empty without a shape)."""
+def create_drawer_svg(obj, open_=False, folder=None, keep_svg=True):
+    """Makes the overview + single part drawings for obj (drawer object)
+    and the HTML page with all of them, like the cabinet
+    (cabinet_svg.create_cabinet_svg: folder, keep_svg, return value)."""
     if obj.Shape is None or obj.Shape.isNull():
         FreeCAD.Console.PrintWarning(_tr("[DrawerSVG] {0}: no shape.").format(obj.Label) + "\n")
         return []
 
-    doc = FreeCAD.activeDocument()
-    out_dir = output_dir(doc)
+    import cabinet_svg
+    import shutil
+    import tempfile
+    folder = folder or project_dir(obj.Document)
+    os.makedirs(folder, exist_ok=True)
+    out_dir = svg_dir(folder, obj.Label) if keep_svg else tempfile.mkdtemp(prefix="sd_svg_")
+    os.makedirs(out_dir, exist_ok=True)
     lbl = obj.Label.replace(" ", "_")
 
     parts = _parts_list(obj)
@@ -95,11 +101,19 @@ def create_drawer_svg(obj, open_=False):
         if p:
             paths.append(p)
 
-    # like the cabinet drawing, open nothing automatically (W5, D427)
+    html = None
+    try:
+        html = cabinet_svg.html_write(obj, [(p, "part") for p in paths], cabinet_svg.html_path(obj, folder))
+    except Exception as e:
+        FreeCAD.Console.PrintWarning(_tr("[DrawerSVG] HTML: {0}").format(e) + "\n")
+    if not keep_svg:
+        shutil.rmtree(out_dir, ignore_errors=True)
+        paths = [html] if html else []
+
     if paths and open_:
         try:
             import open_with_system
-            open_with_system.open_(paths[0])
+            open_with_system.open_(html or paths[0])
         except Exception as e:
             FreeCAD.Console.PrintWarning(_tr("[DrawerSVG] Open browser: {0}").format(e) + "\n")
 

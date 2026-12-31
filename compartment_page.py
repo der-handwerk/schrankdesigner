@@ -275,7 +275,8 @@ class HingeRows(QtWidgets.QWidget):
     plus L/R for "2 doors"; missing = Automatisch (S10). Values that break a
     limit are not stored, the row says why (S6)."""
 
-    KINDS = (("auto", _tr("Automatic")), ("grid", _tr("32 grid")), ("free", _tr("Free")))
+    KINDS = (("auto", _tr("Automatic")), ("grid", _tr("32 grid")), ("free", _tr("Free")),
+             ("none", _tr("None")))
 
     def __init__(self, side):
         super().__init__(_holder())
@@ -360,10 +361,18 @@ class HingeRows(QtWidgets.QWidget):
         vb.setContentsMargins(0, 0, 0, 0)
         vb.setSpacing(2)
         own = self._own(key)
-        kind = own.get("kind") if own and own.get("kind") in hinge_calc.OWN_KINDS else "auto"
+        kind = own.get("kind") if own and own.get("kind") in hinge_calc.OWN_KINDS + (hinge_calc.NONE_KIND,) \
+            else "auto"
         choice = Choice(self.KINDS, lambda a, k=key, t=tb: self._kind(k, t, a), name=f"hinge_{key}")
         choice.set_(kind)
         vb.addWidget(choice)
+        if kind == hinge_calc.NONE_KIND:
+            # H1/H2 (user 2026-12-29): e.g. a door on the door of a built-in fridge
+            lbl = QtWidgets.QLabel(_tr("No hinges: no holes in the door and the side, "
+                                       "no hinges in the parts list."))
+            lbl.setWordWrap(True)
+            vb.addWidget(lbl)
+            return w
         values = [b["cup"]["z_door"] for b in tb["hinge_list"]] if tb else []
         if kind == "auto" or not tb:
             text = " · ".join(f"{z:g}" for z in values) + " mm" if values else "–"
@@ -449,17 +458,28 @@ class HingeRows(QtWidgets.QWidget):
         """S9: Auto -> grid/free starts with the current heights; free -> grid
         snaps; back to Automatisch drops the own values."""
         import hinge_calc
+        if kind == hinge_calc.NONE_KIND:
+            self._save(key, {"kind": hinge_calc.NONE_KIND})
+            self.new()
+            return
         if kind == "auto" or not tb:
             self._save(key, None)
             self.new()
             return
         old = self._own(key)
-        values = [float(v) for v in old["z"]] if old else [b["cup"]["z_door"] for b in tb["hinge_list"]]
         h, z_bot, z0 = tb["door"]["h"], tb["door"]["z_bot"], tb["z_hole0"]
+        if old and old.get("z"):
+            values = [float(v) for v in old["z"]]
+        elif tb["hinge_list"]:
+            values = [b["cup"]["z_door"] for b in tb["hinge_list"]]
+        else:
+            # from "none": start with the automatic heights
+            values = [float(p["cup_z"]) for p in hinge_calc.compute_cup_hinge_positions(
+                h, tb["door"]["w"], z_bot=z_bot, z_hole0=z0)]
         ok, _reason = hinge_calc.own_check(h, z_bot, z0, {"kind": kind, "z": values})
         if ok is None:       # e.g. two hinges on the same pair after snapping
             ok, _reason = hinge_calc.own_check(
-                h, z_bot, z0, {"kind": kind, "z": [b["cup"]["z_door"] for b in tb["hinge_list"]]})
+                h, z_bot, z0, {"kind": kind, "z": [b["cup"]["z_door"] for b in tb["hinge_list"]] or values})
         if ok is not None:
             self._save(key, {"kind": kind, "z": ok})
         self.new()
